@@ -452,9 +452,11 @@ var cv=document.getElementById('gc');
 var ctx=cv.getContext('2d');
 var W,H;
 var DPR=1;
+/* tope de resolución: empieza en 2× y baja sola si el celular no mantiene la fluidez */
+var DPR_CAP=2;
 function resize(){
-  /* resolución física = tamaño CSS × densidad de pantalla (tope 2.5 por rendimiento) */
-  DPR=Math.min(window.devicePixelRatio||1,2.5);
+  /* resolución física = tamaño CSS × densidad de pantalla (con tope DPR_CAP) */
+  DPR=Math.min(window.devicePixelRatio||1,DPR_CAP);
   W=wrap.offsetWidth; H=wrap.offsetHeight;
   cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
   ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -3879,10 +3881,36 @@ function rr(x,y,w,h,r){
 /* ══════════════════════════════════════════
    GAME LOOP
 ══════════════════════════════════════════ */
-var lastT=0;
+/* Paso fijo: la lógica avanza siempre a 60 pasos por segundo reales, aunque el
+   dibujo vaya a menos FPS (antes, si el celular dibujaba lento, todo el juego se
+   ponía en cámara lenta; y en pantallas de 120 Hz iba al doble de velocidad). */
+var STEP=1000/60, MAX_STEPS=5;
+var lastT=0, acc=0;
+/* resolución adaptativa: mide los FPS durante el juego y baja la resolución si no llega */
+var perfFrames=0, perfT0=0;
+function adaptResolution(ts){
+  var playing=G&&!G.over&&(G.phase==='mini'||G.phase==='boss'||G.phase==='endless');
+  if(!playing||DPR_CAP<=1||(window.devicePixelRatio||1)<=1){ perfFrames=0; return; }
+  if(perfFrames===0) perfT0=ts;
+  perfFrames++;
+  if(ts-perfT0>=1500){ /* evaluar cada 1.5 s de juego */
+    var fps=perfFrames*1000/(ts-perfT0);
+    perfFrames=0;
+    if(fps<30){ DPR_CAP=1; resize(); }
+    else if(fps<50){ DPR_CAP=Math.max(1,DPR_CAP-0.5); resize(); }
+  }
+}
 function loop(ts){
-  var dt=ts-lastT;if(dt>60)dt=60;lastT=ts;
-  if(G) update(dt);
+  if(!lastT) lastT=ts;
+  var elapsed=ts-lastT; lastT=ts;
+  if(elapsed>250) elapsed=250; /* pestaña en segundo plano: no intentar recuperar */
+  if(G){
+    acc+=elapsed;
+    var steps=0;
+    while(acc>=STEP&&steps<MAX_STEPS){ update(STEP); acc-=STEP; steps++; }
+    if(steps>=MAX_STEPS) acc=0; /* demasiado atraso: descartar en vez de acumular */
+  }
+  adaptResolution(ts);
   draw();
   requestAnimationFrame(loop);
 }
