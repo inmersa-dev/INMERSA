@@ -93,16 +93,11 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
 .ov-big{font-size:1.1rem;padding:15px 36px;animation:btnPulse 1.2s ease-in-out infinite}
 @keyframes btnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 #ov-gameover .ov-box,#ov-vic .ov-box{animation-duration:.2s}
-#liveq{position:absolute;left:6px;right:6px;top:6px;z-index:5;line-height:1.25;background:rgba(14,1,3,.78);border:1px solid var(--gold);border-radius:12px;padding:8px 10px;pointer-events:none;opacity:0;transform:translateY(-10px);transition:opacity .2s,transform .2s;font-family:'Nunito',sans-serif;text-align:left}
-#liveq.show{opacity:1;transform:none}
-#liveq.show.dim{opacity:.3}
-.lq-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
-#lq-pw{font-size:.72rem;font-weight:900;color:var(--gold);white-space:nowrap}
-.lq-bar{flex:1;height:5px;background:#3a0e1e;border-radius:4px;overflow:hidden}
-.lq-bar i{display:block;height:100%;width:100%;background:var(--gold)}
-#lq-q{font-size:.86rem;font-weight:800;color:#fff;margin-bottom:4px}
-#lq-opts{display:flex;flex-direction:column;gap:1px;font-size:.76rem;font-weight:700;color:#e2f0ff}
-#lq-opts b{display:inline-block;min-width:18px;text-align:center;border-radius:5px;color:#0e0103;margin-right:5px;font-weight:900}
+.pre-block{background:var(--card2);border-radius:12px;padding:14px;text-align:left}
+#pre-q{font-size:.98rem;font-weight:800;margin-bottom:12px;line-height:1.35}
+#pre-opts{display:flex;flex-direction:column;gap:8px}
+#pre-fb{min-height:26px;margin-top:10px;font-size:.9rem;font-weight:800}
+.pre-skip{margin-top:4px;background:none;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:.85rem;font-weight:800;cursor:pointer;padding:8px 14px;text-decoration:underline}
 .q-power{display:inline-block;margin-top:4px;padding:4px 12px;border-radius:20px;background:rgba(251,191,36,.14);border:1px solid var(--gold);color:var(--gold);font-weight:900}
 .q-opt{width:100%;padding:10px 14px;background:var(--card3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Nunito',sans-serif;font-size:.85rem;font-weight:700;cursor:pointer;text-align:left;transition:background .15s,border-color .15s}
 .q-opt:hover:not(:disabled){background:var(--card2);border-color:var(--accent)}
@@ -178,7 +173,7 @@ body.mob .q-opt{padding:12px 14px;font-size:.9rem}
   </div>
   <div class="tb-stats">
     <div class="tb-stat"><span class="lbl">Puntos</span><span class="val val-score" id="h-score">0</span></div>
-    <div class="tb-stat"><span class="lbl">Poder<span class="dsk"> inmune</span></span><span class="val val-ammo" id="h-immune">—</span></div>
+    <div class="tb-stat"><span class="lbl">Escudo</span><span class="val val-ammo" id="h-immune">—</span></div>
     <div class="tb-stat"><span class="lbl">Récord</span><span class="val val-best" id="h-best">0</span></div>
     <button id="mute-btn" onclick="toggleMute()" title="Silenciar / Activar audio" aria-label="Silenciar audio">
       <svg id="mute-icon-on" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
@@ -206,8 +201,8 @@ body.mob .q-opt{padding:12px 14px;font-size:.9rem}
     <div class="stat-row"><span class="sk">Longitud</span><span class="sv" id="s-len">4</span></div>
   </div>
   <div class="panel">
-    <div class="panel-hdr">Poder</div>
-    <div style="font-size:.75rem;color:var(--muted);margin-bottom:8px;font-weight:700">Atrapa el ❓ y responde bien</div>
+    <div class="panel-hdr">Escudo</div>
+    <div style="font-size:.75rem;color:var(--muted);margin-bottom:8px;font-weight:700">Se gana con la pregunta antes de cada partida</div>
     <div style="background:#3a0e1e;border-radius:20px;height:12px;overflow:hidden;margin-bottom:6px">
       <div id="immune-bar" style="height:100%;border-radius:20px;width:0%;background:linear-gradient(90deg,#8b5cf6,#00d4ff);transition:width .1s;box-shadow:0 0 8px #00d4ff"></div>
     </div>
@@ -218,12 +213,6 @@ body.mob .q-opt{padding:12px 14px;font-size:.9rem}
 <!-- CENTER -->
 <div id="center-col">
   <div id="game-wrap"><canvas id="gc"></canvas>
-    <!-- Pregunta en vivo: se responde comiendo la burbuja A, B o C (el juego no se detiene) -->
-    <div id="liveq">
-      <div class="lq-top"><span id="lq-pw"></span><div class="lq-bar"><i id="lq-t"></i></div></div>
-      <div id="lq-q"></div>
-      <div id="lq-opts"></div>
-    </div>
   </div>
   <div id="mob-ctrl">
     <div id="immune-mob" style="background:linear-gradient(135deg,#8b5cf6,#00d4ff);border-radius:50%;width:62px;height:62px;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:900;color:#0e0103;opacity:.4">INMUNE<br>OFF</div>
@@ -256,7 +245,7 @@ body.mob .q-opt{padding:12px 14px;font-size:.9rem}
     </div>
     <div class="guide-item">
       <div class="g-dot" style="background:#fbbf24;box-shadow:0 0 6px #fbbf24"></div>
-      <div><div class="g-name">❓ Pregunta <span class="g-good">PODER</span></div><div class="g-lbl">Cómelo: arriba sale una pregunta y en el tablero las respuestas A, B, C. Come la correcta y gana un poder</div></div>
+      <div><div class="g-name">🛡️ Escudo <span class="g-good">PREGUNTA</span></div><div class="g-lbl">Acierta antes de jugar y te salva de un choque</div></div>
     </div>
     <div class="sep"></div>
     <div class="guide-item">
@@ -288,6 +277,20 @@ body.mob .q-opt{padding:12px 14px;font-size:.9rem}
     <div class="ov-t">EN PAUSA</div>
     <div class="ov-st">La partida se detuvo al salir del juego. Tu serpiente te espera.</div>
     <button class="ov-btn" onclick="resumeFromPause()">CONTINUAR</button>
+  </div>
+</div>
+
+<!-- OVERLAY: PREGUNTA RÁPIDA antes de cada partida (premio: escudo) -->
+<div class="overlay" id="ov-pre">
+  <div class="ov-box">
+    <div class="ov-t" style="color:#7dd3fc">🛡️ PREGUNTA RÁPIDA</div>
+    <div class="ov-st" style="margin-bottom:12px">Acierta y arrancas con un <b style="color:#7dd3fc">escudo</b> que te salva de un choque.</div>
+    <div class="pre-block">
+      <div id="pre-q"></div>
+      <div id="pre-opts"></div>
+    </div>
+    <div id="pre-fb"></div>
+    <button class="pre-skip" id="pre-skip">Jugar sin escudo ▶</button>
   </div>
 </div>
 
@@ -336,8 +339,6 @@ const INFO={
   plaqueta:  {pts:25,bad:false,lbl:'PLAQUETA',  col:'#f59e0b'},
   plasma:    {pts:20,bad:false,lbl:'PLASMA',    col:'rgba(245,158,11,.55)'},
   pildora:         {pts:0, bad:false,lbl:'PÍLDORA',         col:'#4ade80'},
-  pregunta:        {pts:0, bad:false,lbl:'PREGUNTA',        col:'#fbbf24'},
-  respuesta:       {pts:0, bad:false,lbl:'',                col:'#22d3ee'},
   anemia:          {pts:60,bad:true,lbl:'ANEMIA',          col:'#c0392b'},
   leucemia:        {pts:70,bad:true,lbl:'LEUCEMIA',        col:'#6d3b9e'},
   hemofilia:       {pts:65,bad:true,lbl:'HEMOFILIA',       col:'#00bcd4'},
@@ -352,9 +353,9 @@ const IMMUNE_DUR=10000;
 const BRIEF={
   t:'SERPIENTE SANGUÍNEA',
   st:'Sobrevive en el torrente y alcanza 2500 puntos',
-  sina:'Engulle eritrocitos, leucocitos, plaquetas y plasma para sumar puntos. Las enfermedades se mueven — esquívalas. Atrapa el ❓ y responde bien para ganar un poder.',
+  sina:'Engulle eritrocitos, leucocitos, plaquetas y plasma para sumar puntos. Las enfermedades se mueven — esquívalas. Acierta la pregunta antes de cada partida y arrancas con un escudo.',
   globo:'¡El leucocito es tu poder, bróder! Cómelo y te pones blanco. ¡Ahí sí puedes comerte las enfermedades también! ¡Llega a 2500 y ganamos!',
-  objs:['Alcanza 2500 puntos','Esquiva las enfermedades y sus rayos','Come el ❓ y luego la burbuja con la respuesta correcta para ganar un poder'],
+  objs:['Alcanza 2500 puntos','Esquiva las enfermedades y sus rayos','Antes de cada partida: acierta la pregunta y arrancas con 🛡️ escudo'],
 };
 
 const DISEASE_FB={
@@ -397,25 +398,13 @@ let lastQ=null;
 let escapeDir=null;
 
 // ═══════════════════════════════════════════════════
-// PODERES DEL ÍCONO ❓
-// Aparece a los 12 s y luego ~15-21 s después de cada pregunta; dura 12 s en el tablero.
-// Al comerlo sale una pregunta en vivo (sin pausar) con el poder sorteado a la vista.
-// Acertar lo activa; fallar no quita nada. Duración: 10 s (limpieza es instantánea).
+// ESCUDO 🛡️ (se gana con la pregunta rápida antes de cada partida)
+// Te salva de UN choque de cabeza: pared, cola, enfermedad o rayo.
+// Durante el juego no hay preguntas.
 // ═══════════════════════════════════════════════════
-const POWER_DUR=10000;
-const QITEM_LIFE=12000;
-const POWERS=[
-  {id:'disparo', ico:'🔫',name:'DISPARO',     desc:'tu serpiente dispara sola hacia adelante durante 10 s', w:4},
-  {id:'limpiar', ico:'💥',name:'LIMPIEZA TOTAL',desc:'una onda borra todas las enfermedades y rayos del tablero', w:3},
-  {id:'devorar', ico:'👑',name:'DEVORADOR',   desc:'puedes comerte cualquier enfermedad durante 10 s', w:3},
-];
-let shootEnd=0, nextQAt=0, qPower=null, frozen=null;
+let shield=0;
+let shootEnd=0, frozen=null; // (disparo: infraestructura sin uso por ahora)
 function isShooting(){return Date.now()<shootEnd;}
-function pickPower(){
-  const tot=POWERS.reduce((a,p)=>a+p.w,0);let r=Math.random()*tot;
-  for(const p of POWERS){if((r-=p.w)<0) return p;}
-  return POWERS[0];
-}
 // Detiene los relojes del juego (inmunidad, escudo, disparo, ítems) y los recupera al volver
 function freezeClock(){
   const now=Date.now();
@@ -429,8 +418,6 @@ function thawClock(minInvul){
   shootEnd=frozen.shootRem>0?now+frozen.shootRem:0;
   hitInvulEnd=now+Math.max(frozen.invulRem,minInvul||0);
   items.forEach(it=>{if(it.spawnedAt)it.spawnedAt+=gap;if(it.expires)it.expires+=gap;});
-  nextQAt+=gap;
-  if(liveQ) liveQ.end+=gap;
   frozen=null;
 }
 function restartTimers(){
@@ -439,111 +426,39 @@ function restartTimers(){
   disTmr=setInterval(moveDis,Math.round(GAME_CFG.spd*2.6));
   spawnTmr=setInterval(autoSpawn,2300);
 }
-function spawnQuestionItem(){
-  if(items.some(it=>it.type==='pregunta')) return;
-  const pos=freeCell();if(!pos) return;
-  items.push({type:'pregunta',col:pos.col,row:pos.row,bad:false,dis:false,disType:'pregunta',expires:Date.now()+QITEM_LIFE});
-  addFloat(pos.col,pos.row-1,'❓ ¡PODER!','#fbbf24');
-}
-// ── PREGUNTA EN VIVO ──────────────────────────────────
-// Al comer el ❓ la pregunta sale arriba del tablero SIN pausar el juego, y en el
-// tablero aparecen 3 burbujas (A, B, C). Comer la correcta da el poder; comer otra
-// o dejar pasar el tiempo no quita nada.
-const LIVEQ_DUR=14000;
-const ANS_COL=['#22d3ee','#f472b6','#a3e635'];
-let liveQ=null;
-function freeCellFar(minDist){
-  const occ=occupied(),h=snake[0];
-  const minRow=Math.min(ROWS-3,Math.ceil(ROWS*0.3)); // debajo del recuadro de la pregunta
-  for(let t=0;t<400;t++){
-    const c=1+Math.floor(Math.random()*(COLS-2));
-    const r=minRow+Math.floor(Math.random()*(ROWS-1-minRow));
-    if(occ.has(`${c},${r}`)) continue;
-    if(Math.abs(c-h.col)+Math.abs(r-h.row)<minDist) continue;
-    return {col:c,row:r};
+// El escudo absorbe el choque: la serpiente gira hacia un lado libre y queda
+// invulnerable 1.5 s (parpadea), sin perder longitud ni puntos.
+function useShield(reason){
+  shield--;
+  const h=snake[0],neck=snake[1];
+  if(reason==='pared'||reason==='cola'){
+    const opts=[{dx:-dir.dy,dy:dir.dx},{dx:dir.dy,dy:-dir.dx},{dx:-dir.dx,dy:-dir.dy}];
+    let best=null,bestFree=-1;
+    for(const o of opts){
+      const nc=h.col+o.dx,nr=h.row+o.dy;
+      if(nc<0||nc>=COLS||nr<0||nr>=ROWS) continue;
+      if(snake.some(s=>s.col===nc&&s.row===nr)) continue;
+      if(neck&&nc===neck.col&&nr===neck.row) continue;
+      // preferir el lado con más espacio libre hacia adelante
+      let free=0;for(let k=1;k<=6;k++){const c=h.col+o.dx*k,r=h.row+o.dy*k;if(c<0||c>=COLS||r<0||r>=ROWS||snake.some(s=>s.col===c&&s.row===r))break;free++;}
+      if(free>bestFree){best=o;bestFree=free;}
+    }
+    if(best){dir={...best};nextDir={...best};}
   }
-  return freeCell();
-}
-function startLiveQuestion(){
-  let q;
-  do{q=QUESTIONS[Math.floor(Math.random()*QUESTIONS.length)];}while(q===lastQ&&QUESTIONS.length>1);
-  lastQ=q;
-  const wrong=q.opts.map((_,i)=>i).filter(i=>i!==q.ans).sort(()=>Math.random()-.5).slice(0,2);
-  const pick=[q.ans,...wrong].sort(()=>Math.random()-.5);
-  const power=pickPower();
-  liveQ={q,power,end:Date.now()+LIVEQ_DUR};
-  pick.forEach((oi,k)=>{
-    const pos=freeCellFar(5);if(!pos) return;
-    items.push({type:'respuesta',col:pos.col,row:pos.row,bad:false,dis:false,disType:'respuesta',letter:'ABC'[k],ansCol:ANS_COL[k],correct:oi===q.ans});
-  });
-  document.getElementById('lq-pw').textContent='❓ '+power.ico+' '+power.name;
-  document.getElementById('lq-q').textContent=q.q;
-  document.getElementById('lq-opts').innerHTML=pick.map((oi,k)=>`<div><b style="background:${ANS_COL[k]}">${'ABC'[k]}</b>${q.opts[oi]}</div>`).join('');
-  document.getElementById('liveq').classList.add('show');
-  playAudio('leucocito');
-}
-function endLiveQuestion(){
-  liveQ=null;
-  items=items.filter(it=>it.type!=='respuesta');
-  document.getElementById('liveq').classList.remove('show');
-  nextQAt=Date.now()+15000+Math.random()*6000;
-}
-function answerLive(it){
-  if(!liveQ) return;
-  const q=liveQ.q,pw=liveQ.power;
-  endLiveQuestion();
-  if(it.correct){
-    playAudio('correcto');
-    grantPower(pw);
-  }else{
-    playAudio('incorrecto');
-    addFloat(it.col,it.row-1,'✗','#ef4444');
-    toast('✗ Era: '+q.opts[q.ans],'rd',2600);
+  hitInvulEnd=Date.now()+1500;
+  flashFrames=14;
+  playAudio('corte');
+  for(let p=0;p<14;p++){
+    const a=p/14*Math.PI*2;
+    cutParticles.push({x:h.col*CELL+CELL/2,y:h.row*CELL+CELL/2,vx:Math.cos(a)*3.2,vy:Math.sin(a)*3.2,alpha:1,r:2.2,life:24,color:'#7dd3fc',glow:'#ffffff'});
   }
-}
-function tickLiveQ(){
-  if(!liveQ) return;
-  const left=liveQ.end-Date.now();
-  document.getElementById('lq-t').style.width=Math.max(0,left/LIVEQ_DUR*100)+'%';
-  // si la cabeza pasa por debajo del recuadro, se vuelve casi transparente
-  const lq=document.getElementById('liveq');
-  const headY=(snake[0].row+1)*CELL*(gc.clientHeight/H);
-  lq.classList.toggle('dim',headY<lq.offsetTop+lq.offsetHeight+8);
-  if(left<=0&&phase==='playing'){
-    const q=liveQ.q;
-    endLiveQuestion();
-    toast('⏱ Se acabó el tiempo. Era: '+q.opts[q.ans],'yl',2600);
-  }
-}
-function grantPower(pw){
-  const h=snake[0];
-  if(pw.id==='disparo'){
-    shootEnd=Date.now()+POWER_DUR;shootCnt=0;
-    toast('🔫 ¡Disparo automático 10 s!','ac');
-  }else if(pw.id==='devorar'){
-    immuneEnd=Date.now()+POWER_DUR;stats.sht++;
-    toast('👑 ¡Devorador! Cómete cualquier enfermedad','ac');
-  }else{
-    activatePill();
-    toast('💥 ¡Limpieza total!','gr');
-  }
-  addFloat(h.col,h.row-1,pw.ico+' '+pw.name,'#fbbf24');
-}
-// Disparo automático: una bala hacia donde mira la cabeza cada 3 pasos (~0.5 s)
-let shootCnt=0;
-function autoShoot(){
-  if(!isShooting()) return;
-  if((shootCnt++)%3!==0) return;
-  const h=snake[0];
-  const sp=9; // px por paso de 1/60 s (~3.4× la velocidad de la serpiente)
-  bullets.push({x:h.col*CELL+CELL/2+dir.dx*CELL*.4,y:h.row*CELL+CELL/2+dir.dy*CELL*.4,dx:dir.dx*sp,dy:dir.dy*sp});
-  playAudioPoly('disparo');
+  toast('🛡️ ¡El escudo te salvó!','ac',1800);
+  updateHUD();
 }
 
-// Choque de la cabeza (pared, cola, enfermedad o rayo) → fin de partida directo.
-// (Se quitó la pregunta de rescate: interrumpía demasiado el juego.)
 function crash(reason){
   if(phase!=='playing'||isHitInvul()) return;
+  if(shield>0){useShield(reason);return;}
   var msg='El sistema inmune colapsó...';
   if(reason==='pared') msg='⚠️ Chocaste contra la pared.';
   else if(reason==='cola') msg='🌀 Te mordiste la cola.';
@@ -976,32 +891,6 @@ function drawItem(it){
     ctx.fillStyle='rgba(107,142,35,.65)';ctx.beginPath();ctx.arc(x-r*.32,y-r*.28,r*.38,0,Math.PI*2);ctx.fill();
   }
 
-  // PREGUNTA ❓ (moneda dorada que flota; parpadea cuando está por desaparecer)
-  if(dType==='pregunta'){
-    const left=(it.expires||0)-Date.now();
-    if(left<3000&&Math.floor(Date.now()/150)%2===0) ctx.globalAlpha=.35;
-    const bob=Math.sin(Date.now()/300)*2.5;
-    const glow=0.6+0.4*Math.sin(Date.now()/200);
-    ctx.shadowColor='#fbbf24';ctx.shadowBlur=18*glow;
-    const g=ctx.createRadialGradient(x-r*.3,y+bob-r*.3,1,x,y+bob,r);
-    g.addColorStop(0,'#fff6c2');g.addColorStop(.5,'#fbbf24');g.addColorStop(1,'#b7791f');
-    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y+bob,r*.95,0,Math.PI*2);ctx.fill();
-    ctx.shadowBlur=0;ctx.lineWidth=1.5;ctx.strokeStyle='#fff3b0';ctx.stroke();
-    ctx.fillStyle='#3a1a00';ctx.font='900 17px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText('?',x,y+bob+1);
-    ctx.globalAlpha=1;
-  }
-
-  // RESPUESTA (burbuja con letra A/B/C)
-  if(dType==='respuesta'){
-    const pulse=1+0.08*Math.sin(Date.now()/180);
-    ctx.shadowColor=it.ansCol;ctx.shadowBlur=16;
-    ctx.fillStyle=it.ansCol;ctx.beginPath();ctx.arc(x,y,r*pulse,0,Math.PI*2);ctx.fill();
-    ctx.shadowBlur=0;ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(x-r*.3,y-r*.35,r*.28,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#0e0103';ctx.font='900 17px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(it.letter,x,y+1);
-  }
-
   // PÍLDORA (cápsula bicolor flotante)
   if(dType==='pildora'){
     const bob=Math.sin(Date.now()/400)*2;
@@ -1088,6 +977,11 @@ function drawSnake(){
     }
     const p=isHead?1:2;
     rrect(ctx,x+p,y+p,CELL-p*2,CELL-p*2,4);ctx.fill();
+    if(isHead&&shield>0){
+      ctx.save();ctx.globalAlpha=0.55+0.35*Math.sin(Date.now()/250);
+      ctx.strokeStyle='#7dd3fc';ctx.lineWidth=2.5;ctx.shadowColor='#7dd3fc';ctx.shadowBlur=12;
+      ctx.beginPath();ctx.arc(x+CELL/2,y+CELL/2,CELL*.68,0,Math.PI*2);ctx.stroke();ctx.restore();
+    }
     if(isHead){
       const ex=x+CELL/2+dir.dx*CELL*.28;
       const ey=y+CELL/2+dir.dy*CELL*.28;
@@ -1197,7 +1091,7 @@ function render(ts){
     let steps=0;
     while(acc>=STEP&&steps<MAX_STEPS){stepFx();acc-=STEP;steps++;}
     if(steps>=MAX_STEPS) acc=0;
-    if(phase==='playing'){tickWave();tickLiveQ();} // dependen del reloj
+    if(phase==='playing') tickWave(); // la onda ya depende del reloj
     drawBG();
     items.forEach(drawItem);
     drawSnake();
@@ -1292,6 +1186,7 @@ function render(ts){
       if(hud) hud.textContent=isShooting()?'🔫 '+Math.ceil((shootEnd-Date.now())/1000)+'s':'—';
     }
   }
+  {const hud=document.getElementById('h-immune');if(hud&&!isImmune()&&!isShooting()) hud.textContent=shield>0?'🛡️':'—';}
   requestAnimationFrame(render);
 }
 requestAnimationFrame(render);
@@ -1397,8 +1292,7 @@ function startGame(){
     dir={dx:1,dy:0};nextDir={dx:1,dy:0};
   }
   items=[];floats=[];eritFlashes=[];flashFrames=0;
-  bullets.length=0;shootEnd=0;shootCnt=0;frozen=null;nextQAt=Date.now()+12000; // primer ❓ a los 12 s
-  liveQ=null;document.getElementById('liveq').classList.remove('show');
+  bullets.length=0;shootEnd=0;frozen=null;
   rays.length=0;cutSegs.length=0;cutParticles.length=0;hitInvulEnd=0;waveActive=false;
   BAD.forEach(d=>disAppearCounts[d]=0);
   spawnItem();
@@ -1511,7 +1405,7 @@ function checkSecondDis(){
 }
 
 function spawnItem(force){
-  const goodCnt=items.filter(it=>!it.bad&&it.type!=='pregunta'&&it.type!=='respuesta').length;
+  const goodCnt=items.filter(it=>!it.bad).length;
   const badCnt=items.filter(it=>it.bad).length;
 
   // máximo 1 bueno + 1 malo en pantalla
@@ -1570,13 +1464,6 @@ function spawnItem(force){
 
 function autoSpawn(){
   if(phase!=='playing') return;
-  const now=Date.now();
-  const qi=items.findIndex(it=>it.type==='pregunta');
-  if(qi!==-1&&now>items[qi].expires){items.splice(qi,1);nextQAt=now+8000;}
-  if(qi===-1&&!liveQ&&now>=nextQAt&&!isShooting()&&!isImmune()){
-    spawnQuestionItem();
-    nextQAt=now+18000+Math.random()*7000;
-  }
   spawnItem();
 }
 
@@ -1698,14 +1585,6 @@ function tick(){
         headGameOver(it.type); // cabeza toca enfermedad → game over
         setTimeout(()=>spawnItem(),1400);
       }
-    }else if(it.type==='pregunta'){
-      items.splice(hitIdx,1);
-      snake.pop(); // no crece
-      startLiveQuestion();
-    }else if(it.type==='respuesta'){
-      items.splice(hitIdx,1);
-      snake.pop(); // no crece
-      answerLive(it);
     }else if(it.type==='pildora'){
       items.splice(hitIdx,1);
       snake.pop(); // no crece
@@ -1716,7 +1595,6 @@ function tick(){
   }else{
     snake.pop();
   }
-  autoShoot();
   document.getElementById('s-len').textContent=snake.length;
   updateHUD();
   checkDone();
@@ -1987,7 +1865,6 @@ function checkDone(){
 // ═══════════════════════════════════════════════════
 function gameOver(sfxKey){
   clearInterval(tickTmr);clearInterval(disTmr);clearInterval(spawnTmr);
-  liveQ=null;document.getElementById('liveq').classList.remove('show');
   const isNew=saveRun(false);
   phase='gameover';
   stopMusic();
@@ -2007,12 +1884,44 @@ function gameOver(sfxKey){
     }, '*');
   }
 }
-// Reinicio rápido: un toque y la serpiente ya está en juego (sin pasar por la portada)
+// Reinicio rápido: un toque lleva a la pregunta rápida (sin pasar por la portada)
 function retryLv(){
   document.getElementById('ov-gameover').classList.remove('show');
   document.getElementById('ov-vic').classList.remove('show');
   unlockAudio();startMusic();
-  startGame();
+  showPreQuestion();
+}
+// ── Pregunta rápida antes de la partida ──────────────
+function showPreQuestion(){
+  phase='prequestion';
+  let q;
+  do{q=QUESTIONS[Math.floor(Math.random()*QUESTIONS.length)];}while(q===lastQ&&QUESTIONS.length>1);
+  lastQ=q;
+  document.getElementById('pre-q').textContent=q.q;
+  const fb=document.getElementById('pre-fb');fb.textContent='';
+  const el=document.getElementById('pre-opts');el.innerHTML='';
+  let done=false;
+  const go=(withShield)=>{
+    document.getElementById('ov-pre').classList.remove('show');
+    startGame();
+    shield=withShield?1:0;
+    updateHUD();
+  };
+  q.opts.forEach((opt,i)=>{
+    const b=document.createElement('button');
+    b.className='q-opt';b.textContent=opt;
+    b.onclick=()=>{
+      if(done) return;done=true;
+      const ok=i===q.ans;
+      el.querySelectorAll('.q-opt').forEach((x,k)=>{x.disabled=true;if(k===q.ans)x.classList.add('correct');else if(x===b&&!ok)x.classList.add('wrong');});
+      if(ok){playAudio('correcto');fb.style.color='var(--green)';fb.textContent='✓ ¡Correcto! Arrancas con 🛡️ escudo';}
+      else{playAudio('incorrecto');fb.style.color='var(--red)';fb.textContent='✗ Era: '+q.opts[q.ans];}
+      setTimeout(()=>go(ok),ok?700:1400);
+    };
+    el.appendChild(b);
+  });
+  document.getElementById('pre-skip').onclick=()=>{if(done)return;done=true;go(false);};
+  document.getElementById('ov-pre').classList.add('show');
 }
 document.addEventListener('keydown',e=>{
   if((phase==='gameover'||phase==='levelend')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();retryLv();}
@@ -2056,7 +1965,7 @@ function showBrief(){
     unlockAudio();   // prima todos los elementos dentro del gesto
     startMusic();    // arranca música directamente en el gesto (sin setTimeout)
     document.getElementById('ov-brief').classList.remove('show');
-    setTimeout(()=>startGame(),300);
+    showPreQuestion();
   };
   document.getElementById('ov-brief').classList.add('show');
 }
