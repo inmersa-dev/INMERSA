@@ -192,12 +192,12 @@ body.mob .q-opt{padding:12px 14px;font-size:.9rem}
     <div class="panel-hdr">Registro de Partida</div>
     <div class="stat-row"><span class="sk">Engullidos</span><span class="sv" id="s-eng">0</span></div>
     <div class="stat-row"><span class="sk">Destruidos</span><span class="sv" id="s-kil">0</span></div>
-    <div class="stat-row"><span class="sk">Inmunidades</span><span class="sv" id="s-sht">0</span></div>
+    <div class="stat-row"><span class="sk">Poderes</span><span class="sv" id="s-sht">0</span></div>
     <div class="stat-row"><span class="sk">Longitud</span><span class="sv" id="s-len">4</span></div>
   </div>
   <div class="panel">
-    <div class="panel-hdr">Poder Inmune</div>
-    <div style="font-size:.75rem;color:var(--muted);margin-bottom:8px;font-weight:700">Engulle 🟣 LEUCOCITO para activar</div>
+    <div class="panel-hdr">Poder</div>
+    <div style="font-size:.75rem;color:var(--muted);margin-bottom:8px;font-weight:700">Atrapa el ❓ y responde bien</div>
     <div style="background:#3a0e1e;border-radius:20px;height:12px;overflow:hidden;margin-bottom:6px">
       <div id="immune-bar" style="height:100%;border-radius:20px;width:0%;background:linear-gradient(90deg,#8b5cf6,#00d4ff);transition:width .1s;box-shadow:0 0 8px #00d4ff"></div>
     </div>
@@ -227,7 +227,7 @@ body.mob .q-opt{padding:12px 14px;font-size:.9rem}
     </div>
     <div class="guide-item">
       <div class="g-dot" style="background:#8b5cf6;box-shadow:0 0 6px #00d4ff"></div>
-      <div><div class="g-name">Leucocito <span class="g-good">BUENO+PODER</span></div><div class="g-lbl">+40 pts · 10 seg inmunidad · ¡Engulle enfermedades!</div></div>
+      <div><div class="g-name">Leucocito <span class="g-good">BUENO</span></div><div class="g-lbl">+40 pts · Defiende contra infecciones</div></div>
     </div>
     <div class="guide-item">
       <div class="g-dot" style="background:#f59e0b"></div>
@@ -244,7 +244,7 @@ body.mob .q-opt{padding:12px 14px;font-size:.9rem}
     <div class="sep"></div>
     <div class="guide-item">
       <div class="g-dot" style="background:#6b7280"></div>
-      <div><div class="g-name">Enfermedades <span class="g-bad">MALAS</span></div><div class="g-lbl">Esquívalas o engúllelas con inmunidad</div></div>
+      <div><div class="g-name">Enfermedades <span class="g-bad">MALAS</span></div><div class="g-lbl">Esquívalas: si te tocan la cabeza, pierdes</div></div>
     </div>
   </div>
 </div>
@@ -329,7 +329,7 @@ const BAD=['anemia','leucemia','hemofilia','trombocitopenia','sepsis'];
 
 const INFO={
   eritrocito:{pts:30,bad:false,lbl:'ERITROCITO',col:'#ef4444'},
-  leucocito: {pts:40,bad:false,lbl:'LEUCOCITO', col:'#8b5cf6',ammo:3},
+  leucocito: {pts:40,bad:false,lbl:'LEUCOCITO', col:'#8b5cf6'},
   plaqueta:  {pts:25,bad:false,lbl:'PLAQUETA',  col:'#f59e0b'},
   plasma:    {pts:20,bad:false,lbl:'PLASMA',    col:'rgba(245,158,11,.55)'},
   pildora:         {pts:0, bad:false,lbl:'PÍLDORA',         col:'#4ade80'},
@@ -348,9 +348,9 @@ const IMMUNE_DUR=10000;
 const BRIEF={
   t:'SERPIENTE SANGUÍNEA',
   st:'Sobrevive en el torrente y alcanza 2500 puntos',
-  sina:'Engulle eritrocitos, leucocitos, plaquetas y plasma para sumar puntos. Las enfermedades se mueven — esquívalas. Si engulles un LEUCOCITO te vuelves inmune 10 segundos y puedes engullir enfermedades directamente.',
+  sina:'Engulle eritrocitos, leucocitos, plaquetas y plasma para sumar puntos. Las enfermedades se mueven — esquívalas. Atrapa el ❓ y responde bien para ganar un poder.',
   globo:'¡El leucocito es tu poder, bróder! Cómelo y te pones blanco. ¡Ahí sí puedes comerte las enfermedades también! ¡Llega a 2500 y ganamos!',
-  objs:['Alcanza 2500 puntos','Engulle leucocitos para activar inmunidad','Esquiva o destruye enfermedades','Atrapa el ❓ y responde bien para ganar un poder'],
+  objs:['Alcanza 2500 puntos','Esquiva las enfermedades y sus rayos','Atrapa el ❓ y responde bien para ganar un poder'],
 };
 
 const DISEASE_FB={
@@ -383,18 +383,14 @@ const QUESTIONS=[
    opts:['Falta de eritrocitos','Una infección grave en la sangre','Exceso de plaquetas','Deficiencia de plasma'],ans:1},
   {q:'La TROMBOCITOPENIA se caracteriza por...',
    opts:['Exceso de eritrocitos','Leucocitos anormales','Niveles muy bajos de plaquetas','Infección por sepsis'],ans:2},
-  {q:'¿Qué célula sanguínea le da inmunidad a la serpiente en este juego?',
-   opts:['Eritrocito','Plaqueta','Plasma','Leucocito'],ans:3},
-  {q:'¿Cuántos tipos de componentes sanguíneos buenos hay en este juego?',
+    {q:'¿Cuántos tipos de componentes sanguíneos buenos hay en este juego?',
    opts:['Dos','Tres','Cuatro','Cinco'],ans:2},
-  {q:'¿Por qué el leucocito te vuelve inmune en el juego?',
+  {q:'¿Por qué el leucocito es importante para el cuerpo?',
    opts:['Porque es el más grande','Porque es la célula defensora del cuerpo','Porque lleva oxígeno','Porque coagula la sangre'],ans:1},
 ];
 
 let activeQ=null,lastQ=null;
 let escapeDir=null;
-let qMode='rescue';       // 'rescue' = pregunta por chocar · 'power' = pregunta del ícono ❓
-const Q_SUB_RESCUE=document.getElementById('q-sub').innerHTML;
 
 // ═══════════════════════════════════════════════════
 // PODERES DEL ÍCONO ❓
@@ -445,7 +441,7 @@ function spawnQuestionItem(){
   addFloat(pos.col,pos.row-1,'❓ ¡PODER!','#fbbf24');
 }
 function openPowerQuestion(){
-  phase='question';qMode='power';
+  phase='question';
   freezeClock();
   qPower=pickPower();
   playAudio('leucocito');
@@ -503,29 +499,18 @@ function autoShoot(){
   playAudioPoly('disparo');
 }
 
-function showQuestion(reason){
+// Choque de la cabeza (pared, cola, enfermedad o rayo) → fin de partida directo.
+// (Se quitó la pregunta de rescate: interrumpía demasiado el juego.)
+function crash(reason){
   if(phase!=='playing'||isHitInvul()) return;
-  phase='question';
-  clearInterval(tickTmr);clearInterval(disTmr);clearInterval(spawnTmr);
-  rays.length=0;waveActive=false; // limpiar rayos/onda al pausar
-  playAudio('rescate');flashFrames=35; // sonido de choque (pared)
-  // Mensaje según la causa de la pérdida
-  var ico='⚠️',title='¡PERDISTE!',msg='Un error te costó el avance.';
-  if(reason==='pared'){ico='⚠️';title='¡CHOQUE CON LA PARED!';msg='Chocaste contra la pared.';}
-  else if(reason==='cola'){ico='🌀';title='¡TE MORDISTE LA COLA!';msg='Te comiste tu propia cola.';}
-  else if(reason==='ray'){ico='⚡';title='¡RAYO A LA CABEZA!';msg='Un rayo te impactó en la cabeza.';}
-  else{ico='🦠';var lbl=(INFO[reason]&&INFO[reason].lbl)||'Una enfermedad';title='¡'+lbl.toUpperCase()+' EN LA CABEZA!';msg=lbl+' impactó tu cabeza.';}
-  qMode='rescue';
-  document.getElementById('q-sub').innerHTML=Q_SUB_RESCUE;
-  document.getElementById('q-title').style.color='var(--yellow)';
-  document.getElementById('q-ico').textContent=ico;
-  document.getElementById('q-title').textContent=title;
-  document.getElementById('q-block').style.display='none'; // pregunta oculta 2s para asimilar
-  document.getElementById('q-fb').textContent='';
-  document.getElementById('ov-q').classList.add('show');
-  sina(msg+' Tu pregunta de rescate llega en un momento.',100);
-  globo('¡Concéntrate, bróder! Si respondes bien, sobrevives (−100 pts).',300);
-  setTimeout(revealQuestion,1200);
+  var msg='El sistema inmune colapsó...';
+  if(reason==='pared') msg='⚠️ Chocaste contra la pared.';
+  else if(reason==='cola') msg='🌀 Te mordiste la cola.';
+  else if(reason==='ray') msg='⚡ Un rayo te dio en la cabeza.';
+  else{var lbl=(INFO[reason]&&INFO[reason].lbl)||'Una enfermedad';msg='🦠 '+lbl.charAt(0)+lbl.slice(1).toLowerCase()+' te alcanzó la cabeza.';}
+  document.getElementById('go-st').textContent=msg;
+  playAudio('rescate');
+  gameOver();
 }
 
 function revealQuestion(){
@@ -557,57 +542,7 @@ function answerQ(idx,btn){
     else if(b===btn&&!correct) b.classList.add('wrong');
   });
   const fb=document.getElementById('q-fb');
-  if(qMode==='power'){answerPowerQ(correct,q,fb);return;}
-  if(correct){
-    playAudio('correcto');
-    score=Math.max(0,score-100); // costo del rescate; la longitud NO cambia
-    fb.style.color='var(--green)';
-    fb.textContent='✓ ¡Correcto! Sobrevives (−100 pts) y mantienes tu longitud.';
-    sina('¡Excelente! Tu conocimiento te rescató. −100 pts, pero sigues vivo.',100);
-    globo('¡WEPA! ¡El saber te salvó, bróder! ¡Sigue así!',300);
-    updateHUD();updateObjUI();
-    setTimeout(()=>{
-      document.getElementById('ov-q').classList.remove('show');
-      rescueResume();
-    },1600);
-  }else{
-    playAudio('incorrecto');
-    fb.style.color='var(--red)';
-    fb.textContent=`✗ Incorrecto. La respuesta era: "${q.opts[q.ans]}"`;
-    sina('Esta vez no. Repasa: eritrocito O₂, leucocito defiende, plaqueta coagula, plasma nutre.',100);
-    globo('¡Ufff, fallaste bróder! Es Game Over... ¡a la próxima lo logras!',300);
-    setTimeout(()=>{
-      document.getElementById('ov-q').classList.remove('show');
-      gameOver(); // game over real (suena dano)
-    },1300);
-  }
-}
-
-// Reanuda conservando longitud y posición; elige una dirección segura
-function rescueResume(){
-  const h=snake[0],neck=snake[1];
-  const opts=[dir,{dx:0,dy:1},{dx:0,dy:-1},{dx:1,dy:0},{dx:-1,dy:0}];
-  let ch=null;
-  for(const o of opts){
-    const nc=h.col+o.dx,nr=h.row+o.dy;
-    if(nc<0||nc>=COLS||nr<0||nr>=ROWS) continue;
-    if(snake.some(s=>s.col===nc&&s.row===nr)) continue;
-    if(neck&&nc===neck.col&&nr===neck.row) continue;
-    ch=o;break;
-  }
-  if(!ch){ // atrapado (muy raro): reposiciona corto al centro
-    const cx=Math.floor(COLS/2),cy=Math.floor(ROWS/2);
-    snake=[{col:cx+1,row:cy},{col:cx,row:cy},{col:cx-1,row:cy}];
-    ch={dx:1,dy:0};
-  }
-  dir={dx:ch.dx,dy:ch.dy};nextDir={dx:ch.dx,dy:ch.dy};escapeDir=null;
-  hitInvulEnd=Date.now()+1800; // gracia post-rescate
-  startCountdown(()=>{
-    phase='playing';
-    tickTmr=setInterval(tick,GAME_CFG.spd);
-    disTmr=setInterval(moveDis,Math.round(GAME_CFG.spd*2.6));
-    spawnTmr=setInterval(autoSpawn,2300);
-  });
+  answerPowerQ(correct,q,fb);
 }
 
 // ═══════════════════════════════════════════════════
@@ -1523,10 +1458,7 @@ function spawnSecondDis(){
     serpDir:1,serpVDir:1,serpPhase:'h',serpVCount:0,
     spawnedAt:Date.now(),
   });
-  // Añadir píldora junto a la 2ª enfermedad
-  spawnPill();
   addFloat(p.col,p.row-1,'⚠️ 2ª ENFERMEDAD','#ff7070');
-  sina('¡Dos enfermedades activas! Hay una PÍLDORA en pantalla — úsala para limpiar el campo.',300);
 }
 // ── Coloca una píldora en una celda libre ────────────────
 function spawnPill(){
@@ -1623,11 +1555,6 @@ function autoSpawn(){
   if(qi===-1&&now>=nextQAt&&!isShooting()&&!isImmune()){
     spawnQuestionItem();
     nextQAt=now+18000+Math.random()*7000;
-  }
-  if(!isImmune()&&!items.some(it=>it.type==='leucocito')){
-    spawnItem('leucocito');
-    sina('¡Sin inmunidad activa! Apareció un Leucocito — ¡engúllelo para activar tu poder!');
-    return;
   }
   spawnItem();
 }
@@ -1731,9 +1658,9 @@ function tick(){
   const head=snake[0];
   const nh={col:head.col+dir.dx,row:head.row+dir.dy};
   // wall
-  if(nh.col<0||nh.col>=COLS||nh.row<0||nh.row>=ROWS){showQuestion('pared');return;}
+  if(nh.col<0||nh.col>=COLS||nh.row<0||nh.row>=ROWS){crash('pared');return;}
   // self
-  if(snake.some(s=>s.col===nh.col&&s.row===nh.row)){showQuestion('cola');return;}
+  if(snake.some(s=>s.col===nh.col&&s.row===nh.row)){crash('cola');return;}
   const hitIdx=items.findIndex(it=>it.col===nh.col&&it.row===nh.row);
   snake.unshift(nh);
   if(hitIdx!==-1){
@@ -1781,19 +1708,11 @@ function eatGood(it,idx){
   items.splice(idx,1);
   score+=info.pts;stats.eng++;
   checkMilestone();
-  it.type==='leucocito'?playAudio('leucocito'):playAudioPoly('bueno'); // bueno es polifónico (comer rápido)
+  playAudioPoly('bueno'); // bueno es polifónico (comer rápido)
   addFloat(it.col,it.row,`+${info.pts}`,'#22c55e');
   // Flash de engullido para eritrocito con sprite
   if(it.type==='eritrocito'){
     eritFlashes.push({x:it.col*CELL+CELL/2, y:it.row*CELL+CELL/2, alpha:1, scale:1});
-  }
-  if(it.type==='leucocito'){
-    immuneEnd=Date.now()+IMMUNE_DUR;
-    stats.sht++;
-    addFloat(it.col,it.row-1,'⚡ INMUNE 10s','#ffffff');
-    toast('🛡️ Leucocito → ¡Inmunidad activada! Engulle enfermedades','ac');
-    sina('Leucocito engullido — sistema inmune activado. Tienes 10 segundos para engullir enfermedades directamente.',200);
-    globo('¡WEPA! ¡Te pusiste blanco! ¡Cómete todas esas enfermedades ahora, bróder!',600);
   }
   setTimeout(()=>spawnItem(),1100);
   updateObjUI();updateHUD();
@@ -1991,7 +1910,7 @@ function damage(reason){
 }
 
 // ── Cabeza toca enfermedad o rayo → activa el rescate (pregunta) ──
-function headGameOver(src){ showQuestion(src); }
+function headGameOver(src){ crash(src); }
 
 // ── Cuerpo toca enfermedad o rayo → corte proporcional ──
 function cutSnake(hitIdx,src){
