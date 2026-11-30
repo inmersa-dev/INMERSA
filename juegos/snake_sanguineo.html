@@ -90,6 +90,10 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
 .ov-btn:hover{transform:scale(1.04);box-shadow:0 0 30px rgba(0,212,255,.5)}
 .ov-btn.rb{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:none}
 .btn-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.ov-big{font-size:1.1rem;padding:15px 36px;animation:btnPulse 1.2s ease-in-out infinite}
+@keyframes btnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+#ov-gameover .ov-box,#ov-vic .ov-box{animation-duration:.2s}
+.q-power{display:inline-block;margin-top:4px;padding:4px 12px;border-radius:20px;background:rgba(251,191,36,.14);border:1px solid var(--gold);color:var(--gold);font-weight:900}
 .q-opt{width:100%;padding:10px 14px;background:var(--card3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Nunito',sans-serif;font-size:.85rem;font-weight:700;cursor:pointer;text-align:left;transition:background .15s,border-color .15s}
 .q-opt:hover:not(:disabled){background:var(--card2);border-color:var(--accent)}
 .q-opt:disabled{opacity:.6;cursor:default}
@@ -164,7 +168,7 @@ body.mob .q-opt{padding:12px 14px;font-size:.9rem}
   </div>
   <div class="tb-stats">
     <div class="tb-stat"><span class="lbl">Puntos</span><span class="val val-score" id="h-score">0</span></div>
-    <div class="tb-stat"><span class="lbl"><span class="dsk">Poder </span>inmune</span><span class="val val-ammo" id="h-immune">—</span></div>
+    <div class="tb-stat"><span class="lbl">Poder<span class="dsk"> inmune</span></span><span class="val val-ammo" id="h-immune">—</span></div>
     <div class="tb-stat"><span class="lbl">Récord</span><span class="val val-best" id="h-best">0</span></div>
     <button id="mute-btn" onclick="toggleMute()" title="Silenciar / Activar audio" aria-label="Silenciar audio">
       <svg id="mute-icon-on" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
@@ -233,6 +237,10 @@ body.mob .q-opt{padding:12px 14px;font-size:.9rem}
       <div class="g-dot" style="background:rgba(245,158,11,.5);border:1px solid #f59e0b"></div>
       <div><div class="g-name">Plasma <span class="g-good">BUENO</span></div><div class="g-lbl">+20 pts · Nutrientes</div></div>
     </div>
+    <div class="guide-item">
+      <div class="g-dot" style="background:#fbbf24;box-shadow:0 0 6px #fbbf24"></div>
+      <div><div class="g-name">❓ Pregunta <span class="g-good">PODER</span></div><div class="g-lbl">Responde bien y gana disparo, limpieza total o devorador</div></div>
+    </div>
     <div class="sep"></div>
     <div class="guide-item">
       <div class="g-dot" style="background:#6b7280"></div>
@@ -288,7 +296,7 @@ body.mob .q-opt{padding:12px 14px;font-size:.9rem}
     <div class="ov-st" id="go-st">El sistema inmune colapsó...</div>
     <div class="ov-rec" id="go-rec" style="margin:-8px 0 16px"></div>
     <div class="btn-row">
-      <button class="ov-btn" onclick="retryLv()">REINTENTAR NIVEL</button>
+      <button class="ov-btn ov-big" id="btn-retry" onclick="retryLv()">▶ JUGAR OTRA VEZ</button>
       <button class="ov-btn rb" onclick="goMenu()">MENÚ</button>
     </div>
   </div>
@@ -303,7 +311,7 @@ body.mob .q-opt{padding:12px 14px;font-size:.9rem}
     <div class="ov-st">Has dominado los componentes de la sangre. El torrente sanguíneo está a salvo.</div>
     <div style="font-size:1.4rem;font-weight:900;color:var(--gold);margin-bottom:6px">PUNTUACIÓN FINAL: <span id="v-pts"></span></div>
     <div class="ov-rec" id="v-rec" style="margin:0 0 16px"></div>
-    <button class="ov-btn" onclick="location.reload()">JUGAR DE NUEVO</button>
+    <button class="ov-btn ov-big" onclick="retryLv()">▶ JUGAR DE NUEVO</button>
   </div>
 </div>
 
@@ -325,6 +333,7 @@ const INFO={
   plaqueta:  {pts:25,bad:false,lbl:'PLAQUETA',  col:'#f59e0b'},
   plasma:    {pts:20,bad:false,lbl:'PLASMA',    col:'rgba(245,158,11,.55)'},
   pildora:         {pts:0, bad:false,lbl:'PÍLDORA',         col:'#4ade80'},
+  pregunta:        {pts:0, bad:false,lbl:'PREGUNTA',        col:'#fbbf24'},
   anemia:          {pts:60,bad:true,lbl:'ANEMIA',          col:'#c0392b'},
   leucemia:        {pts:70,bad:true,lbl:'LEUCEMIA',        col:'#6d3b9e'},
   hemofilia:       {pts:65,bad:true,lbl:'HEMOFILIA',       col:'#00bcd4'},
@@ -341,7 +350,7 @@ const BRIEF={
   st:'Sobrevive en el torrente y alcanza 2500 puntos',
   sina:'Engulle eritrocitos, leucocitos, plaquetas y plasma para sumar puntos. Las enfermedades se mueven — esquívalas. Si engulles un LEUCOCITO te vuelves inmune 10 segundos y puedes engullir enfermedades directamente.',
   globo:'¡El leucocito es tu poder, bróder! Cómelo y te pones blanco. ¡Ahí sí puedes comerte las enfermedades también! ¡Llega a 2500 y ganamos!',
-  objs:['Alcanza 2500 puntos','Engulle leucocitos para activar inmunidad','Esquiva o destruye enfermedades'],
+  objs:['Alcanza 2500 puntos','Engulle leucocitos para activar inmunidad','Esquiva o destruye enfermedades','Atrapa el ❓ y responde bien para ganar un poder'],
 };
 
 const DISEASE_FB={
@@ -382,8 +391,117 @@ const QUESTIONS=[
    opts:['Porque es el más grande','Porque es la célula defensora del cuerpo','Porque lleva oxígeno','Porque coagula la sangre'],ans:1},
 ];
 
-let activeQ=null;
+let activeQ=null,lastQ=null;
 let escapeDir=null;
+let qMode='rescue';       // 'rescue' = pregunta por chocar · 'power' = pregunta del ícono ❓
+const Q_SUB_RESCUE=document.getElementById('q-sub').innerHTML;
+
+// ═══════════════════════════════════════════════════
+// PODERES DEL ÍCONO ❓
+// Aparece cada ~18-25 s y dura 12 s en el tablero. Al tocarlo, el juego se detiene
+// y sale una pregunta. El poder en juego se anuncia ANTES de responder (sorteado).
+// Acertar lo activa; fallar no quita nada. Duración: 10 s (limpieza es instantánea).
+// ═══════════════════════════════════════════════════
+const POWER_DUR=10000;
+const QITEM_LIFE=12000;
+const POWERS=[
+  {id:'disparo', ico:'🔫',name:'DISPARO',     desc:'tu serpiente dispara sola hacia adelante durante 10 s', w:4},
+  {id:'limpiar', ico:'💥',name:'LIMPIEZA TOTAL',desc:'una onda borra todas las enfermedades y rayos del tablero', w:3},
+  {id:'devorar', ico:'👑',name:'DEVORADOR',   desc:'puedes comerte cualquier enfermedad durante 10 s', w:3},
+];
+let shootEnd=0, nextQAt=0, qPower=null, frozen=null;
+function isShooting(){return Date.now()<shootEnd;}
+function pickPower(){
+  const tot=POWERS.reduce((a,p)=>a+p.w,0);let r=Math.random()*tot;
+  for(const p of POWERS){if((r-=p.w)<0) return p;}
+  return POWERS[0];
+}
+// Detiene los relojes del juego (inmunidad, escudo, disparo, ítems) y los recupera al volver
+function freezeClock(){
+  const now=Date.now();
+  clearInterval(tickTmr);clearInterval(disTmr);clearInterval(spawnTmr);
+  frozen={at:now,immuneRem:Math.max(0,immuneEnd-now),invulRem:Math.max(0,hitInvulEnd-now),shootRem:Math.max(0,shootEnd-now)};
+}
+function thawClock(minInvul){
+  if(!frozen) return;
+  const now=Date.now(), gap=now-frozen.at;
+  immuneEnd=frozen.immuneRem>0?now+frozen.immuneRem:0;
+  shootEnd=frozen.shootRem>0?now+frozen.shootRem:0;
+  hitInvulEnd=now+Math.max(frozen.invulRem,minInvul||0);
+  items.forEach(it=>{if(it.spawnedAt)it.spawnedAt+=gap;if(it.expires)it.expires+=gap;});
+  nextQAt+=gap;
+  frozen=null;
+}
+function restartTimers(){
+  clearInterval(tickTmr);clearInterval(disTmr);clearInterval(spawnTmr);
+  tickTmr=setInterval(tick,GAME_CFG.spd);
+  disTmr=setInterval(moveDis,Math.round(GAME_CFG.spd*2.6));
+  spawnTmr=setInterval(autoSpawn,2300);
+}
+function spawnQuestionItem(){
+  if(items.some(it=>it.type==='pregunta')) return;
+  const pos=freeCell();if(!pos) return;
+  items.push({type:'pregunta',col:pos.col,row:pos.row,bad:false,dis:false,disType:'pregunta',expires:Date.now()+QITEM_LIFE});
+  addFloat(pos.col,pos.row-1,'❓ ¡PODER!','#fbbf24');
+}
+function openPowerQuestion(){
+  phase='question';qMode='power';
+  freezeClock();
+  qPower=pickPower();
+  playAudio('leucocito');
+  document.getElementById('q-ico').textContent='❓';
+  const t=document.getElementById('q-title');
+  t.textContent='PREGUNTA DE PODER';t.style.color='var(--gold)';
+  document.getElementById('q-sub').innerHTML='Responde bien y ganas:<br><span class="q-power">'+qPower.ico+' '+qPower.name+'</span><br><span style="font-size:.78rem">'+qPower.desc+'. Si fallas, no pierdes nada.</span>';
+  document.getElementById('q-fb').textContent='';
+  document.getElementById('ov-q').classList.add('show');
+  revealQuestion();
+}
+function answerPowerQ(correct,q,fb){
+  if(correct){
+    playAudio('correcto');
+    fb.style.color='var(--green)';
+    fb.textContent='✓ ¡Correcto! Ganaste '+qPower.ico+' '+qPower.name;
+  }else{
+    playAudio('incorrecto');
+    fb.style.color='var(--red)';
+    fb.textContent=`✗ La respuesta era: "${q.opts[q.ans]}". ¡Sigue jugando!`;
+  }
+  const pw=correct?qPower:null;
+  setTimeout(()=>{
+    document.getElementById('ov-q').classList.remove('show');
+    thawClock(900);
+    startCountdown(()=>{
+      phase='playing';
+      restartTimers();
+      if(pw) grantPower(pw);
+    },2);
+  },correct?1100:1700);
+}
+function grantPower(pw){
+  const h=snake[0];
+  if(pw.id==='disparo'){
+    shootEnd=Date.now()+POWER_DUR;shootCnt=0;
+    toast('🔫 ¡Disparo automático 10 s!','ac');
+  }else if(pw.id==='devorar'){
+    immuneEnd=Date.now()+POWER_DUR;stats.sht++;
+    toast('👑 ¡Devorador! Cómete cualquier enfermedad','ac');
+  }else{
+    activatePill();
+    toast('💥 ¡Limpieza total!','gr');
+  }
+  addFloat(h.col,h.row-1,pw.ico+' '+pw.name,'#fbbf24');
+}
+// Disparo automático: una bala hacia donde mira la cabeza cada 3 pasos (~0.5 s)
+let shootCnt=0;
+function autoShoot(){
+  if(!isShooting()) return;
+  if((shootCnt++)%3!==0) return;
+  const h=snake[0];
+  const sp=9; // px por paso de 1/60 s (~3.4× la velocidad de la serpiente)
+  bullets.push({x:h.col*CELL+CELL/2+dir.dx*CELL*.4,y:h.row*CELL+CELL/2+dir.dy*CELL*.4,dx:dir.dx*sp,dy:dir.dy*sp});
+  playAudioPoly('disparo');
+}
 
 function showQuestion(reason){
   if(phase!=='playing'||isHitInvul()) return;
@@ -397,20 +515,24 @@ function showQuestion(reason){
   else if(reason==='cola'){ico='🌀';title='¡TE MORDISTE LA COLA!';msg='Te comiste tu propia cola.';}
   else if(reason==='ray'){ico='⚡';title='¡RAYO A LA CABEZA!';msg='Un rayo te impactó en la cabeza.';}
   else{ico='🦠';var lbl=(INFO[reason]&&INFO[reason].lbl)||'Una enfermedad';title='¡'+lbl.toUpperCase()+' EN LA CABEZA!';msg=lbl+' impactó tu cabeza.';}
+  qMode='rescue';
+  document.getElementById('q-sub').innerHTML=Q_SUB_RESCUE;
+  document.getElementById('q-title').style.color='var(--yellow)';
   document.getElementById('q-ico').textContent=ico;
   document.getElementById('q-title').textContent=title;
   document.getElementById('q-block').style.display='none'; // pregunta oculta 2s para asimilar
   document.getElementById('q-fb').textContent='';
   document.getElementById('ov-q').classList.add('show');
-  sina(msg+' Analiza qué pasó... tu pregunta de rescate llega en 2 segundos.',100);
+  sina(msg+' Tu pregunta de rescate llega en un momento.',100);
   globo('¡Concéntrate, bróder! Si respondes bien, sobrevives (−100 pts).',300);
-  setTimeout(revealQuestion,2000);
+  setTimeout(revealQuestion,1200);
 }
 
 function revealQuestion(){
   if(phase!=='question') return;
-  const q=QUESTIONS[Math.floor(Math.random()*QUESTIONS.length)];
-  activeQ=q;
+  let q;
+  do{q=QUESTIONS[Math.floor(Math.random()*QUESTIONS.length)];}while(q===lastQ&&QUESTIONS.length>1);
+  lastQ=q;activeQ=q;
   document.getElementById('q-text').textContent=q.q;
   const el=document.getElementById('q-opts');
   el.innerHTML='';
@@ -435,6 +557,7 @@ function answerQ(idx,btn){
     else if(b===btn&&!correct) b.classList.add('wrong');
   });
   const fb=document.getElementById('q-fb');
+  if(qMode==='power'){answerPowerQ(correct,q,fb);return;}
   if(correct){
     playAudio('correcto');
     score=Math.max(0,score-100); // costo del rescate; la longitud NO cambia
@@ -456,7 +579,7 @@ function answerQ(idx,btn){
     setTimeout(()=>{
       document.getElementById('ov-q').classList.remove('show');
       gameOver(); // game over real (suena dano)
-    },1900);
+    },1300);
   }
 }
 
@@ -788,9 +911,9 @@ function globo(txt,delay=0){/* no-op: bubble removed from HUD */}
 // ═══════════════════════════════════════════════════
 // CUENTA REGRESIVA 3-2-1
 // ═══════════════════════════════════════════════════
-function startCountdown(cb){
+function startCountdown(cb,n){
   phase='countdown';
-  countdownVal=3;
+  countdownVal=n||3;
   countdownCb=cb;
   const step=()=>{
     if(countdownCb!==cb) return; // cancelada (pausa)
@@ -909,6 +1032,22 @@ function drawItem(it){
     ctx.fillStyle='rgba(107,142,35,.65)';ctx.beginPath();ctx.arc(x-r*.32,y-r*.28,r*.38,0,Math.PI*2);ctx.fill();
   }
 
+  // PREGUNTA ❓ (moneda dorada que flota; parpadea cuando está por desaparecer)
+  if(dType==='pregunta'){
+    const left=(it.expires||0)-Date.now();
+    if(left<3000&&Math.floor(Date.now()/150)%2===0) ctx.globalAlpha=.35;
+    const bob=Math.sin(Date.now()/300)*2.5;
+    const glow=0.6+0.4*Math.sin(Date.now()/200);
+    ctx.shadowColor='#fbbf24';ctx.shadowBlur=18*glow;
+    const g=ctx.createRadialGradient(x-r*.3,y+bob-r*.3,1,x,y+bob,r);
+    g.addColorStop(0,'#fff6c2');g.addColorStop(.5,'#fbbf24');g.addColorStop(1,'#b7791f');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y+bob,r*.95,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;ctx.lineWidth=1.5;ctx.strokeStyle='#fff3b0';ctx.stroke();
+    ctx.fillStyle='#3a1a00';ctx.font='900 17px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('?',x,y+bob+1);
+    ctx.globalAlpha=1;
+  }
+
   // PÍLDORA (cápsula bicolor flotante)
   if(dType==='pildora'){
     const bob=Math.sin(Date.now()/400)*2;
@@ -1017,8 +1156,8 @@ function rrect(ctx,x,y,w,h,r){
 function drawBullets(){
   bullets.forEach(b=>{
     ctx.save();ctx.shadowColor='#00d4ff';ctx.shadowBlur=12;
-    ctx.fillStyle='#00d4ff';ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(b.x-b.dx*6,b.y-b.dy*6,2.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#00d4ff';ctx.beginPath();ctx.arc(b.x,b.y,5,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(b.x-b.dx*1.5,b.y-b.dy*1.5,3.5,0,Math.PI*2);ctx.fill();
     ctx.restore();
   });
 }
@@ -1191,10 +1330,11 @@ function render(ts){
       if(lbl) lbl.style.color='#00d4ff';
       if(mob){mob.style.opacity='1';mob.textContent='INMUNE\n'+s+'s';}
       if(hud) hud.textContent=s+'s';
+      if(hud&&isShooting()) hud.textContent='🛡️'+s+' 🔫'+Math.ceil((shootEnd-Date.now())/1000);
     }else{
       if(lbl){lbl.textContent='Sin activar';lbl.style.color='var(--muted)';}
       if(mob){mob.style.opacity='.4';mob.textContent='INMUNE\nOFF';}
-      if(hud) hud.textContent='—';
+      if(hud) hud.textContent=isShooting()?'🔫 '+Math.ceil((shootEnd-Date.now())/1000)+'s':'—';
     }
   }
   requestAnimationFrame(render);
@@ -1251,9 +1391,8 @@ function recordLine(){
 let pauseInfo=null;
 function pauseGame(){
   if(phase!=='playing'&&phase!=='countdown') return;
-  const now=Date.now();
-  clearInterval(tickTmr);clearInterval(disTmr);clearInterval(spawnTmr);
-  pauseInfo={at:now,immuneRem:Math.max(0,immuneEnd-now),invulRem:Math.max(0,hitInvulEnd-now)};
+  if(!frozen) freezeClock(); // si ya venía de una pregunta, el reloj ya está detenido
+  pauseInfo=true;
   countdownCb=null; // anula una cuenta regresiva en curso
   phase='paused';
   saveRun(false);
@@ -1263,19 +1402,11 @@ function pauseGame(){
 function resumeFromPause(){
   if(phase!=='paused'||!pauseInfo) return;
   document.getElementById('ov-pause').classList.remove('show');
-  const now=Date.now(), gap=now-pauseInfo.at;
-  // el tiempo en pausa no consume la inmunidad ni el escudo
-  immuneEnd=pauseInfo.immuneRem>0?now+pauseInfo.immuneRem:0;
-  hitInvulEnd=now+Math.max(pauseInfo.invulRem,1500);
-  items.forEach(it=>{if(it.spawnedAt)it.spawnedAt+=gap;});
+  // el tiempo en pausa no consume la inmunidad, el escudo ni el disparo
+  thawClock(1500);
   pauseInfo=null;
   unlockAudio();startMusic();
-  startCountdown(()=>{
-    phase='playing';
-    tickTmr=setInterval(tick,GAME_CFG.spd);
-    disTmr=setInterval(moveDis,Math.round(GAME_CFG.spd*2.6));
-    spawnTmr=setInterval(autoSpawn,2300);
-  });
+  startCountdown(()=>{phase='playing';restartTimers();});
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden) pauseGame();});
 addEventListener('pagehide',()=>{if(phase==='playing') saveRun(false);});
@@ -1311,6 +1442,7 @@ function startGame(){
     dir={dx:1,dy:0};nextDir={dx:1,dy:0};
   }
   items=[];floats=[];eritFlashes=[];flashFrames=0;
+  bullets.length=0;shootEnd=0;shootCnt=0;frozen=null;nextQAt=Date.now()+12000; // primer ❓ a los 12 s
   rays.length=0;cutSegs.length=0;cutParticles.length=0;hitInvulEnd=0;waveActive=false;
   BAD.forEach(d=>disAppearCounts[d]=0);
   spawnItem();
@@ -1426,7 +1558,7 @@ function checkSecondDis(){
 }
 
 function spawnItem(force){
-  const goodCnt=items.filter(it=>!it.bad).length;
+  const goodCnt=items.filter(it=>!it.bad&&it.type!=='pregunta').length;
   const badCnt=items.filter(it=>it.bad).length;
 
   // máximo 1 bueno + 1 malo en pantalla
@@ -1485,6 +1617,13 @@ function spawnItem(force){
 
 function autoSpawn(){
   if(phase!=='playing') return;
+  const now=Date.now();
+  const qi=items.findIndex(it=>it.type==='pregunta');
+  if(qi!==-1&&now>items[qi].expires){items.splice(qi,1);nextQAt=now+8000;}
+  if(qi===-1&&now>=nextQAt&&!isShooting()&&!isImmune()){
+    spawnQuestionItem();
+    nextQAt=now+18000+Math.random()*7000;
+  }
   if(!isImmune()&&!items.some(it=>it.type==='leucocito')){
     spawnItem('leucocito');
     sina('¡Sin inmunidad activa! Apareció un Leucocito — ¡engúllelo para activar tu poder!');
@@ -1611,6 +1750,13 @@ function tick(){
         headGameOver(it.type); // cabeza toca enfermedad → game over
         setTimeout(()=>spawnItem(),1400);
       }
+    }else if(it.type==='pregunta'){
+      items.splice(hitIdx,1);
+      snake.pop(); // no crece
+      document.getElementById('s-len').textContent=snake.length;
+      updateHUD();
+      openPowerQuestion();
+      return;
     }else if(it.type==='pildora'){
       items.splice(hitIdx,1);
       snake.pop(); // no crece
@@ -1621,6 +1767,7 @@ function tick(){
   }else{
     snake.pop();
   }
+  autoShoot();
   document.getElementById('s-len').textContent=snake.length;
   updateHUD();
   checkDone();
@@ -1905,8 +2052,9 @@ function gameOver(sfxKey){
   document.getElementById('go-rec').innerHTML=(isNew?'🎉 <b>¡Nuevo récord!</b> '+score+' pts<br>':score+' pts · ')+recordLine();
   setTimeout(()=>{
     document.getElementById('ov-gameover').classList.add('show');
+    const rb=document.getElementById('btn-retry');if(rb)rb.focus({preventScroll:true});
     playAudio(sfxKey || 'gameover'); // sincronizado con la aparición del overlay
-  },600);
+  },300);
   if (window.parent !== window) {
     window.parent.postMessage({
       tipo: 'resultado_juego',
@@ -1917,10 +2065,16 @@ function gameOver(sfxKey){
     }, '*');
   }
 }
+// Reinicio rápido: un toque y la serpiente ya está en juego (sin pasar por la portada)
 function retryLv(){
   document.getElementById('ov-gameover').classList.remove('show');
-  setTimeout(()=>showBrief(),300);
+  document.getElementById('ov-vic').classList.remove('show');
+  unlockAudio();startMusic();
+  startGame();
 }
+document.addEventListener('keydown',e=>{
+  if((phase==='gameover'||phase==='levelend')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();retryLv();}
+});
 function goMenu(){
   document.getElementById('ov-gameover').classList.remove('show');
   setTimeout(()=>initGame(),300);
