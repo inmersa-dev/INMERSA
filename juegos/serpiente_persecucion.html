@@ -101,9 +101,9 @@ const START_LEN=4;
 const DOTS_PER_GROW=5;
 const TRAP_MAX=30, TRAP_TIME=1.3;
 const ETYPES=[
-  {id:'virus',speed:0.285,corner:'tr',release:2.0},
-  {id:'bact', speed:0.30, corner:'tl',release:6.0},
-  {id:'para', speed:0.32, corner:'bl',release:11.0}
+  {id:'virus',speed:0.285,corner:'tr',release:3},
+  {id:'bact', speed:0.30, corner:'tl',release:25},
+  {id:'para', speed:0.32, corner:'bl',release:50}
 ];
 const SAVE_KEY='serpiente_persecucion_v1';
 
@@ -157,14 +157,19 @@ function resetActors(){
   prev=snake.map(s=>({x:s.x,y:s.y}));
   dir={...startDir};queue=[];grow=0;acc=0;frightT=0;
   rebuildOcc();
-  enemies=ETYPES.map((tp,i)=>{const c=nest[i];return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:T+tp.release*(lives<3?0.6:1),acc:0,fright:false,trapT:0,respawnAt:0,born:0}});
+  // los enemigos salen de uno en uno; tras perder una vida, los que ya habían
+  // salido vuelven a salir escalonados y los demás mantienen su turno
+  const old=enemies;let k=0;
+  enemies=ETYPES.map((tp,i)=>{const c=nest[i],o=old[i];
+    const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
+    return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0}});
 }
 function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i].x,snake[i].y)]=i+1;}
 
 /* ---------------- partida ---------------- */
 function newGame(){
   buildLevel();layout();
-  lives=3;score=0;T=0;eatenCount=0;particles=[];texts=[];
+  lives=3;score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];
   resetActors();
   setPhase('ready');updHud();
 }
