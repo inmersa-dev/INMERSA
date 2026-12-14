@@ -472,18 +472,21 @@ function drawSnake(pt,t){
   ctx.strokeStyle='rgba(0,0,0,.32)';ctx.lineWidth=C*.72;ctx.beginPath();
   pts.forEach((p,i)=>i?ctx.lineTo(p.x+C*.1,p.y+C*.12):ctx.moveTo(p.x+C*.1,p.y+C*.12));ctx.stroke();
   const seg=(col,wm,dx,dy)=>{for(let i=m-2;i>=0;i--){const a=pts[i],b=pts[i+1];ctx.strokeStyle=typeof col==='function'?col(i):col;ctx.lineWidth=b.w*wm;ctx.beginPath();ctx.moveTo(b.x+dx,b.y-lift+dy);ctx.lineTo(a.x+dx,a.y-lift+dy);ctx.stroke();}};
-  const fl=frightT>0&&!dying;
-  seg('#063a36',1.12,0,0);
-  seg(i=>((i>>1)%2)?'#16ab9c':'#1fc4b3',1,0,0);
-  seg('#7fe9da',.32,-C*.06,-C*.1);
+  // con el glóbulo blanco la serpiente se vuelve dorada; parpadea cuando se acaba
+  const fl=frightT>0&&!dying&&!(frightT<2&&((t*6|0)%2));
+  const P=fl?{o:'#5a3500',a:'#ffc94a',b:'#ffb020',h:'#fff1b8',s:'rgba(150,90,0,.5)',g0:'#fffbe6',g1:'#ffc94a',g2:'#b07a12'}
+             :{o:'#063a36',a:'#1fc4b3',b:'#16ab9c',h:'#7fe9da',s:'rgba(6,80,74,.55)',g0:'#b9fff5',g1:'#22c9b8',g2:'#0d8277'};
+  seg(P.o,1.12,0,0);
+  seg(i=>((i>>1)%2)?P.b:P.a,1,0,0);
+  seg(P.h,.32,-C*.06,-C*.1);
   // manchas
-  for(let i=1;i<n-1;i+=2){const p=segs[i];ctx.fillStyle='rgba(6,80,74,.55)';ctx.beginPath();ctx.arc(p.x+C*.08,p.y-lift+C*.12,wAt(i)*.12,0,7);ctx.fill();}
+  for(let i=1;i<n-1;i+=2){const p=segs[i];ctx.fillStyle=P.s;ctx.beginPath();ctx.arc(p.x+C*.08,p.y-lift+C*.12,wAt(i)*.12,0,7);ctx.fill();}
   // cabeza
   const h=pts[0],h2=pts[1]||{x:h.x-dir.x,y:h.y-dir.y};
   let dx=h.x-h2.x,dy=h.y-h2.y,dl=Math.hypot(dx,dy);if(dl<.01){dx=dir.x;dy=dir.y;dl=1;}dx/=dl;dy/=dl;
   const hr=C*.46,hx=h.x+dx*C*.05,hy=h.y-lift+dy*C*.05;
-  ctx.fillStyle='#063a36';ctx.beginPath();ctx.arc(hx,hy,hr+C*.05,0,7);ctx.fill();
-  const g=ctx.createRadialGradient(hx-hr*.35,hy-hr*.45,hr*.1,hx,hy,hr*1.1);g.addColorStop(0,fl?'#e8fffb':'#b9fff5');g.addColorStop(.5,'#22c9b8');g.addColorStop(1,'#0d8277');
+  ctx.fillStyle=P.o;ctx.beginPath();ctx.arc(hx,hy,hr+C*.05,0,7);ctx.fill();
+  const g=ctx.createRadialGradient(hx-hr*.35,hy-hr*.45,hr*.1,hx,hy,hr*1.1);g.addColorStop(0,P.g0);g.addColorStop(.5,P.g1);g.addColorStop(1,P.g2);
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,hr,0,7);ctx.fill();
   if(fl){ctx.strokeStyle=`rgba(255,255,255,${.4+.3*Math.sin(t*12)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(hx,hy,hr+C*.1,0,7);ctx.stroke();}
   // lengua
