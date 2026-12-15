@@ -264,7 +264,7 @@ function newGame(li,keepScore){
   buildLevel();layout();
   lives=3;usedChance=false;qAsked=[];if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
   resetActors();
-  setPhase('ready');updHud();
+  setPhase('ready');updHud();updMusic();
 }
 function setPhase(p){phase=p;phaseT=0;}
 
@@ -315,6 +315,7 @@ function endGame(won){
   const rec=score>best;if(rec){best=score;save.best=best;store();}
   updHud();
   const stars=won?Math.max(1,lives):0;
+  if(!won)sfx('over');
   if(won){
     let st='';for(let i=0;i<3;i++)st+=i<stars?'<b>★</b>':'★';
     const more=levelIdx<LEVELS.length-1;
@@ -865,7 +866,7 @@ function answer(k){
   if(qDone)return;qDone=true;qOk=k>=0&&qCur.opts[k]===0;qDoneAt=phaseT+(qOk?1:1.6);
   const f=$('fuse');if(f)f.classList.add('stop');
   document.querySelectorAll('.ans').forEach((b,i)=>{b.disabled=true;if(qCur.opts[i]===0)b.classList.add('ok');else if(i===k)b.classList.add('bad');});
-  sfx(qOk?'trap':'die');
+  sfx(qOk?'ok':'bad');
 }
 function finishQuestion(){
   if(qOk){hideCard();lives=1;updHud();resetActors();setPhase('ready');floatText(snake[0].x,snake[0].y-1,'¡+1 VIDA!','#8ff5e6');}
@@ -896,22 +897,22 @@ function menu(){
   <div class="hint">Desliza el dedo para girar · Récord: ${best}</div>`);
 }
 let paused=false;
-function pause(){if(phase==='playing'||phase==='ready'){paused=true;showCard(`<h2>Pausa</h2><div class="sub">Puntos: ${score}</div><button class="btn" data-act="resume">CONTINUAR</button><button class="btn sec" data-act="restart">REINICIAR</button>`);}}
-function resume(){paused=false;hideCard();last=performance.now();}
+function pause(){if(phase==='playing'||phase==='ready'){paused=true;updMusic();showCard(`<h2>Pausa</h2><div class="sub">Puntos: ${score}</div><button class="btn" data-act="resume">CONTINUAR</button><button class="btn sec" data-act="restart">REINICIAR</button>`);}}
+function resume(){paused=false;hideCard();last=performance.now();updMusic();}
 $('card').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;audioInit();
   const a=b.dataset.act;
   if(a==='play'||a==='restart'){paused=false;hideCard();newGame(levelIdx);}
   else if(a==='lvl'){paused=false;hideCard();newGame(+b.dataset.l);}
   else if(a==='next'){hideCard();newGame(levelIdx+1,true);}
-  else if(a==='menu'){setPhase('menu');menu();}
+  else if(a==='menu'){setPhase('menu');menu();updMusic();}
   else if(a==='resume')resume();
   else if(a==='ans'&&phase==='question')answer(+b.dataset.i);
 });
 $('bPause').addEventListener('click',()=>{audioInit();if(paused)resume();else pause();});
 let muted=save.muted===true;
 function updMute(){$('bMute').classList.toggle('off',muted);}
-$('bMute').addEventListener('click',()=>{muted=!muted;save.muted=muted;store();updMute();audioInit();});
+$('bMute').addEventListener('click',()=>{muted=!muted;save.muted=muted;store();updMute();audioInit();updMusic();});
 updMute();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 
@@ -945,9 +946,35 @@ window.addEventListener('keydown',e=>{
   else if((k==='Enter'||k===' ')&&phase!=='question'&&$('ov').classList.contains('show')){const b=$('card').querySelector('[data-act]');b&&b.click();}
 });
 
-/* ---------------- sonido (sintetizado, sin archivos) ---------------- */
-let ac=null,dotAlt=0;
-function audioInit(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();}
+/* ---------------- sonido ----------------
+   Usa la música y los efectos de Serpiente Sanguínea (carpeta Audio/).
+   Si un archivo no carga, se usa un sonido sintetizado de respaldo. */
+const SND={dot:['SFX/snake_engullir_bueno.mp3',.45,.35],power:['SFX/snake_engullir_leucocito.mp3',.8],eat:['SFX/snake_engullir_enfermedad_inmune.mp3',.8],
+  trap:['SFX/snake_rescate_correcto.mp3',.8],die:['SFX/snake_corte_cuerpo.mp3',.8],pop:['SFX/snake_rescate_aparece.mp3',.6],
+  boss:['SFX/snake_disparo_enfermedad.mp3',.9],ok:['SFX/snake_rescate_correcto.mp3',.9],bad:['SFX/snake_rescate_incorrecto.mp3',.9],
+  over:['SFX/snake_game_over.mp3',.9],win:['SFX/snake_pildora_consumida.mp3',.9]};
+const sndBuf={};let ac=null,dotAlt=0,sndLoaded=false,lastDot=0;
+const music=new Audio('Audio/Musica/snake_ambiente.mp3');music.loop=true;music.volume=.35;music.preload='none';
+function audioInit(){
+  if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(ac&&ac.state==='suspended')ac.resume();
+  if(ac&&!sndLoaded){sndLoaded=true;
+    for(const k in SND){const u='Audio/'+SND[k][0];
+      fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>new Promise((res,rej)=>ac.decodeAudioData(b,res,rej))).then(buf=>{sndBuf[k]=buf;}).catch(()=>{});}}
+  updMusic();
+}
+function updMusic(){
+  const want=!muted&&!paused&&phase!=='menu';
+  try{if(want&&music.paused)music.play().catch(()=>{});else if(!want&&!music.paused)music.pause();}catch(e){}
+}
+function playBuf(k){
+  const b=sndBuf[k];if(!b||!ac||muted)return !!b;
+  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;g.gain.value=SND[k][1];
+  src.connect(g).connect(ac.destination);
+  const len=SND[k][2];
+  if(len){const t0=ac.currentTime;g.gain.setValueAtTime(SND[k][1],t0+len*.6);g.gain.linearRampToValueAtTime(0,t0+len);src.start(t0,0,len);}else src.start();
+  return true;
+}
 function tone(f,dur,type,vol,f2,delay){
   if(!ac||muted)return;const t0=ac.currentTime+(delay||0);
   const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);
@@ -956,6 +983,8 @@ function tone(f,dur,type,vol,f2,delay){
   o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+dur+.02);
 }
 function sfx(n){
+  if(n==='dot'){const t=performance.now();if(t-lastDot<90)return;lastDot=t;}
+  if(playBuf(n))return;
   if(n==='dot'){dotAlt^=1;tone(dotAlt?520:640,.06,'triangle',.05);}
   else if(n==='power'){tone(300,.35,'sine',.12,1100);tone(450,.35,'triangle',.06,1600,.05);}
   else if(n==='eat'){tone(220,.25,'square',.06,1300);}
@@ -964,6 +993,8 @@ function sfx(n){
   else if(n==='win'){[523,659,784,1046,1318].forEach((f,i)=>tone(f,.22,'triangle',.09,0,i*.1));}
   else if(n==='boss'){tone(90,1.2,'sawtooth',.09,40);tone(180,1,'square',.04,60,.1);}
   else if(n==='pop'){tone(180,.12,'sine',.08,420);}
+  else if(n==='ok'){[523,659,784].forEach((f,i)=>tone(f,.14,'triangle',.08,0,i*.07));}
+  else if(n==='bad'||n==='over'){tone(300,.5,'sawtooth',.06,90);}
 }
 
 /* ---------------- arranque ---------------- */
