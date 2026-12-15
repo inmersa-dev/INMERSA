@@ -121,7 +121,7 @@ let COLS=13,ROWS=19,walls,dots,occ,distBuf,visit,visitStamp=0,Q;
 let nest=[],startCell,startDir,bodyOff,dotsTotal=0,dotsLeft=0;
 let snake=[],prev=[],dir,queue=[],grow=0,eatenCount=0;
 let enemies=[],frightT=0,combo=0;
-let bossMode=false,boss=null,abT=0,shakeT=0;
+let bossMerge=true,bossMode=false,boss=null,abT=0,shakeT=0;
 const BOSS_HP=3,BOSS_SPEED=0.42,BOSS_FLEE=0.5;
 let phase='menu',phaseT=0,T=0,acc=0,lives=3,score=0,best=save.best|0;
 let particles=[],texts=[],drift=[];
@@ -167,6 +167,7 @@ function resetActors(){
   // salido vuelven a salir escalonados y los demás mantienen su turno
   const old=enemies;let k=0;
   enemies=ETYPES.map((tp,i)=>{const c=nest[i],o=old[i];
+    if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
     const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0}});
   if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=2;}
@@ -208,11 +209,11 @@ function startFright(){
 function eatEnemy(e){
   combo++;const pts=200*Math.pow(2,combo-1);score+=pts;grow++;
   floatText(e.x,e.y,'+'+pts,'#8ff5e6');burst(e.x,e.y,['#bcd4ff','#ffffff','#8fb8ff']);
-  e.state='dead';e.respawnAt=T+4.5;e.fright=false;sfx('eat');updHud();
+  e.state='dead';e.respawnAt=Infinity;e.fright=false;sfx('eat');updHud();
 }
 function killTrapped(e){
   score+=500;floatText(e.x,e.y,'¡ENCERRADO! +500','#ffd479');burst(e.x,e.y,[colorOf(e),'#ffffff','#ffd479']);
-  e.state='dead';e.respawnAt=T+5;e.fright=false;e.trapT=0;sfx('trap');updHud();
+  e.state='dead';e.respawnAt=Infinity;e.fright=false;e.trapT=0;sfx('trap');updHud();
 }
 function die(){
   if(phase!=='playing')return;
@@ -310,7 +311,7 @@ function placeBoss(){
   boss.x=boss.px=best.x;boss.y=boss.py=best.y;boss.acc=0;
 }
 function startBoss(){
-  bossMode=true;
+  bossMode=true;bossMerge=enemies.some(e=>e.state!=='dead');
   for(const e of enemies){if(e.state!=='dead')burst(e.x,e.y,[colorOf(e),'#ffffff']);e.state='dead';e.respawnAt=Infinity;}
   frightT=0;boss=null;placeBoss();boss.inv=0;abT=2.5;
   shakeT=.6;sfx('boss');setPhase('bossIntro');updHud();
@@ -381,6 +382,8 @@ function update(dt){
   while(acc>=STEP&&phase==='playing'){acc-=STEP;stepPlayer();}
   if(phase!=='playing')return;
   if(bossMode){updateBoss(dt);return;}
+  // eliminar a los 3 virus también hace aparecer al jefe
+  if(enemies.length&&enemies.every(e=>e.state==='dead')){startBoss();return;}
   for(const e of enemies){
     if(e.state==='nest'){if(T>=e.releaseAt&&!occ[idx(e.x,e.y)]){e.state='active';e.born=T;e.acc=0;sfx('pop');sparkle(e.x,e.y,colorOf(e),10);}continue;}
     if(e.state==='dead'){if(T>=e.respawnAt){const c=nest[ETYPES.indexOf(e.tp)];if(!occ[idx(c.x,c.y)]){e.x=e.px=c.x;e.y=e.py=c.y;e.state='nest';e.releaseAt=T+1;}}continue;}
@@ -517,7 +520,7 @@ function render(t){
   if(phase==='bossIntro'){
     const k=Math.min(1,phaseT*3),sc=.7+.3*k+Math.sin(phaseT*10)*.04;
     ctx.save();ctx.translate(ox+C*COLS/2,oy+C*2.6);ctx.scale(sc,sc);ctx.globalAlpha=k;ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.font=`900 ${Math.round(C*.6)}px system-ui,sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='rgba(20,3,10,.9)';ctx.strokeText('¡LOS VIRUS SE UNEN!',0,-C*.75);ctx.fillStyle='#ffc0dc';ctx.fillText('¡LOS VIRUS SE UNEN!',0,-C*.75);
+    ctx.font=`900 ${Math.round(C*.6)}px system-ui,sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='rgba(20,3,10,.9)';const top=bossMerge?'¡LOS VIRUS SE UNEN!':'¡LLEGA EL JEFE!';ctx.strokeText(top,0,-C*.75);ctx.fillStyle='#ffc0dc';ctx.fillText(top,0,-C*.75);
     ctx.font=`900 ${Math.round(C*1.15)}px system-ui,sans-serif`;ctx.lineWidth=8;ctx.strokeText('MEGAVIRUS',0,C*.35);ctx.fillStyle='#ff3f8e';ctx.fillText('MEGAVIRUS',0,C*.35);
     ctx.restore();
   }
@@ -707,7 +710,7 @@ function hideCard(){$('ov').classList.remove('show');}
 function menu(){
   showCard(`<div class="tag">PROTOTIPO · NIVEL 1: VIRUS</div><h1>SERPIENTE<br>SANGUÍNEA</h1><div class="sub">Sobrevive dentro de la arteria</div>
   <div class="rules">
-   <div class="rule"><span class="ic dot"></span><span>Come los <b>nutrientes</b> para crecer. Limpia el tablero y aparecerá el <b>Megavirus</b>.</span></div>
+   <div class="rule"><span class="ic dot"></span><span>Come los <b>nutrientes</b> para crecer. Elimina los 3 virus o limpia el tablero y aparecerá el <b>Megavirus</b>.</span></div>
    <div class="rule"><span class="ic vir"></span><span>Los <b>virus</b> te persiguen. Si te tocan la cabeza, pierdes una vida.</span></div>
    <div class="rule"><span class="ic tail"></span><span>Tu cuerpo los bloquea. <b>Enciérralos</b> con la cola para eliminarlos.</span></div>
    <div class="rule"><span class="ic pow"></span><span>Come un <b>anticuerpo</b> (la Y dorada): te vuelves dorada y puedes comerte a los virus.</span></div>
