@@ -133,7 +133,7 @@ let COLS=13,ROWS=19,walls,dots,occ,distBuf,visit,visitStamp=0,Q;
 let nest=[],startCell,startDir,bodyOff,dotsTotal=0,dotsLeft=0;
 let snake=[],prev=[],dir,queue=[],grow=0,eatenCount=0;
 let enemies=[],frightT=0,combo=0;
-let usedChance=false,qCur=null,qDone=false,qOk=false,qDoneAt=0;
+let qAsked=[],usedChance=false,qCur=null,qDone=false,qOk=false,qDoneAt=0;
 const Q_TIME=8;
 let bossMerge=true,bossMode=false,boss=null,abT=0,shakeT=0;
 const BOSS_HP=3,BOSS_SPEED=0.42,BOSS_FLEE=0.5;
@@ -191,7 +191,7 @@ function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i
 /* ---------------- partida ---------------- */
 function newGame(){
   buildLevel();layout();
-  lives=3;usedChance=false;score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
+  lives=3;usedChance=false;qAsked=[];score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
   resetActors();
   setPhase('ready');updHud();
 }
@@ -386,7 +386,7 @@ function update(dt){
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;else{p.vx*=.92;p.vy*=.92;}}
   for(let i=texts.length-1;i>=0;i--){const t=texts[i];t.life-=dt;t.y-=28*dt;if(t.life<=0)texts.splice(i,1);}
   if(phase==='ready'){if(phaseT>1.5)setPhase('playing');return;}
-  if(phase==='dying'){if(phaseT>1.4){lives--;updHud();if(lives<=0){if(!usedChance)askQuestion();else endGame(false);}else{resetActors();setPhase('ready');}}return;}
+  if(phase==='dying'){if(phaseT>1.4){lives--;updHud();if(lives<=0)askQuestion();else{resetActors();setPhase('ready');}}return;}
   if(phase==='question'){if(!qDone&&phaseT>=Q_TIME)answer(-1);if(qDone&&phaseT>=qDoneAt)finishQuestion();return;}
   if(phase==='won'){if(phaseT>1.6)endGame(true);return;}
   if(phase==='bossIntro'){shakeT=Math.max(shakeT,.05);if(phaseT>2.4)setPhase('ready');return;}
@@ -714,7 +714,7 @@ function burst(x,y,cols){const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C;for(let k=0;k<26;k+
 function floatText(x,y,s,c){texts.push({x:ox+(x+.5)*C,y:oy+y*C,s,c,life:1.2});}
 
 /* ---------------- pregunta de rescate ----------------
-   Al perder las 3 vidas sale una pregunta rápida (una vez por partida).
+   Cada vez que te quedas sin corazones sale una pregunta rápida (sin repetir).
    Si aciertas antes de que se queme la mecha, sigues con 1 vida. */
 const QUESTIONS=[
   ['¿Qué células llevan el oxígeno por la sangre?','Glóbulos rojos','Plaquetas','Glóbulos blancos'],
@@ -733,7 +733,8 @@ const QUESTIONS=[
 ];
 function askQuestion(){
   usedChance=true;qDone=false;
-  const q=QUESTIONS[(Math.random()*QUESTIONS.length)|0];
+  if(qAsked.length>=QUESTIONS.length)qAsked=[];
+  const pool=QUESTIONS.filter(x=>!qAsked.includes(x));const q=pool[(Math.random()*pool.length)|0];qAsked.push(q);
   const opts=[0,1,2].sort(()=>Math.random()-.5);
   qCur={q,opts};
   setPhase('question');sfx('pop');
