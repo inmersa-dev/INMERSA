@@ -18,8 +18,20 @@ html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple
 .val{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 #score{color:#ffd479}
 #lives{display:flex;gap:4px;margin-left:2px}
-#lives i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c9fff7,#2fd3c2 45%,#0b6f66);box-shadow:0 2px 4px rgba(0,0,0,.5)}
-#lives i.off{background:rgba(255,255,255,.12);box-shadow:none}
+#lives svg{width:20px;height:18px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+#lives svg.off{filter:none;opacity:.9}
+.q{font-size:19px;font-weight:800;line-height:1.3;margin:4px 0 14px;color:#fff}
+.ans{display:block;width:100%;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:13px;margin-top:9px;font-weight:800;font-size:16px;line-height:1.2;font-family:inherit;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.ans:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.ans.ok{background:linear-gradient(180deg,#8ff5e6,#2fd3c2);color:#14030a}
+.ans.bad{background:linear-gradient(180deg,#ff8a9a,#e23a55)}
+.fuse{position:relative;height:16px;margin:6px 4px 16px;border-radius:8px;background:rgba(0,0,0,.35)}
+.fuse b{position:absolute;left:0;top:5px;height:6px;width:100%;border-radius:3px;background:repeating-linear-gradient(115deg,#c9a46a 0 6px,#8a6a3a 6px 10px);animation:burn var(--qt) linear forwards}
+.fuse i{position:absolute;right:-9px;top:-5px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#fff 0 20%,#ffd479 35%,#ff7a2a 60%,rgba(255,80,0,0) 72%);animation:spark .12s infinite alternate}
+.fuse.stop b{animation-play-state:paused}.fuse.stop i{display:none}
+@keyframes burn{to{width:0}}
+@keyframes spark{from{transform:scale(.8) rotate(0)}to{transform:scale(1.25) rotate(40deg)}}
+.qt{font-size:12px;letter-spacing:1.5px;font-weight:800;color:#ffd479}
 .sp{flex:1}
 .ib{pointer-events:auto;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));color:#fff;font-size:16px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-family:inherit}
 .ib:active{transform:scale(.93)}
@@ -121,6 +133,8 @@ let COLS=13,ROWS=19,walls,dots,occ,distBuf,visit,visitStamp=0,Q;
 let nest=[],startCell,startDir,bodyOff,dotsTotal=0,dotsLeft=0;
 let snake=[],prev=[],dir,queue=[],grow=0,eatenCount=0;
 let enemies=[],frightT=0,combo=0;
+let usedChance=false,qCur=null,qDone=false,qOk=false,qDoneAt=0;
+const Q_TIME=8;
 let bossMerge=true,bossMode=false,boss=null,abT=0,shakeT=0;
 const BOSS_HP=3,BOSS_SPEED=0.42,BOSS_FLEE=0.5;
 let phase='menu',phaseT=0,T=0,acc=0,lives=3,score=0,best=save.best|0;
@@ -177,7 +191,7 @@ function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i
 /* ---------------- partida ---------------- */
 function newGame(){
   buildLevel();layout();
-  lives=3;score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
+  lives=3;usedChance=false;score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
   resetActors();
   setPhase('ready');updHud();
 }
@@ -372,7 +386,8 @@ function update(dt){
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;else{p.vx*=.92;p.vy*=.92;}}
   for(let i=texts.length-1;i>=0;i--){const t=texts[i];t.life-=dt;t.y-=28*dt;if(t.life<=0)texts.splice(i,1);}
   if(phase==='ready'){if(phaseT>1.5)setPhase('playing');return;}
-  if(phase==='dying'){if(phaseT>1.4){lives--;updHud();if(lives<=0)endGame(false);else{resetActors();setPhase('ready');}}return;}
+  if(phase==='dying'){if(phaseT>1.4){lives--;updHud();if(lives<=0){if(!usedChance)askQuestion();else endGame(false);}else{resetActors();setPhase('ready');}}return;}
+  if(phase==='question'){if(!qDone&&phaseT>=Q_TIME)answer(-1);if(qDone&&phaseT>=qDoneAt)finishQuestion();return;}
   if(phase==='won'){if(phaseT>1.6)endGame(true);return;}
   if(phase==='bossIntro'){shakeT=Math.max(shakeT,.05);if(phaseT>2.4)setPhase('ready');return;}
   if(phase!=='playing')return;
@@ -698,10 +713,51 @@ function sparkle(x,y,c,n){const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C;for(let k=0;k<n;k+
 function burst(x,y,cols){const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C;for(let k=0;k<26;k++){const a=Math.random()*7,s=60+Math.random()*260;particles.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.8,max:.8,c:cols[k%cols.length],s:Math.max(2,C*.1)});}}
 function floatText(x,y,s,c){texts.push({x:ox+(x+.5)*C,y:oy+y*C,s,c,life:1.2});}
 
+/* ---------------- pregunta de rescate ----------------
+   Al perder las 3 vidas sale una pregunta rápida (una vez por partida).
+   Si aciertas antes de que se queme la mecha, sigues con 1 vida. */
+const QUESTIONS=[
+  ['¿Qué células llevan el oxígeno por la sangre?','Glóbulos rojos','Plaquetas','Glóbulos blancos'],
+  ['¿Qué fabrica tu cuerpo para reconocer a un virus?','Anticuerpos','Hormonas','Lágrimas'],
+  ['¿Qué ayuda a cerrar una herida formando un coágulo?','Plaquetas','Glóbulos rojos','Plasma'],
+  ['Los antibióticos sirven contra…','Bacterias','Virus','Ambos'],
+  ['¿Qué órgano bombea la sangre?','El corazón','Los pulmones','El hígado'],
+  ['¿Cómo se llama la parte líquida de la sangre?','Plasma','Médula','Linfa roja'],
+  ['¿Dónde se fabrican las células de la sangre?','En la médula ósea','En el estómago','En los riñones'],
+  ['¿Qué vaso lleva la sangre del corazón al cuerpo?','La arteria','La vena','El nervio'],
+  ['¿Qué proteína le da el color rojo a la sangre?','Hemoglobina','Insulina','Queratina'],
+  ['¿Qué enseña al cuerpo a defenderse de un virus sin enfermarte?','Una vacuna','Un antibiótico','Una vitamina'],
+  ['¿Cuál de estos es más pequeño?','Un virus','Una bacteria','Un glóbulo rojo'],
+  ['¿Qué célula de defensa se "come" a los microbios?','El glóbulo blanco','El glóbulo rojo','La plaqueta'],
+  ['¿Cuántos litros de sangre tiene más o menos un adulto?','5 litros','1 litro','15 litros']
+];
+function askQuestion(){
+  usedChance=true;qDone=false;
+  const q=QUESTIONS[(Math.random()*QUESTIONS.length)|0];
+  const opts=[0,1,2].sort(()=>Math.random()-.5);
+  qCur={q,opts};
+  setPhase('question');sfx('pop');
+  showCard(`<div class="qt">ÚLTIMA OPORTUNIDAD</div><div class="q">${q[0]}</div>
+  <div class="fuse" id="fuse" style="--qt:${Q_TIME}s"><b><i></i></b></div>
+  ${opts.map((o,k)=>`<button class="ans" data-act="ans" data-i="${k}">${q[o+1]}</button>`).join('')}
+  <div class="hint">Acierta antes de que se queme la mecha y sigues con 1 vida</div>`);
+}
+function answer(k){
+  if(qDone)return;qDone=true;qOk=k>=0&&qCur.opts[k]===0;qDoneAt=phaseT+(qOk?1:1.6);
+  const f=$('fuse');if(f)f.classList.add('stop');
+  document.querySelectorAll('.ans').forEach((b,i)=>{b.disabled=true;if(qCur.opts[i]===0)b.classList.add('ok');else if(i===k)b.classList.add('bad');});
+  sfx(qOk?'trap':'die');
+}
+function finishQuestion(){
+  if(qOk){hideCard();lives=1;updHud();resetActors();setPhase('ready');floatText(snake[0].x,snake[0].y-1,'¡+1 VIDA!','#8ff5e6');}
+  else endGame(false);
+}
+
 /* ---------------- HUD y pantallas ---------------- */
 function updHud(){
   $('score').textContent=score;$('best').textContent=Math.max(best,score);
-  let h='';for(let i=0;i<3;i++)h+=`<i class="${i<lives?'':'off'}"></i>`;$('lives').innerHTML=h;
+  let h='';for(let i=0;i<3;i++){const on=i<lives;h+=`<svg viewBox="0 0 24 22" class="${on?'':'off'}"><defs><radialGradient id="hg${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9fff7"/><stop offset=".45" stop-color="#2fd3c2"/><stop offset="1" stop-color="#0b6f66"/></radialGradient></defs><path d="M12 21C5 15.5 1 11.8 1 7.2 1 3.8 3.6 1.2 6.8 1.2c2.1 0 4 1.1 5.2 2.8 1.2-1.7 3.1-2.8 5.2-2.8 3.2 0 5.8 2.6 5.8 6 0 4.6-4 8.3-11 13.8z" fill="${on?`url(#hg${i})`:'rgba(255,255,255,.12)'}"/></svg>`;}
+  $('lives').innerHTML=h;
   const bf=$('barFill');bf.classList.toggle('boss',bossMode);
   bf.style.width=(bossMode?(boss?100*Math.max(0,boss.hp)/BOSS_HP:0):(dotsTotal?(100*(dotsTotal-dotsLeft)/dotsTotal):0))+'%';
 }
@@ -726,6 +782,7 @@ $('card').addEventListener('click',e=>{
   const a=b.dataset.act;
   if(a==='play'||a==='restart'){paused=false;hideCard();newGame();}
   else if(a==='resume')resume();
+  else if(a==='ans'&&phase==='question')answer(+b.dataset.i);
 });
 $('bPause').addEventListener('click',()=>{audioInit();if(paused)resume();else pause();});
 let muted=save.muted===true;
@@ -761,7 +818,7 @@ window.addEventListener('keydown',e=>{
   const m={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},w:{x:0,y:-1},s:{x:0,y:1},a:{x:-1,y:0},d:{x:1,y:0}}[k.length===1?k.toLowerCase():k];
   if(m){e.preventDefault();audioInit();enqueue(m);}
   else if(k==='p'||k==='P'||k==='Escape'){if(paused)resume();else pause();}
-  else if((k==='Enter'||k===' ')&&$('ov').classList.contains('show')){const b=$('card').querySelector('[data-act]');b&&b.click();}
+  else if((k==='Enter'||k===' ')&&phase!=='question'&&$('ov').classList.contains('show')){const b=$('card').querySelector('[data-act]');b&&b.click();}
 });
 
 /* ---------------- sonido (sintetizado, sin archivos) ---------------- */
