@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#14030a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Serpiente Sanguínea · Prototipo</title>
-<meta name="claude:search" content="Juego de arcade para celular: una serpiente recorre un vaso sanguíneo comiendo nutrientes mientras virus y bacterias la persiguen. Se juega deslizando el dedo; un glóbulo blanco debilita a los enemigos y el cuerpo de la serpiente sirve para encerrarlos. Estilo falso 3D en rojos y turquesa, parecido a snake mezclado con un juego de laberinto.">
+<meta name="claude:search" content="Juego de arcade para celular: una serpiente recorre un vaso sanguíneo comiendo nutrientes mientras los virus la persiguen. Se juega deslizando el dedo; un anticuerpo en forma de Y debilita a los virus y el cuerpo de la serpiente sirve para encerrarlos. Estilo falso 3D en rojos y turquesa, parecido a snake mezclado con un juego de laberinto.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;position:fixed;width:100%}
@@ -39,7 +39,7 @@ h2{font-size:26px;font-weight:900;margin-bottom:6px}
 .ic{flex:0 0 26px;height:26px;border-radius:50%;box-shadow:0 3px 6px rgba(0,0,0,.5)}
 .ic.dot{background:radial-gradient(circle at 35% 30%,#fffbe6,#ffd479 40%,#b07a12)}
 .ic.vir{background:radial-gradient(circle at 35% 30%,#ffc2b8,#ff4d3d 45%,#7a0e08)}
-.ic.pow{background:radial-gradient(circle at 35% 30%,#fff,#e8e2ff 45%,#9d8bd6)}
+.ic.pow{background:radial-gradient(circle at 35% 30%,#fffbe6,#ffc94a 45%,#8a5a00)}
 .ic.tail{background:radial-gradient(circle at 35% 30%,#c9fff7,#2fd3c2 45%,#0b6f66)}
 .btn{display:block;width:100%;border:0;border-radius:16px;padding:15px;font-size:18px;font-weight:900;letter-spacing:1px;color:#14030a;background:linear-gradient(180deg,#8ff5e6,#2fd3c2 55%,#14a596);box-shadow:0 6px 0 #0b6f66,0 10px 20px rgba(0,0,0,.4);font-family:inherit;margin-top:6px}
 .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #0b6f66,0 4px 10px rgba(0,0,0,.4)}
@@ -71,7 +71,7 @@ h2{font-size:26px;font-weight:900;margin-bottom:6px}
 /* ============================================================
    SERPIENTE SANGUÍNEA — prototipo comercial, nivel 1
    Snake + persecución en un tablero abierto con pocos obstáculos.
-   '#' coágulo (pared) · '.' nutriente · 'o' glóbulo blanco
+   '#' coágulo (pared) · '.' nutriente · 'o' defensa del nivel (nivel 1: anticuerpo)
    'N' nido de enemigos · 'S' inicio de la serpiente · ' ' vacío
    ============================================================ */
 const MAP=[
@@ -96,14 +96,17 @@ const MAP=[
   "o...........o"
 ];
 const STEP=0.2;              // segundos por casilla de la serpiente
-const FRIGHT=7;              // duración del glóbulo blanco
+const FRIGHT=7;              // duración de la defensa (anticuerpo)
 const START_LEN=4;
 const DOTS_PER_GROW=5;
 const TRAP_MAX=30, TRAP_TIME=1.3;
+// Nivel 1: solo virus. Los tres salen de uno en uno y cada uno se mueve distinto:
+// 'chase' persigue la cabeza, 'ambush' se adelanta a donde vas, 'shy' acecha y huye.
+// (Las formas de bacteria 'bact' y parásito 'para' quedan listas para niveles futuros.)
 const ETYPES=[
-  {id:'virus',speed:0.285,corner:'tr',release:3},
-  {id:'bact', speed:0.30, corner:'tl',release:25},
-  {id:'para', speed:0.32, corner:'bl',release:50}
+  {id:'virus',ai:'chase', speed:0.285,corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
+  {id:'virus',ai:'ambush',speed:0.30, corner:'tl',release:25,col:'#ff8a2a',dark:'#7a3a06',light:'#ffd9b0'},
+  {id:'virus',ai:'shy',   speed:0.32, corner:'bl',release:50,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'}
 ];
 const SAVE_KEY='serpiente_persecucion_v1';
 
@@ -222,9 +225,9 @@ function endGame(won){
   const stars=won?Math.max(1,lives):0;
   if(won){
     let st='';for(let i=0;i<3;i++)st+=i<stars?'<b>★</b>':'★';
-    showCard(`<div class="tag">NIVEL 1 · ARTERIA</div><h2>¡Nivel superado!</h2><div class="stars">${st}</div><div class="big">${score}</div><div class="rec">${rec?'¡Nuevo récord!':'Récord: '+best}</div><button class="btn" data-act="play">JUGAR DE NUEVO</button><div class="hint">Este es un prototipo de un solo nivel.</div>`);
+    showCard(`<div class="tag">NIVEL 1 · VIRUS</div><h2>¡Nivel superado!</h2><div class="stars">${st}</div><div class="big">${score}</div><div class="rec">${rec?'¡Nuevo récord!':'Récord: '+best}</div><button class="btn" data-act="play">JUGAR DE NUEVO</button><div class="hint">Este es un prototipo de un solo nivel.</div>`);
   }else{
-    showCard(`<h2>Fin de la partida</h2><div class="sub">Los invasores te alcanzaron</div><div class="big">${score}</div><div class="rec">${rec?'¡Nuevo récord!':'Récord: '+best}</div><button class="btn" data-act="play">OTRA VEZ</button>`);
+    showCard(`<h2>Fin de la partida</h2><div class="sub">Los virus te alcanzaron</div><div class="big">${score}</div><div class="rec">${rec?'¡Nuevo récord!':'Récord: '+best}</div><button class="btn" data-act="play">OTRA VEZ</button>`);
   }
   setPhase('over');
 }
@@ -251,8 +254,8 @@ function enemyTarget(e){
   const h=snake[0];
   const scatter=((T%24)<5);
   if(scatter)return cornerOf(e.tp.corner);
-  if(e.tp.id==='virus')return h;
-  if(e.tp.id==='bact'){let x=h.x+dir.x*4,y=h.y+dir.y*4;x=Math.max(0,Math.min(COLS-1,x));y=Math.max(0,Math.min(ROWS-1,y));if(walls[idx(x,y)])return h;return{x,y};}
+  if(e.tp.ai==='chase')return h;
+  if(e.tp.ai==='ambush'){let x=h.x+dir.x*4,y=h.y+dir.y*4;x=Math.max(0,Math.min(COLS-1,x));y=Math.max(0,Math.min(ROWS-1,y));if(walls[idx(x,y)])return h;return{x,y};}
   const md=Math.abs(e.x-h.x)+Math.abs(e.y-h.y);
   return md>6?h:cornerOf(e.tp.corner);
 }
@@ -281,7 +284,7 @@ function stepEnemy(e){
   const h=snake[0];
   if(e.x===h.x&&e.y===h.y){if(e.fright)eatEnemy(e);else die();}
 }
-function colorOf(e){return e.tp.id==='virus'?'#ff4d3d':e.tp.id==='bact'?'#8be04e':'#b46bff';}
+function colorOf(e){return e.tp.col;}
 
 /* ---------------- bucle ---------------- */
 let last=performance.now();
@@ -419,7 +422,7 @@ function render(t){
   ctx.drawImage(boardCv,0,0);
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(phase==='menu'){drawParticles();return;}
-  // nutrientes y glóbulos blancos
+  // nutrientes y anticuerpos
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
     const v=dots[idx(x,y)];if(!v)continue;
     if(v===1)ctx.drawImage(dotCv,ox+x*C,oy+y*C,C,C);
@@ -444,16 +447,19 @@ function drawParticles(){
   ctx.globalAlpha=1;
 }
 function drawPower(x,y,t){
-  const r=C*.34*(1+Math.sin(t*5)*.08);
-  const g0=ctx.createRadialGradient(x,y,r*.2,x,y,r*2.2);g0.addColorStop(0,'rgba(230,220,255,.45)');g0.addColorStop(1,'rgba(230,220,255,0)');
-  ctx.fillStyle=g0;ctx.beginPath();ctx.arc(x,y,r*2.2,0,7);ctx.fill();
-  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x+r*.2,y+r*.9,r*.9,r*.4,0,0,7);ctx.fill();
-  const yy=y-r*.25;
-  ctx.beginPath();for(let k=0;k<=24;k++){const a=k/24*Math.PI*2,rr2=r*(1+Math.sin(a*7+t*3)*.07);const px=x+Math.cos(a)*rr2,py=yy+Math.sin(a)*rr2;k?ctx.lineTo(px,py):ctx.moveTo(px,py);}
-  const g=ctx.createRadialGradient(x-r*.4,yy-r*.5,r*.1,x,yy,r*1.2);g.addColorStop(0,'#ffffff');g.addColorStop(.6,'#e6e0ff');g.addColorStop(1,'#9d8bd6');
-  ctx.fillStyle=g;ctx.fill();
-  ctx.fillStyle='rgba(140,80,200,.75)';
-  for(let k=0;k<3;k++){const a=k*2.1+t*.8;ctx.beginPath();ctx.arc(x+Math.cos(a)*r*.3,yy+Math.sin(a)*r*.3,r*.26,0,7);ctx.fill();}
+  // anticuerpo: una "Y" dorada que flota y brilla
+  const r=C*.4,bob=Math.sin(t*3+x)*C*.05,pul=1+Math.sin(t*5)*.06;
+  const g0=ctx.createRadialGradient(x,y,r*.2,x,y,r*2);g0.addColorStop(0,'rgba(255,220,120,.45)');g0.addColorStop(1,'rgba(255,220,120,0)');
+  ctx.fillStyle=g0;ctx.beginPath();ctx.arc(x,y,r*2,0,7);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x+r*.15,y+r*.85,r*.75,r*.3,0,0,7);ctx.fill();
+  ctx.save();ctx.translate(x,y-C*.12+bob);ctx.rotate(Math.sin(t*1.5)*.15);ctx.scale(pul,pul);
+  const Y=()=>{ctx.beginPath();ctx.moveTo(0,r*.85);ctx.lineTo(0,0);ctx.moveTo(0,0);ctx.lineTo(-r*.62,-r*.68);ctx.moveTo(0,0);ctx.lineTo(r*.62,-r*.68);};
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='#6b4200';ctx.lineWidth=r*.42;Y();ctx.stroke();
+  ctx.strokeStyle='#ffc94a';ctx.lineWidth=r*.3;Y();ctx.stroke();
+  ctx.save();ctx.translate(-r*.05,-r*.06);ctx.strokeStyle='#fff3c4';ctx.lineWidth=r*.1;Y();ctx.stroke();ctx.restore();
+  for(const s of [-1,1]){ctx.fillStyle='#fff8dc';ctx.beginPath();ctx.arc(s*r*.62,-r*.68,r*.16,0,7);ctx.fill();}
+  ctx.restore();
 }
 function drawSnake(pt,t){
   if(!snake.length)return;
@@ -472,7 +478,7 @@ function drawSnake(pt,t){
   ctx.strokeStyle='rgba(0,0,0,.32)';ctx.lineWidth=C*.72;ctx.beginPath();
   pts.forEach((p,i)=>i?ctx.lineTo(p.x+C*.1,p.y+C*.12):ctx.moveTo(p.x+C*.1,p.y+C*.12));ctx.stroke();
   const seg=(col,wm,dx,dy)=>{for(let i=m-2;i>=0;i--){const a=pts[i],b=pts[i+1];ctx.strokeStyle=typeof col==='function'?col(i):col;ctx.lineWidth=b.w*wm;ctx.beginPath();ctx.moveTo(b.x+dx,b.y-lift+dy);ctx.lineTo(a.x+dx,a.y-lift+dy);ctx.stroke();}};
-  // con el glóbulo blanco la serpiente se vuelve dorada; parpadea cuando se acaba
+  // con el anticuerpo la serpiente se vuelve dorada; parpadea cuando se acaba
   const fl=frightT>0&&!dying&&!(frightT<2&&((t*6|0)%2));
   const P=fl?{o:'#5a3500',a:'#ffc94a',b:'#ffb020',h:'#fff1b8',s:'rgba(150,90,0,.5)',g0:'#fffbe6',g1:'#ffc94a',g2:'#b07a12'}
              :{o:'#063a36',a:'#1fc4b3',b:'#16ab9c',h:'#7fe9da',s:'rgba(6,80,74,.55)',g0:'#b9fff5',g1:'#22c9b8',g2:'#0d8277'};
@@ -516,8 +522,8 @@ function drawEnemy(e,t,et){
   const fr=e.fright&&frightT>0;
   const flash=fr&&frightT<2&&((t*6|0)%2===0);
   const base=fr?(flash?'#ffffff':'#8fb8ff'):colorOf(e);
-  const dark=fr?'#3d5fae':(e.tp.id==='virus'?'#7a0e08':e.tp.id==='bact'?'#2f6b12':'#4b1a8a');
-  const light=fr?'#eef4ff':(e.tp.id==='virus'?'#ffc2b8':e.tp.id==='bact'?'#e3ffc8':'#ead6ff');
+  const dark=fr?'#3d5fae':e.tp.dark;
+  const light=fr?'#eef4ff':e.tp.light;
   ctx.save();ctx.translate(x,y);
   const grd=ctx.createRadialGradient(-r*.35,-r*.45,r*.1,0,0,r*1.15);grd.addColorStop(0,light);grd.addColorStop(.5,base);grd.addColorStop(1,dark);
   ctx.fillStyle=grd;ctx.strokeStyle=dark;
@@ -578,12 +584,12 @@ function updHud(){
 function showCard(html){$('card').innerHTML=html;$('ov').classList.add('show');}
 function hideCard(){$('ov').classList.remove('show');}
 function menu(){
-  showCard(`<div class="tag">PROTOTIPO · NIVEL 1</div><h1>SERPIENTE<br>SANGUÍNEA</h1><div class="sub">Sobrevive dentro de la arteria</div>
+  showCard(`<div class="tag">PROTOTIPO · NIVEL 1: VIRUS</div><h1>SERPIENTE<br>SANGUÍNEA</h1><div class="sub">Sobrevive dentro de la arteria</div>
   <div class="rules">
    <div class="rule"><span class="ic dot"></span><span>Come los <b>nutrientes</b> para crecer. Limpia el tablero para ganar.</span></div>
-   <div class="rule"><span class="ic vir"></span><span>Virus y bacterias te persiguen. Si te tocan la cabeza, pierdes una vida.</span></div>
+   <div class="rule"><span class="ic vir"></span><span>Los <b>virus</b> te persiguen. Si te tocan la cabeza, pierdes una vida.</span></div>
    <div class="rule"><span class="ic tail"></span><span>Tu cuerpo los bloquea. <b>Enciérralos</b> con la cola para eliminarlos.</span></div>
-   <div class="rule"><span class="ic pow"></span><span>El <b>glóbulo blanco</b> los debilita: entonces puedes comértelos.</span></div>
+   <div class="rule"><span class="ic pow"></span><span>Come un <b>anticuerpo</b> (la Y dorada): te vuelves dorada y puedes comerte a los virus.</span></div>
   </div>
   <button class="btn" data-act="play">JUGAR</button>
   <div class="hint">Desliza el dedo para girar · Récord: ${best}</div>`);
