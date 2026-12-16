@@ -47,6 +47,7 @@ html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple
 h1{font-size:30px;line-height:1.05;font-weight:900;letter-spacing:.5px;background:linear-gradient(180deg,#fff,#ffb3bf 60%,#ff6b81);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
 h2{font-size:26px;font-weight:900;margin-bottom:6px}
 .sub{font-size:13px;color:#ffc9d2;opacity:.85;margin:6px 0 16px}
+.cheer{font-size:16px;line-height:1.4;color:#ffe9ee;margin:6px 0 20px}.cheer b{color:#ffd479}
 .rules{text-align:left;display:flex;flex-direction:column;gap:10px;margin:4px 0 18px}
 .rule{display:flex;align-items:center;gap:12px;font-size:14px;line-height:1.3;color:#ffe9ee}
 .ic{flex:0 0 26px;height:26px;border-radius:50%;box-shadow:0 3px 6px rgba(0,0,0,.5)}
@@ -134,7 +135,7 @@ const MAP2=[
   ".............",
   ".............",
   ".............",
-  "........##...",
+  "......####...",
   ".............",
   ".............",
   ".............",
@@ -150,26 +151,47 @@ const MAP2=[
   ".............",
   "o...........o"
 ];
-const MAP4=[
-  "e...........a",
+const MAP4=[ // cuadrado en el centro con cuatro entradas grandes
+  "o...........o",
   ".............",
   ".............",
   ".............",
   ".............",
-  "..#..........",
-  "..#..........",
+  "..###...###..",
+  "..#.......#..",
+  "..#.......#..",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  "..#.......#..",
+  "..#.......#..",
+  "..###...###..",
+  ".............",
+  "......S......",
+  ".............",
+  ".............",
+  "o...........o"
+];
+const MAP5=[
+  "a...........w",
+  ".............",
+  ".............",
+  ".............",
+  "...#.........",
+  "...#.........",
+  ".............",
   ".............",
   "....     ....",
   "....  N  ....",
   "....     ....",
   ".............",
-  "..........#..",
-  "..........#..",
   ".............",
+  ".........#...",
+  ".........#...",
   "......S......",
   ".............",
   ".............",
-  "w...........e"
+  "e...........e"
 ];
 const STEP=0.2;              // segundos por casilla de la serpiente
 const FRIGHT=7;              // duración de la defensa (anticuerpo)
@@ -204,20 +226,31 @@ const LEVELS=[
     {id:'bact', ai:'ambush',speed:0.28, corner:'tl',release:16,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
     {id:'virus',ai:'shy',   speed:0.30, corner:'bl',release:30,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'},
     {id:'bact', ai:'chase', speed:0.30, corner:'br',release:44,col:'#3fd08a',dark:'#0f5a35',light:'#c8ffe2'}]},
-  // Nivel 4: debuta el parásito (su defensa es el eosinófilo). Lo acompañan un
-  // virus y una bacteria pequeños, y el jefe va soltando más mientras pelea.
+  // Nivel 4: solo parásitos (su defensa es el eosinófilo). El jefe suelta
+  // virus y bacterias pequeños mientras pelea.
   {n:4,name:'PARÁSITOS',foe:'para',foes:'parásitos',map:MAP4,power:'eosino',powerName:'eosinófilo',
    boss:'MEGAPARÁSITO',bossKind:'para',bossHp:4,bossSpeed:0.42,merge:'¡LOS PARÁSITOS SE UNEN!',bossDone:'¡Megaparásito derrotado!',
-   introSub:'Eosinófilo → parásitos',introSub2:'Pequeños: anticuerpo → virus · glóbulo blanco → bacterias',
    bossMsg2:'¡Cuidado! Suelta virus y bacterias pequeños',
    minions:[
     {id:'virus',ai:'chase',speed:0.34,small:true,corner:'tr',col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
     {id:'bact', ai:'chase',speed:0.34,small:true,corner:'bl',col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}],
    enemies:[
     {id:'para', ai:'chase', speed:0.29, corner:'tr',release:3, col:'#b46bff',dark:'#3d0f73',light:'#ecd6ff'},
-    {id:'virus',ai:'shy',   speed:0.28, corner:'bl',release:12,small:true,col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
-    {id:'para', ai:'ambush',speed:0.30, corner:'tl',release:24,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'},
-    {id:'bact', ai:'shy',   speed:0.28, corner:'br',release:36,small:true,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}]}
+    {id:'para', ai:'ambush',speed:0.30, corner:'tl',release:25,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'},
+    {id:'para', ai:'shy',   speed:0.31, corner:'bl',release:48,col:'#9b6bff',dark:'#2a0f73',light:'#dcd6ff'}]},
+  // Nivel 5: los tres patógenos juntos. El jefe final cambia entre virus, bacteria y parásito.
+  {n:5,name:'LOS TRES',foe:'mix',foes:'invasores',map:MAP5,power:'mix',powerName:'la defensa correcta',forms:['virus','bact','para'],
+   boss:'SUPERINFECCIÓN',bossKind:'mix',bossHp:5,bossSpeed:0.40,merge:'¡TODOS SE UNEN!',bossDone:'¡Superinfección derrotada!',
+   introSub:'¡Los tres juntos!',introSub2:'Cada uno tiene su defensa',
+   bossMsg:'Cambia de forma: usa la defensa que le toque',
+   minions:[
+    {id:'virus',ai:'chase',speed:0.34,small:true,corner:'tr',col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
+    {id:'bact', ai:'chase',speed:0.34,small:true,corner:'bl',col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}],
+   enemies:[
+    {id:'virus',ai:'chase', speed:0.28, corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
+    {id:'bact', ai:'ambush',speed:0.28, corner:'tl',release:14,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
+    {id:'para', ai:'chase', speed:0.29, corner:'bl',release:26,col:'#b46bff',dark:'#3d0f73',light:'#ecd6ff'},
+    {id:'para', ai:'shy',   speed:0.30, corner:'br',release:38,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'}]}
 ];
 // valor en el tablero de cada defensa y el patógeno que vence
 const ANTIBODY=2,NEUTRO=3,EOSINO=4;
@@ -492,6 +525,7 @@ function hitBoss(){
 // el Megaparásito lleva virus y bacterias pequeños dentro y los va soltando (máx. 2 a la vez)
 function dropMinion(){
   if(!LV.minions||!boss||boss.state!=='active')return;
+  if(LV.bossKind==='mix'&&bossForm()!=='para')return; // en el jefe final solo los suelta en forma de parásito
   if(enemies.filter(e=>e.state==='active').length>=2)return;
   const h=snake[0],c=[];
   for(let y=boss.y-1;y<=boss.y+2;y++)for(let x=boss.x-1;x<=boss.x+2;x++){
@@ -552,7 +586,7 @@ function drawShots(t){
   }
 }
 function boardHas(k){for(let i=0;i<dots.length;i++)if(dots[i]===k)return true;return false;}
-function bossPowers(){return LV.power==='mix'?[ANTIBODY,NEUTRO]:[POWV[LV.power]||ANTIBODY];}
+function bossPowers(){return LV.power==='mix'?(LV.forms||['virus','bact']).map(f=>DEF[f]):[POWV[LV.power]||ANTIBODY];}
 function spawnAntibody(kinds){
   const h=snake[0],c=[];
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const i=idx(x,y);if(walls[i]||occ[i]||dots[i]||bossHas(x,y))continue;if(Math.abs(x-h.x)+Math.abs(y-h.y)<5)continue;c.push(i);}
@@ -563,7 +597,7 @@ function spawnAntibody(kinds){
 function updateBoss(dt){
   if(!boss||boss.state!=='active')return;
   boss.inv=Math.max(0,boss.inv-dt);
-  if(LV.bossKind==='mix'){boss.formT-=dt;if(boss.formT<=0){boss.formT=7;boss.form=boss.form==='virus'?'bact':'virus';boss.morph=.5;sfx('pop');burst(boss.x+.5,boss.y+.5,['#ff3f8e','#8be04e','#ffffff']);}}
+  if(LV.bossKind==='mix'){boss.formT-=dt;if(boss.formT<=0){const F=LV.forms||['virus','bact'];boss.formT=7;boss.form=F[(F.indexOf(boss.form)+1)%F.length];if(boss.form==='para')boss.dropT=1.5;boss.morph=.5;sfx('pop');burst(boss.x+.5,boss.y+.5,['#ff3f8e','#8be04e','#c48bff','#ffffff']);}}
   boss.morph=Math.max(0,(boss.morph||0)-dt);
   updateShots(dt);
   const st=(bossWeak()||boss.inv>0)?BOSS_FLEE:LV.bossSpeed;
@@ -859,7 +893,7 @@ function drawBoss(t,bt,grow){
   }
   ctx.restore();ctx.globalAlpha=1;
   if(LV.bossKind==='mix'&&grow>=1){ // indica qué defensa necesita ahora
-    ctx.save();ctx.translate(cx,y-r*1.75);ctx.scale(.7,.7);drawPower(0,0,t,bk?NEUTRO:ANTIBODY);ctx.restore();
+    ctx.save();ctx.translate(cx,y-r*1.75);ctx.scale(.7,.7);drawPower(0,0,t,DEF[bossForm()]);ctx.restore();
   }
 }
 function drawEosino(x,y,t){
@@ -1070,14 +1104,9 @@ function menu(){
   const un=Math.min(LEVELS.length,Math.max(1,save.unlocked|0));
   const btns=un>1?LEVELS.slice(0,un).map((L,i)=>`<button class="btn${i?'':' sec'}" data-act="lvl" data-l="${i}">NIVEL ${L.n} · ${L.name}</button>`).reverse().join(''):`<button class="btn" data-act="lvl" data-l="0">JUGAR</button>`;
   showCard(`<div class="tag">PROTOTIPO · ${LEVELS.length} NIVELES</div><h1>SERPIENTE<br>SANGUÍNEA</h1><div class="sub">Sobrevive dentro de la arteria</div>
-  <div class="rules">
-   <div class="rule"><span class="ic dot"></span><span>Come los <b>nutrientes</b> para crecer. Elimina a todos los enemigos o limpia el tablero y aparecerá el <b>jefe</b>.</span></div>
-   <div class="rule"><span class="ic vir"></span><span>Virus, bacterias y parásitos te persiguen. Si te tocan la cabeza, pierdes una vida.</span></div>
-   <div class="rule"><span class="ic tail"></span><span>Tu cuerpo los bloquea. <b>Enciérralos</b> con la cola para eliminarlos.</span></div>
-   <div class="rule"><span class="ic pow"></span><span>Cada enemigo tiene su defensa: el <b>anticuerpo</b> vence a los virus, el <b>glóbulo blanco</b> a las bacterias y el <b>eosinófilo</b> a los parásitos.</span></div>
-  </div>
+  <div class="cheer">Un ejército de microbios invade la sangre.<br><b>Solo tú puedes detenerlos.</b></div>
   ${btns}
-  <div class="hint">Desliza el dedo para girar · Desliza otra vez hacia donde vas (o mantén la flecha) para acelerar · Récord: ${best}</div>`);
+  <div class="hint">Desliza el dedo para moverte · Récord: ${best}</div>`);
 }
 let paused=false;
 function pause(){if(phase==='playing'||phase==='ready'){paused=true;updMusic();showCard(`<h2>Pausa</h2><div class="sub">Puntos: ${score}</div><button class="btn" data-act="resume">CONTINUAR</button><button class="btn sec" data-act="restart">REINICIAR</button>`);}}
