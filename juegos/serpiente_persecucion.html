@@ -870,7 +870,8 @@ function bump(x,y){const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C;for(let k=0;k<8;k++)parti
 function startFright(kind){
   const k=kind||ANTIBODY;frightKind=k;
   if(!frActive().length)combo=0;
-  FR[k]=FR[k]>0?Math.min(FRIGHT*2,FR[k]+FRIGHT):FRIGHT; // otra igual suma tiempo (máx. 14 s)
+  FR[k]=FR[k]>0?Math.min(FRIGHT*2,FR[k]+FRIGHT):FRIGHT;
+  if(k===ANTIBODY)invT=0; // el anticuerpo te protege del mareo del rotavirus // otra igual suma tiempo (máx. 14 s)
   sfx('power');
   for(const e of enemies){if(e.state!=='active')continue;const m=frOn(e.tp.id);if(m&&!e.fright)e.dir={x:-e.dir.x,y:-e.dir.y};e.fright=m;}
 }
@@ -1468,11 +1469,11 @@ function update(dt){
 }
 function updEnemies(dt){
   for(const e of enemies){
-    if(e.state==='nest'){if(T>=e.releaseAt&&!occ[idx(e.x,e.y)]){e.state='active';e.born=T;e.acc=0;sfx('pop');sparkle(e.x,e.y,colorOf(e),10);}continue;}
+    if(e.state==='nest'){if(T>=e.releaseAt&&!occ[idx(e.x,e.y)]){e.state='active';e.born=T;e.acc=0;e.fright=frOn(e.tp.id);sfx('pop');sparkle(e.x,e.y,colorOf(e),10);}continue;}
     if(e.state==='dead'){if(T>=e.respawnAt){const c=nest[ETYPES.indexOf(e.tp)];if(!occ[idx(c.x,c.y)]){e.x=e.px=c.x;e.y=e.py=c.y;e.state='nest';e.releaseAt=T+1;}}continue;}
     const st=e.tp.speed*(e.fright?1.6:1);
     if(e.tp.nausea){e.ncd=Math.max(0,(e.ncd||0)-dt);const h=snake[0];
-      if(!e.fright&&e.ncd<=0&&Math.abs(e.x-h.x)+Math.abs(e.y-h.y)<=2){invT=INV_TIME;e.ncd=INV_CD;floatText(h.x,h.y-1,'¡MAREO!','#c6ff4a');sfx('pop');
+      if(!frOn(e.tp.id)&&e.ncd<=0&&Math.abs(e.x-h.x)+Math.abs(e.y-h.y)<=2){invT=INV_TIME;e.ncd=INV_CD;floatText(h.x,h.y-1,'¡MAREO!','#c6ff4a');sfx('pop');
         try{navigator.vibrate&&navigator.vibrate([30,30,30])}catch(err){}}}
     if(e.stunT>0){e.stunT-=dt;e.acc=0;}
     else{e.acc+=dt;
@@ -2247,7 +2248,7 @@ const _update=update;update=function(dt){if(paused)return;_update(dt);};
 /* ---------------- controles ---------------- */
 function enqueue(d,noBoost){
   if(phase!=='playing'&&phase!=='ready')return;
-  if(invT>0&&phase==='playing')d={x:-d.x,y:-d.y}; // mareo del rotavirus: controles al revés
+  if(invT>0&&!(FR[ANTIBODY]>0)&&phase==='playing')d={x:-d.x,y:-d.y}; // mareo del rotavirus: controles al revés
   const lastD=queue.length?queue[queue.length-1]:dir;
   if(d.x===lastD.x&&d.y===lastD.y){if(!noBoost&&!queue.length&&phase==='playing')boostT=BOOST_SWIPE;return;} // misma dirección: acelera
   boostT=0;
