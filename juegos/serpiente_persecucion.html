@@ -359,7 +359,7 @@ const LEVELS=[
    enemies:[
     {id:'virus',ai:'chase', speed:0.285,corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
     {id:'virus',ai:'ambush',speed:0.30, corner:'tl',release:25,col:'#ff8a2a',dark:'#7a3a06',light:'#ffd9b0'},
-    {id:'virus',ai:'shy',   speed:0.32, corner:'bl',release:50,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'}]},
+    {id:'virus',axis:'h',ai:'shy',   speed:0.32, corner:'bl',release:50,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'}]},
   {n:2,name:'BACTERIAS',foe:'bacteria',foes:'bacterias',map:MAP2,power:'neutro',powerName:'glóbulo blanco',
    boss:'MEGABACTERIA',bossKind:'bact',bossHp:4,bossSpeed:0.40,merge:'¡LAS BACTERIAS SE UNEN!',bossDone:'¡Megabacteria derrotada!',
    bossMsg2:'Esquiva sus disparos: van hacia arriba y abajo',
@@ -374,7 +374,7 @@ const LEVELS=[
    enemies:[
     {id:'virus',ai:'chase', speed:0.28, corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
     {id:'bact', ai:'ambush',speed:0.28, corner:'tl',release:16,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
-    {id:'virus',ai:'shy',   speed:0.30, corner:'bl',release:30,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'},
+    {id:'virus',axis:'v',ai:'shy',   speed:0.30, corner:'bl',release:30,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'},
     {id:'bact', ai:'chase', speed:0.30, corner:'br',release:44,col:'#3fd08a',dark:'#0f5a35',light:'#c8ffe2'}]},
   // Nivel 4: solo parásitos (su defensa es el eosinófilo). El jefe suelta
   // virus y bacterias pequeños mientras pelea.
@@ -397,7 +397,7 @@ const LEVELS=[
     {id:'virus',ai:'chase',speed:0.34,small:true,corner:'tr',col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
     {id:'bact', ai:'chase',speed:0.34,small:true,corner:'bl',col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}],
    enemies:[
-    {id:'virus',ai:'chase', speed:0.28, corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
+    {id:'virus',axis:'h',ai:'chase', speed:0.28, corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
     {id:'bact', ai:'ambush',speed:0.28, corner:'tl',release:14,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
     {id:'para', ai:'chase', speed:0.29, corner:'bl',release:26,col:'#b46bff',dark:'#3d0f73',light:'#ecd6ff'},
     {id:'para', ai:'shy',   speed:0.30, corner:'br',release:38,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'}]},
@@ -409,7 +409,7 @@ const LEVELS=[
    enemies:[
     {...FLU,ai:'chase', speed:0.29,corner:'tr',release:3, col:'#ff6a4d',dark:'#7a1a08',light:'#ffd0c0'},
     {...FLU,ai:'ambush',speed:0.30,corner:'tl',release:22,col:'#ff9f40',dark:'#7a3a06',light:'#ffe0b8'},
-    {...FLU,ai:'shy',   speed:0.32,corner:'bl',release:42,col:'#ff4f7a',dark:'#7a0828',light:'#ffc8d6'}]},
+    {...FLU,axis:'v',ai:'shy',   speed:0.32,corner:'bl',release:42,col:'#ff4f7a',dark:'#7a0828',light:'#ffc8d6'}]},
   {organ:'pulmones',n:2,name:'NEUMOCOCO',foe:'bact',foes:'neumococos',map:MAPL2,power:'neutro',powerName:'glóbulo blanco',
    boss:'MEGANEUMOCOCO',bossKind:'bact',bossHp:4,bossSpeed:0.40,merge:'¡LOS NEUMOCOCOS SE UNEN!',bossDone:'¡Meganeumococo derrotado!',
    introSub2:'Atacan en parejas',bossMsg2:'Esquiva sus disparos: van hacia arriba y abajo',
@@ -785,11 +785,21 @@ function enemyTarget(e){
 }
 function stepEnemy(e){
   e.px=e.x;e.py=e.y;
-  if(e.tp.axis){ // va y viene en línea recta; al chocar da la vuelta
+  if(e.tp.axis){
+    // barrendero: recorre su fila (o columna) y al llegar al final o a un obstáculo
+    // se pasa a la siguiente fila hacia donde estás tú, y da la vuelta
     const free=(x,y)=>inB(x,y)&&!walls[idx(x,y)]&&!(occ[idx(x,y)]>1)&&!enemies.some(o=>o!==e&&o.state==='active'&&o.x===x&&o.y===y);
-    if(!free(e.x+e.dir.x,e.y+e.dir.y))e.dir={x:-e.dir.x,y:-e.dir.y};
-    if(!free(e.x+e.dir.x,e.y+e.dir.y))return;
-    e.x+=e.dir.x;e.y+=e.dir.y;
+    const H=e.tp.axis==='h',h0=snake[0];
+    if(H&&e.dir.x===0)e.dir={x:h0.x>=e.x?1:-1,y:0};
+    if(!H&&e.dir.y===0)e.dir={x:0,y:h0.y>=e.y?1:-1};
+    if(free(e.x+e.dir.x,e.y+e.dir.y)){e.x+=e.dir.x;e.y+=e.dir.y;}
+    else{
+      const toward=H?(Math.sign(h0.y-e.y)||(Math.random()<.5?1:-1)):(Math.sign(h0.x-e.x)||(Math.random()<.5?1:-1));
+      const shifts=[toward,-toward].map(s=>H?{x:0,y:s}:{x:s,y:0});
+      let moved=false;
+      for(const sh of shifts)if(free(e.x+sh.x,e.y+sh.y)){e.x+=sh.x;e.y+=sh.y;e.dir={x:-e.dir.x,y:-e.dir.y};moved=true;break;}
+      if(!moved){const back={x:-e.dir.x,y:-e.dir.y};if(free(e.x+back.x,e.y+back.y)){e.dir=back;e.x+=back.x;e.y+=back.y;}else return;}
+    }
     const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.fright)hitEnemy(e);else die();}
     return;
   }
@@ -905,7 +915,8 @@ function dropMinion(){
     if(Math.abs(x-h.x)+Math.abs(y-h.y)<3)continue;
     if(enemies.some(o=>o.state==='active'&&o.x===x&&o.y===y))continue;c.push({x,y});}
   if(!c.length)return;
-  const p=c[(Math.random()*c.length)|0],tp=LV.minions[minionK++%LV.minions.length];
+  const p=c[(Math.random()*c.length)|0];let tp=LV.minions[minionK++%LV.minions.length];
+  if(tp.id==='virus')tp={...tp,axis:minionK%2?'h':'v'}; // los minivirus barren el tablero
   enemies.push({tp,x:p.x,y:p.y,px:boss.x+.5,py:boss.y+.5,dir:{x:Math.sign(p.x-boss.x-.5)||1,y:0},state:'active',releaseAt:0,acc:0,
     fright:frOn(tp.id),trapT:0,respawnAt:Infinity,born:T});
   burst(p.x,p.y,[tp.col,'#ffffff']);sfx('pop');
