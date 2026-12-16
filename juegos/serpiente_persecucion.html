@@ -1503,13 +1503,26 @@ function czRegion(sx,sy,limit){
       if(visit[ni]===visitStamp||walls[ni]||occ[ni]||cocc[ni])continue;visit[ni]=visitStamp;Q[t++]=ni;if(t>limit)return t;}}
   return t;
 }
+// a ratos el cáncer intenta rodearte: da vueltas a tu alrededor para encerrarte con su cuerpo
+const CZ_HUNT_EVERY=16,CZ_HUNT_TIME=9;
+function czHunting(){return cz&&cz.body.length>=7&&(T%CZ_HUNT_EVERY)>=CZ_HUNT_EVERY-CZ_HUNT_TIME;}
 function czTarget(){
-  const h=snake[0],b=cz.body;
-  // a ratos intenta cortarte el paso poniéndose delante de tu cabeza
-  if(b.length>=6&&(T%14)>9){let x=h.x+dir.x*3,y=h.y+dir.y*3;x=Math.max(0,Math.min(COLS-1,x));y=Math.max(0,Math.min(ROWS-1,y));
-    if(!walls[idx(x,y)]&&!occ[idx(x,y)])return{x,y};}
+  const h=snake[0],b=cz.body,hd=b[0];
+  if(czHunting()){
+    if(!cz.hunt){cz.hunt=true;
+      // gira en el sentido que ya lleva, para seguir de largo alrededor de ti
+      const rx=hd.x-h.x,ry=hd.y-h.y;cz.spin=(rx*cz.dir.y-ry*cz.dir.x)>=0?1:-1;
+      floatText(hd.x,hd.y-1,'¡TE RODEA!','#ff6b81');}
+    const R=Math.max(2,Math.min(3.5,b.length/5));
+    const a0=Math.atan2(hd.y-h.y,hd.x-h.x),dist=Math.hypot(hd.x-h.x,hd.y-h.y);
+    // si está lejos, se acerca al anillo; si ya está cerca, avanza por el anillo
+    const step=dist>R+2?.35:1.1;
+    for(const k of[1,.7,1.5,.4]){const a=a0+cz.spin*step*k;
+      const x=Math.round(h.x+Math.cos(a)*R),y=Math.round(h.y+Math.sin(a)*R);
+      if(inB(x,y)&&!walls[idx(x,y)]&&!occ[idx(x,y)])return{x,y};}
+  }else cz.hunt=false;
   // si no, va por la comida más cercana
-  const d=czBfs(b[0].x,b[0].y);let best=null,bv=1e9;
+  const d=czBfs(hd.x,hd.y);let best=null,bv=1e9;
   for(let i=0;i<dots.length;i++)if(dots[i]===1&&d[i]>0&&d[i]<bv){bv=d[i];best=i;}
   return best===null?h:{x:best%COLS,y:(best/COLS)|0};
 }
