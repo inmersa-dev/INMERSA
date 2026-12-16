@@ -838,7 +838,7 @@ function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i
 function newGame(li,keepScore){
   levelIdx=li|0;LV=LEVELS[levelIdx];ETYPES=LV.enemies;MAP=LV.map;introShow=true;cz=null;bonusDone=false;
   buildLevel();layout();
-  lives=3;usedChance=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
+  lives=3;usedChance=false;usedAdLife=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
   resetActors();
   setPhase('ready');updHud();updMusic();
 }
@@ -1512,7 +1512,7 @@ function update(dt){
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;else{p.vx*=.92;p.vy*=.92;}}
   for(let i=texts.length-1;i>=0;i--){const t=texts[i];t.life-=dt;t.y-=28*dt;if(t.life<=0)texts.splice(i,1);}
   if(phase==='ready'){if(phaseT>(introShow?2.6:1.5)){introShow=false;setPhase('playing');}return;}
-  if(phase==='dying'){if(phaseT>1.4){lives--;updHud();if(lives<=0){if(!usedChance)askQuestion();else maybeAd(()=>endGame(false));}else{resetActors();setPhase('ready');}}return;}
+  if(phase==='dying'){if(phaseT>1.4){lives--;updHud();if(lives<=0){if(!usedChance)askQuestion();else outOfLives();}else{resetActors();setPhase('ready');}}return;}
   if(phase==='question'){if(!qDone&&phaseT>=Q_TIME)answer(-1);if(qDone&&phaseT>=qDoneAt)finishQuestion();return;}
   if(phase==='won'){if(phaseT>1.6){if(!bonusDone&&qPool().length){bonusDone=true;askQuestion(true);}else endGame(true);}return;}
   if(phase==='bossIntro'){shakeT=Math.max(shakeT,.05);if(phaseT>2.4)setPhase('ready');return;}
@@ -2147,20 +2147,35 @@ function answer(k){
 function finishQuestion(){
   if(qBonus){if(qOk){score+=1000;updHud();}endGame(true);return;}
   if(qOk){hideCard();lives=1;updHud();resetActors();setPhase('ready');floatText(snake[0].x,snake[0].y-1,'¡+1 VIDA!','#8ff5e6');}
-  else maybeAd(()=>endGame(false));
+  else outOfLives();
 }
 /* ---------------- anuncios ----------------
-   Solo al perder la partida (pregunta de rescate fallada o ya usada) y entre niveles, y como máximo uno cada
+   Solo al perder la partida y entre niveles, y como máximo uno cada
    3 minutos. En la versión web es un aviso de prueba; en la app irá el anuncio real. */
 const AD_GAP=180;let lastAd=-1e9;
 function maybeAd(next){
   const now=performance.now()/1000;
   if(now-lastAd<AD_GAP)return next();
-  lastAd=now;setPhase('ad');paused=false;updMusic();
-  let n=3;
+  showAd(3,next);
+}
+function showAd(secs,next){
+  lastAd=performance.now()/1000;setPhase('ad');paused=false;updMusic();
+  let n=secs;
   showCard(`<div class="tag">ANUNCIO</div><div class="adbox">Aquí irá un anuncio<br><small>(solo en la versión de las tiendas)</small></div><button class="btn" id="adBtn" disabled>CONTINUAR EN ${n}</button>`);
   const b=$('adBtn');
   const tk=setInterval(()=>{n--;if(n>0){b.textContent='CONTINUAR EN '+n;}else{clearInterval(tk);b.disabled=false;b.textContent='CONTINUAR';b.onclick=()=>{b.onclick=null;next();};}},1000);
+}
+/* anuncio voluntario: sin vidas y sin pregunta, el jugador puede ver un anuncio
+   a cambio de 1 vida (una vez por nivel). Si no quiere, termina sin anuncio. */
+let usedAdLife=false;
+function outOfLives(){
+  if(usedAdLife)return maybeAd(()=>endGame(false));
+  setPhase('ad');paused=false;updMusic();
+  showCard(`<h2>Sin vidas</h2><div class="adbox" style="padding:18px 12px">▶ Ver un anuncio<br>= <span style="color:#ff6b81">♥</span> 1 vida</div><button class="btn" data-act="adlife">VER ANUNCIO</button><button class="btn sec" data-act="giveup">TERMINAR</button>`);
+}
+function adLife(){
+  usedAdLife=true;
+  showAd(5,()=>{hideCard();lives=1;updHud();resetActors();setPhase('ready');floatText(snake[0].x,snake[0].y-1,'¡+1 VIDA!','#8ff5e6');});
 }
 
 /* ---------------- monitor de signos vitales ----------------
@@ -2311,6 +2326,8 @@ $('card').addEventListener('click',e=>{
   else if(a==='profile'){setPhase('menu');profile();updMusic();}
   else if(a==='org'){organCard(b.dataset.o||b.getAttribute('data-o'));}
   else if(a==='resume')resume();
+  else if(a==='adlife'&&phase==='ad')adLife();
+  else if(a==='giveup'&&phase==='ad')endGame(false);
   else if(a==='ans'&&phase==='question')answer(+b.dataset.i);
 });
 $('bPause').addEventListener('click',()=>{audioInit();if(paused)resume();else pause();});
