@@ -849,11 +849,20 @@ function stepBoss(){
 function bossForm(){return LV.bossKind==='mix'?boss.form:LV.bossKind;}
 function bossWeak(){return frOn(bossForm());}
 function bossTouch(){
-  const h=snake[0];if(!bossHas(h.x,h.y)||boss.inv>0)return;
+  const h=snake[0];if(!bossHas(h.x,h.y)||boss.inv>0||boss.grace)return;
   if(bossWeak())hitBoss();else die();
 }
+// tras un golpe, el jefe sale empujado y no te hace daño mientras sigas tocándolo
+function pushBoss(){
+  const h=snake[0];
+  for(let k=0;k<2;k++){let best=null,bv=-1;
+    for(const d of D4){const nx=boss.x+d.x,ny=boss.y+d.y;if(!bossFree(nx,ny,true)&&!(bossFree(nx,ny,false)&&k===0))continue;
+      const v=Math.abs(nx+.5-h.x)+Math.abs(ny+.5-h.y);if(v>bv){bv=v;best=d;}}
+    if(!best)break;boss.px=boss.x;boss.py=boss.y;boss.x+=best.x;boss.y+=best.y;boss.dir=best;}
+  boss.acc=0;boss.grace=true;
+}
 function hitBoss(){
-  boss.hp--;boss.inv=2.2;FR[DEF[bossForm()]]=0.001;shakeT=.45;
+  boss.hp--;boss.inv=2.2;FR[DEF[bossForm()]]=0.001;shakeT=.45;pushBoss();
   const cx=boss.x+.5,cy=boss.y+.5;burst(cx,cy,['#ff3f8e','#ffffff','#ffd479']);burst(cx,cy,['#ff3f8e','#ffd479']);
   try{navigator.vibrate&&navigator.vibrate(90)}catch(e){}
   if(boss.hp<=0.001)bossDefeat(cx,cy);
@@ -951,6 +960,7 @@ function spawnAntibody(kinds){
 }
 function updateBoss(dt){
   if(!boss||boss.state!=='active')return;
+  if(boss.grace&&!bossHas(snake[0].x,snake[0].y))boss.grace=false;
   boss.inv=Math.max(0,boss.inv-dt);boss.sInv=Math.max(0,(boss.sInv||0)-dt);
   if(LV.bossKind==='mix'){boss.formT-=dt;if(boss.formT<=0){const F=LV.forms||['virus','bact'];boss.formT=7;boss.form=F[(F.indexOf(boss.form)+1)%F.length];if(boss.form==='para')boss.dropT=1.5;boss.morph=.5;sfx('pop');burst(boss.x+.5,boss.y+.5,['#ff3f8e','#8be04e','#c48bff','#ffffff']);}}
   boss.morph=Math.max(0,(boss.morph||0)-dt);
