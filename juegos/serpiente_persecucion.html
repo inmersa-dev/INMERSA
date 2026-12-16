@@ -261,6 +261,10 @@ const PALS={2:{o:'#5a3500',a:'#ffc94a',b:'#ffb020',h:'#fff1b8',s:'rgba(150,90,0,
             3:{o:'#4a3a6b',a:'#f4efff',b:'#ddd2f7',h:'#ffffff',s:'rgba(120,90,180,.45)',g0:'#ffffff',g1:'#e6dcff',g2:'#9d8bd6'},
             4:{o:'#6b1a00',a:'#ff8a5c',b:'#ff6a3d',h:'#ffd2bf',s:'rgba(150,40,0,.45)',g0:'#fff0ea',g1:'#ff8a5c',g2:'#b5401c'}};
 let frightKind=ANTIBODY;
+// las defensas se suman: cada una tiene su propio tiempo y funcionan a la vez
+let FR={2:0,3:0,4:0};
+const frOn=id=>FR[DEF[id]]>0;
+const frActive=()=>[ANTIBODY,NEUTRO,EOSINO].filter(k=>FR[k]>0);
 let levelIdx=0,LV=LEVELS[0],ETYPES=LV.enemies,MAP=LV.map,introShow=false;
 const SAVE_KEY='serpiente_persecucion_v1';
 
@@ -273,7 +277,7 @@ function store(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e
 let COLS=13,ROWS=19,walls,dots,occ,distBuf,visit,visitStamp=0,Q;
 let nest=[],startCell,startDir,bodyOff,dotsTotal=0,dotsLeft=0;
 let snake=[],prev=[],dir,queue=[],grow=0,eatenCount=0;
-let enemies=[],frightT=0,combo=0;
+let enemies=[],combo=0;
 let qAsked=[],usedChance=false,qCur=null,qDone=false,qOk=false,qDoneAt=0;
 const Q_TIME=8;
 let bossMerge=true,bossMode=false,boss=null,abT=0,shakeT=0,mdT=3,minionK=0;
@@ -327,7 +331,7 @@ function buildLevel(){
 function resetActors(){
   snake=[];for(let k=0;k<START_LEN;k++)snake.push({x:startCell.x+bodyOff.x*k,y:startCell.y+bodyOff.y*k});
   prev=snake.map(s=>({x:s.x,y:s.y}));
-  dir={...startDir};queue=[];grow=0;acc=0;frightT=0;
+  dir={...startDir};queue=[];grow=0;acc=0;FR={2:0,3:0,4:0};
   rebuildOcc();
   // los enemigos salen de uno en uno; tras perder una vida, los que ya habían
   // salido vuelven a salir escalonados y los demás mantienen su turno
@@ -371,9 +375,11 @@ function stepPlayer(){
 }
 function bump(x,y){const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C;for(let k=0;k<8;k++)particles.push({x:cx,y:cy,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,life:.5,max:.5,c:'#ff8a9a',s:3});}
 function startFright(kind){
-  frightKind=kind||ANTIBODY;
-  frightT=FRIGHT;combo=0;sfx('power');
-  for(const e of enemies){if(e.state!=='active')continue;const m=e.tp.id===BEATS[frightKind];if(m&&!e.fright)e.dir={x:-e.dir.x,y:-e.dir.y};e.fright=m;}
+  const k=kind||ANTIBODY;frightKind=k;
+  if(!frActive().length)combo=0;
+  FR[k]=FR[k]>0?Math.min(FRIGHT*2,FR[k]+FRIGHT):FRIGHT; // otra igual suma tiempo (máx. 14 s)
+  sfx('power');
+  for(const e of enemies){if(e.state!=='active')continue;const m=frOn(e.tp.id);if(m&&!e.fright)e.dir={x:-e.dir.x,y:-e.dir.y};e.fright=m;}
 }
 function eatEnemy(e){
   combo++;const pts=200*Math.pow(2,combo-1);score+=pts;grow++;
@@ -487,7 +493,7 @@ function placeBoss(){
 function startBoss(){
   bossMode=true;bossMerge=enemies.some(e=>e.state!=='dead');
   for(const e of enemies){if(e.state!=='dead')burst(e.x,e.y,[colorOf(e),'#ffffff']);e.state='dead';e.respawnAt=Infinity;}
-  frightT=0;boss=null;placeBoss();boss.inv=0;abT=2.5;
+  FR={2:0,3:0,4:0};boss=null;placeBoss();boss.inv=0;abT=2.5;
   shakeT=.6;sfx('boss');setPhase('bossIntro');updHud();
   try{navigator.vibrate&&navigator.vibrate([60,60,120])}catch(e){}
 }
@@ -505,13 +511,13 @@ function stepBoss(){
   bossTouch();
 }
 function bossForm(){return LV.bossKind==='mix'?boss.form:LV.bossKind;}
-function bossWeak(){return frightT>0&&BEATS[frightKind]===bossForm();}
+function bossWeak(){return frOn(bossForm());}
 function bossTouch(){
   const h=snake[0];if(!bossHas(h.x,h.y)||boss.inv>0)return;
   if(bossWeak())hitBoss();else die();
 }
 function hitBoss(){
-  boss.hp--;boss.inv=2.2;frightT=0.001;shakeT=.45;
+  boss.hp--;boss.inv=2.2;FR[DEF[bossForm()]]=0.001;shakeT=.45;
   const cx=boss.x+.5,cy=boss.y+.5;burst(cx,cy,['#ff3f8e','#ffffff','#ffd479']);burst(cx,cy,['#ff3f8e','#ffd479']);
   try{navigator.vibrate&&navigator.vibrate(90)}catch(e){}
   if(boss.hp<=0){
@@ -535,7 +541,7 @@ function dropMinion(){
   if(!c.length)return;
   const p=c[(Math.random()*c.length)|0],tp=LV.minions[minionK++%LV.minions.length];
   enemies.push({tp,x:p.x,y:p.y,px:boss.x+.5,py:boss.y+.5,dir:{x:Math.sign(p.x-boss.x-.5)||1,y:0},state:'active',releaseAt:0,acc:0,
-    fright:frightT>0&&BEATS[frightKind]===tp.id,trapT:0,respawnAt:Infinity,born:T});
+    fright:frOn(tp.id),trapT:0,respawnAt:Infinity,born:T});
   burst(p.x,p.y,[tp.col,'#ffffff']);sfx('pop');
 }
 function shotAxis(){const f=bossForm();return f==='virus'?'h':f==='bact'?'v':null;}
@@ -551,7 +557,7 @@ function updateShots(dt){
     const cx=Math.round(b.x),cy=Math.round(b.y);
     if(!inB(cx,cy)||walls[idx(cx,cy)]){if(inB(cx,cy))burst(b.x,b.y,[b.col,'#ffffff']);shots.splice(i,1);continue;}
     // con la defensa contra ese patógeno puesta, sus disparos no te hacen nada
-    if((occ[idx(cx,cy)]||(cx===h.x&&cy===h.y))&&frightT>0&&BEATS[frightKind]===b.kind){shots.splice(i,1);sparkle(b.x,b.y,'#ffffff',10);continue;}
+    if((occ[idx(cx,cy)]||(cx===h.x&&cy===h.y))&&frOn(b.kind)){shots.splice(i,1);sparkle(b.x,b.y,'#ffffff',10);continue;}
     if(cx===h.x&&cy===h.y){shots.splice(i,1);burst(b.x,b.y,[b.col,'#ffffff']);die();return;}
     if(occ[idx(cx,cy)]>1){shots.splice(i,1);sparkle(b.x,b.y,b.col,10);sfx('pop'); // tu cuerpo lo bloquea
       if(b.kind==='virus'){rushT=RUSH_TIME;floatText(cx,cy,'¡ACELERÓN x2!','#ff8ac0');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
@@ -606,11 +612,11 @@ function updateBoss(dt){
   boss.acc+=dt;
   while(boss.acc>=st&&phase==='playing'&&boss.state==='active'){boss.acc-=st;stepBoss();}
   const has=bossPowers().some(boardHas);
-  if(has||frightT>0)abT=2.5;else{abT-=dt;if(abT<=0)spawnAntibody();}
+  if(has||bossPowers().some(k=>FR[k]>0))abT=2.5;else{abT-=dt;if(abT<=0)spawnAntibody();}
   if(LV.minions){
     boss.dropT-=dt;if(boss.dropT<=0){boss.dropT=9;dropMinion();}
     // defensa para los pequeños que estén sueltos
-    const need=[...new Set(enemies.filter(e=>e.state==='active').map(e=>DEF[e.tp.id]))].filter(k=>!boardHas(k)&&!(frightT>0&&frightKind===k));
+    const need=[...new Set(enemies.filter(e=>e.state==='active').map(e=>DEF[e.tp.id]))].filter(k=>!boardHas(k)&&!(FR[k]>0));
     if(need.length){mdT-=dt;if(mdT<=0){mdT=3;spawnAntibody(need);}}else mdT=3;
   }
 }
@@ -634,7 +640,7 @@ function update(dt){
   if(phase==='bossIntro'){shakeT=Math.max(shakeT,.05);if(phaseT>2.4)setPhase('ready');return;}
   if(phase!=='playing')return;
   T+=dt;
-  if(frightT>0){frightT-=dt;if(frightT<=0){frightT=0;for(const e of enemies)e.fright=false;}}
+  for(const k of frActive()){FR[k]-=dt;if(FR[k]<=0){FR[k]=0;for(const e of enemies)if(DEF[e.tp.id]===k)e.fright=false;}}
   boostT=Math.max(0,boostT-dt);rushT=Math.max(0,rushT-dt);
   let hk=false;for(const d of held.values())if(d.x===dir.x&&d.y===dir.y){hk=true;break;}
   const fast=(boostT>0||hk)&&!queue.length;
@@ -948,12 +954,17 @@ function drawSnake(pt,t){
   ctx.strokeStyle='rgba(0,0,0,.32)';ctx.lineWidth=C*.72;ctx.beginPath();
   pts.forEach((p,i)=>i?ctx.lineTo(p.x+C*.1,p.y+C*.12):ctx.moveTo(p.x+C*.1,p.y+C*.12));ctx.stroke();
   const seg=(col,wm,dx,dy)=>{for(let i=m-2;i>=0;i--){const a=pts[i],b=pts[i+1];ctx.strokeStyle=typeof col==='function'?col(i):col;ctx.lineWidth=b.w*wm;ctx.beginPath();ctx.moveTo(b.x+dx,b.y-lift+dy);ctx.lineTo(a.x+dx,a.y-lift+dy);ctx.stroke();}};
-  // con el anticuerpo la serpiente se vuelve dorada; parpadea cuando se acaba
-  const fl=frightT>0&&!dying&&!(frightT<2&&((t*6|0)%2));
-  const P=fl?PALS[frightKind]
-             :{o:'#063a36',a:'#1fc4b3',b:'#16ab9c',h:'#7fe9da',s:'rgba(6,80,74,.55)',g0:'#b9fff5',g1:'#22c9b8',g2:'#0d8277'};
+  // cada defensa activa pinta la serpiente de su color; con varias, va a franjas.
+  // Una defensa que se acaba (menos de 2 s) parpadea.
+  const BASE={o:'#063a36',a:'#1fc4b3',b:'#16ab9c',h:'#7fe9da',s:'rgba(6,80,74,.55)',g0:'#b9fff5',g1:'#22c9b8',g2:'#0d8277'};
+  const act=dying?[]:frActive(),blink=(t*6|0)%2;
+  const palOf=k=>(FR[k]<2&&blink)?BASE:PALS[k];
+  const fl=act.length>0;
+  const lead=act.includes(frightKind)?frightKind:act[0];
+  const P=fl?palOf(lead):BASE;
   seg(P.o,1.12,0,0);
-  seg(i=>((i>>1)%2)?P.b:P.a,1,0,0);
+  if(act.length>1)seg(i=>{const Q=palOf(act[(i>>2)%act.length]);return((i>>1)%2)?Q.b:Q.a;},1,0,0);
+  else seg(i=>((i>>1)%2)?P.b:P.a,1,0,0);
   seg(P.h,.32,-C*.06,-C*.1);
   // manchas
   for(let i=1;i<n-1;i+=2){const p=segs[i];ctx.fillStyle=P.s;ctx.beginPath();ctx.arc(p.x+C*.08,p.y-lift+C*.12,wAt(i)*.12,0,7);ctx.fill();}
@@ -990,8 +1001,8 @@ function drawEnemy(e,t,et){
   if(e.tp.small)r*=.66;
   // sombra
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx+C*.08,cy+C*.28,r*.85,r*.35,0,0,7);ctx.fill();
-  const fr=e.fright&&frightT>0;
-  const flash=fr&&frightT<2&&((t*6|0)%2===0);
+  const fr=e.fright&&frOn(e.tp.id);
+  const flash=fr&&FR[DEF[e.tp.id]]<2&&((t*6|0)%2===0);
   const base=fr?(flash?'#ffffff':'#8fb8ff'):colorOf(e);
   const dark=fr?'#3d5fae':e.tp.dark;
   const light=fr?'#eef4ff':e.tp.light;
