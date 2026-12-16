@@ -904,6 +904,8 @@ const HELMET=6,HELMET_EVERY=3000,STUN_TIME=3,HELMET_TIME=4,FIRE_EVERY=.5,PSHOT_S
 let invT=0;const INV_TIME=3,INV_CD=7;
 // hígado: comida contaminada (ictericia = vas más lento) y quistes del equinococo
 let jaunT=0,bad=new Uint8Array(1),cysts=[];const JAUN_TIME=3,JAUN_SLOW=1.45,BAD_MAX=16,CYST_T=8,CYST_DROP=7;
+// cápsula: la primera de cada nivel sale a los CAPS_FIRST s de juego; luego cada HELMET_EVERY puntos
+const CAPS_FIRST=30;let capsFirst=false;
 let helmetT=0,helmetNext=HELMET_EVERY,fireT=0,pshots=[];
 const FR0=()=>({2:0,3:0,4:0,5:0});
 let FR=FR0();
@@ -1019,7 +1021,7 @@ function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i
 function newGame(li,keepScore){
   levelIdx=li|0;LV=LEVELS[levelIdx];ETYPES=LV.enemies;MAP=LV.map;introShow=true;cz=null;bonusDone=false;
   buildLevel();layout();
-  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
+  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
   resetActors();
   setPhase('ready');updHud();updMusic();
 }
@@ -1798,7 +1800,8 @@ function update(dt){
   acc+=dt;
   while(acc>=curStep&&phase==='playing'){acc-=curStep;stepPlayer();}
   if(phase!=='playing')return;
-  if(score>=helmetNext){helmetNext+=HELMET_EVERY;spawnAntibody([HELMET]);}
+  if(!capsFirst&&T>=CAPS_FIRST){capsFirst=true;helmetNext=Math.max(helmetNext,score+HELMET_EVERY);spawnAntibody([HELMET]);}
+  else if(score>=helmetNext){helmetNext+=HELMET_EVERY;spawnAntibody([HELMET]);}
   updHelmet(dt);if(phase!=='playing')return;
   if(LV.cancer){updateCancer(dt);return;}
   updCysts(dt);
