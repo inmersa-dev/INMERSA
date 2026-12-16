@@ -1512,7 +1512,7 @@ function update(dt){
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;else{p.vx*=.92;p.vy*=.92;}}
   for(let i=texts.length-1;i>=0;i--){const t=texts[i];t.life-=dt;t.y-=28*dt;if(t.life<=0)texts.splice(i,1);}
   if(phase==='ready'){if(phaseT>(introShow?2.6:1.5)){introShow=false;setPhase('playing');}return;}
-  if(phase==='dying'){if(phaseT>1.4){lives--;updHud();if(lives<=0)askQuestion();else{resetActors();setPhase('ready');}}return;}
+  if(phase==='dying'){if(phaseT>1.4){lives--;updHud();if(lives<=0){if(!usedChance)askQuestion();else maybeAd(()=>endGame(false));}else{resetActors();setPhase('ready');}}return;}
   if(phase==='question'){if(!qDone&&phaseT>=Q_TIME)answer(-1);if(qDone&&phaseT>=qDoneAt)finishQuestion();return;}
   if(phase==='won'){if(phaseT>1.6){if(!bonusDone&&qPool().length){bonusDone=true;askQuestion(true);}else endGame(true);}return;}
   if(phase==='bossIntro'){shakeT=Math.max(shakeT,.05);if(phaseT>2.4)setPhase('ready');return;}
@@ -2150,7 +2150,7 @@ function finishQuestion(){
   else maybeAd(()=>endGame(false));
 }
 /* ---------------- anuncios ----------------
-   Solo al fallar la pregunta de rescate y entre niveles, y como máximo uno cada
+   Solo al perder la partida (pregunta de rescate fallada o ya usada) y entre niveles, y como máximo uno cada
    3 minutos. En la versión web es un aviso de prueba; en la app irá el anuncio real. */
 const AD_GAP=180;let lastAd=-1e9;
 function maybeAd(next){
