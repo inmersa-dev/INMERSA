@@ -1019,7 +1019,7 @@ function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i
 function newGame(li,keepScore){
   levelIdx=li|0;LV=LEVELS[levelIdx];ETYPES=LV.enemies;MAP=LV.map;introShow=true;cz=null;bonusDone=false;
   buildLevel();layout();
-  lives=3;usedChance=false;usedAdLife=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
+  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
   resetActors();
   setPhase('ready');updHud();updMusic();
 }
@@ -1137,7 +1137,7 @@ function endGame(won){
     }
   }else{
     const who={virus:'Los virus',bact:'Las bacterias',bacteria:'Las bacterias',para:'Los parásitos',cancer:'El cáncer'}[LV.foe]||'Los invasores';
-    showCard(`<h2>Fin de la partida</h2><div class="sub">${who} ${LV.foe==='cancer'?'te ganó':'te alcanzaron'}</div><div class="big">${score}</div><div class="rec">${rec?'¡Nuevo récord!':'Récord: '+best}</div><button class="btn" data-act="play">OTRA VEZ</button><button class="btn sec" data-act="map">MAPA</button>`);
+    showCard(`<h2>Fin de la partida</h2><div class="sub">${orgLost?'El cáncer dañó '+ORG[LV.organ].the+' por completo':who+' '+(LV.foe==='cancer'?'te ganó':'te alcanzaron')}</div><div class="big">${score}</div><div class="rec">${rec?'¡Nuevo récord!':'Récord: '+best}</div><button class="btn" data-act="play">OTRA VEZ</button><button class="btn sec" data-act="map">MAPA</button>`);
   }
   setPhase('over');
 }
@@ -1454,6 +1454,9 @@ function updateBoss(dt){
    · Morder la punta de su cola la achica. Con la célula NK, cada mordida le quita dos.
    · Si la encierras con tu cuerpo, se queda sin salida.
    · Turbo: acelerar en este nivel gasta longitud (lo que sueltas queda como comida). */
+/* salud del órgano en el nivel del cáncer: cada bocado del cáncer la baja.
+   Si llega a 0, el paciente muere: es el tiempo para ganar el nivel. */
+let orgHP=100,orgWarn=false,orgLost=false;const ORG_DRAIN=100/180;
 const CZ_STEP=0.27,CZ_FLEE=0.36,CZ_GROW=6,CZ_START=7,CZ_MAX=24,CZ_SWERVE=0.35,SPEND_EVERY=0.45;
 let cz=null,czStart=null,czMax=CZ_START,czDeadT=0,spendT=0,czFoodT=0,bonusDone=false;
 function czRebuild(){cocc.fill(0);if(cz&&cz.alive)for(let i=0;i<cz.body.length;i++)cocc[idx(cz.body[i].x,cz.body[i].y)]=i+1;}
@@ -1543,7 +1546,7 @@ function czStep(){
   const c=cocc[i];if(c&&!(c===b.length&&!cz.grow))return czCrash('¡SE MORDIÓ!');
   b.unshift({x,y});if(cz.grow>0)cz.grow--;else b.pop();
   cz.dir=d;
-  if(dots[i]===1){dots[i]=0;dotsLeft--;cz.eaten++;if(cz.eaten%CZ_GROW===0&&b.length<CZ_MAX)cz.grow++;}
+  if(dots[i]===1){dots[i]=0;dotsLeft--;cz.eaten++;organBite();if(cz.eaten%CZ_GROW===0&&b.length<CZ_MAX)cz.grow++;}
   else if(dots[i]>=2){dots[i]=0;sparkle(x,y,'#8a0f1c',8);} // destruye la defensa que pisa
   czRebuild();
   czMax=Math.max(czMax,b.length+cz.grow);
@@ -1579,6 +1582,13 @@ function czCrash(msg){
   if(czHit(msg))return;
   for(const s of cz.body)burst(s.x,s.y,['#8a0f1c','#2a0006']);
   const len=Math.max(4,cz.body.length),hp=cz.hp;czSpawn(len,hp);cz.hitT=1;cz.inv=1.2;
+}
+function organBite(){
+  if(!LV.cancer||phase!=='playing')return;
+  orgHP=Math.max(0,orgHP-ORG_DRAIN);
+  updHud();
+  if(!orgWarn&&orgHP<=30){orgWarn=true;const h=snake[0];floatText(h.x,h.y-1,'¡SALUD CRÍTICA!','#ff6b81');sfx('bad');try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(err){}}
+  if(orgHP<=0){orgLost=true;setPhase('organLost');shakeT=.8;sfx('die');try{navigator.vibrate&&navigator.vibrate(300)}catch(err){}}
 }
 function czDie(msg){
   if(!cz||!cz.alive)return;
@@ -1716,6 +1726,7 @@ function update(dt){
   if(phase==='ready'){if(phaseT>(introShow?2.6:1.5)){introShow=false;setPhase('playing');if(jumpBoss){jumpBoss=false;startBoss();}}return;}
   if(phase==='dying'){if(phaseT>1.4){lives--;updHud();if(lives<=0){if(!usedChance)askQuestion();else outOfLives();}else{resetActors();setPhase('ready');}}return;}
   if(phase==='question'){if(!qDone&&phaseT>=Q_TIME)answer(-1);if(qDone&&phaseT>=qDoneAt)finishQuestion();return;}
+  if(phase==='organLost'){if(phaseT>2)maybeAd(()=>endGame(false));return;}
   if(phase==='won'){if(phaseT>1.6){if(!bonusDone&&qPool().length){bonusDone=true;askQuestion(true);}else endGame(true);}return;}
   if(phase==='bossIntro'){shakeT=Math.max(shakeT,.05);if(phaseT>2.4)setPhase('ready');return;}
   if(phase!=='playing')return;
@@ -1921,6 +1932,14 @@ function render(t){
   }
   drawShots(t);drawPShots();
   drawParticles();
+  if(LV.cancer){const by=oy-C*.35-11,low=orgHP<=30&&((t*4|0)%2===0);
+    ctx.font=`900 ${Math.round(Math.max(10,C*.32))}px system-ui,sans-serif`;ctx.textAlign='left';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle='rgba(20,3,10,.85)';
+    const lb=('SALUD DE '+ORG[LV.organ].the.toUpperCase()).replace('DE EL ','DEL ')+' · '+Math.ceil(orgHP)+'%';
+    ctx.strokeText(lb,ox,by-3);ctx.fillStyle=low?'#ff6b81':'#ffe9ee';ctx.fillText(lb,ox,by-3);ctx.textBaseline='alphabetic';}
+  if(phase==='organLost'){ctx.fillStyle=`rgba(40,0,6,${Math.min(.6,phaseT*.5)})`;ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';ctx.font=`900 ${Math.round(C*.8)}px system-ui,sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='rgba(20,3,10,.9)';
+    const m1='¡EL CÁNCER SE EXTENDIÓ!';ctx.strokeText(m1,ox+C*COLS/2,oy+C*ROWS/2);ctx.fillStyle='#ff6b81';ctx.fillText(m1,ox+C*COLS/2,oy+C*ROWS/2);
+    ctx.font=`800 ${Math.round(C*.42)}px system-ui,sans-serif`;const m2='Hay que detenerlo a tiempo';ctx.strokeText(m2,ox+C*COLS/2,oy+C*ROWS/2+C*.8);ctx.fillStyle='#ffe9ee';ctx.fillText(m2,ox+C*COLS/2,oy+C*ROWS/2+C*.8);}
   for(const tx of texts){ctx.globalAlpha=Math.min(1,tx.life*2);ctx.font=`900 ${Math.round(C*.55)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(20,3,10,.85)';ctx.strokeText(tx.s,tx.x,tx.y);ctx.fillStyle=tx.c;ctx.fillText(tx.s,tx.x,tx.y);ctx.globalAlpha=1;}
   if(phase==='bossIntro'){
     const k=Math.min(1,phaseT*3),sc=.7+.3*k+Math.sin(phaseT*10)*.04;
@@ -2509,8 +2528,9 @@ function updHud(){
   $('score').textContent=score;
   let h='';for(let i=0;i<3;i++){const on=i<lives;h+=`<svg viewBox="0 0 24 22" class="${on?'':'off'}"><defs><radialGradient id="hg${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9fff7"/><stop offset=".45" stop-color="#2fd3c2"/><stop offset="1" stop-color="#0b6f66"/></radialGradient></defs><path d="M12 21C5 15.5 1 11.8 1 7.2 1 3.8 3.6 1.2 6.8 1.2c2.1 0 4 1.1 5.2 2.8 1.2-1.7 3.1-2.8 5.2-2.8 3.2 0 5.8 2.6 5.8 6 0 4.6-4 8.3-11 13.8z" fill="${on?`url(#hg${i})`:'rgba(255,255,255,.12)'}"/></svg>`;}
   $('lives').innerHTML=h;
-  const bf=$('barFill');bf.classList.toggle('boss',bossMode||!!LV.cancer);
-  bf.style.width=(LV.cancer?(cz&&cz.alive?100*cz.body.length/czMax:0):bossMode?(boss?100*Math.max(0,boss.hp)/LV.bossHp:0):(dotsTotal?(100*(dotsTotal-dotsLeft)/dotsTotal):0))+'%';
+  const bf=$('barFill');bf.classList.toggle('boss',bossMode&&!LV.cancer);
+  bf.style.background=LV.cancer?`hsl(${Math.round(orgHP*1.2)},85%,55%)`:'';bf.style.boxShadow=LV.cancer?`0 0 8px hsl(${Math.round(orgHP*1.2)},85%,55%)`:'';
+  bf.style.width=(LV.cancer?orgHP:bossMode?(boss?100*Math.max(0,boss.hp)/LV.bossHp:0):(dotsTotal?(100*(dotsTotal-dotsLeft)/dotsTotal):0))+'%';
 }
 function showCard(html){$('card').innerHTML=html;$('ov').classList.add('show');}
 function hideCard(){$('ov').classList.remove('show');}
