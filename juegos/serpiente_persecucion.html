@@ -790,8 +790,28 @@ function buildLevel(){
   startDir=land?{x:-1,y:0}:{x:0,y:-1};
   bodyOff={x:-startDir.x,y:-startDir.y}; // el cuerpo queda detrás de la cabeza
   for(let k=0;k<START_LEN;k++)dots[idx(startCell.x+bodyOff.x*k,startCell.y+bodyOff.y*k)]=0;
+  scatterPowers();
   for(let i=0;i<n;i++)if(dots[i]===1)dotsTotal++;
   dotsLeft=dotsTotal;
+}
+// las defensas del mapa salen cada partida en un sitio distinto: una por cuadrante,
+// lejos de tu inicio y del nido, para que cada partida se sienta diferente
+function scatterPowers(){
+  const pw=[];for(let i=0;i<dots.length;i++)if(dots[i]>=2){pw.push(dots[i]);dots[i]=1;}
+  if(!pw.length)return;
+  const quads=[0,1,2,3].sort(()=>Math.random()-.5),mx=COLS/2,my=ROWS/2,used=[];
+  pw.sort(()=>Math.random()-.5).forEach((v,k)=>{
+    const q=quads[k%4],c=[];
+    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+      if(((x<mx)?0:1)+((y<my)?0:2)!==q)continue;const i=idx(x,y);
+      if(dots[i]!==1)continue;
+      if(Math.abs(x-startCell.x)+Math.abs(y-startCell.y)<5)continue;
+      if(nest.some(n=>Math.abs(n.x-x)+Math.abs(n.y-y)<2))continue;
+      if(czStart&&Math.abs(czStart.x-x)+Math.abs(czStart.y-y)<3)continue;
+      if(used.some(u=>Math.abs(u.x-x)+Math.abs(u.y-y)<5))continue;
+      c.push({x,y,i});}
+    if(!c.length)return;
+    const p=c[(Math.random()*c.length)|0];dots[p.i]=v;used.push(p);});
 }
 function resetActors(){
   snake=[];for(let k=0;k<START_LEN;k++)snake.push({x:startCell.x+bodyOff.x*k,y:startCell.y+bodyOff.y*k});
