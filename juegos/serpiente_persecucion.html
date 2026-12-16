@@ -1466,10 +1466,10 @@ function czLay(len){
     if(!ok)break;b.push(ok);used.add(idx(ok.x,ok.y));}
   return b;
 }
-function czSpawn(len){
+function czSpawn(len,hp){
   const body=czLay(len);
   cz={body,prev:body.map(s=>({...s})),dir:{x:body[0].x-(body[1]?body[1].x:body[0].x-1),y:body[0].y-(body[1]?body[1].y:body[0].y)},
-      acc:0,grow:0,eaten:0,alive:true,trapT:0,next:null,inv:1};
+      acc:0,grow:0,eaten:0,alive:true,trapT:0,next:null,inv:1,hp:hp||CZ_HP,hitT:0};
   czRebuild();cz.next=czChoose();
 }
 function czReset(){
@@ -1477,7 +1477,7 @@ function czReset(){
   if(!cz.alive){czRebuild();return;}
   // si quedó cerca de donde reapareces, vuelve a su sitio con el mismo largo
   const near=cz.body.some(s=>Math.abs(s.x-startCell.x)+Math.abs(s.y-startCell.y)<5);
-  const len=cz.body.length;if(near)czSpawn(len);else{cz.prev=cz.body.map(s=>({...s}));cz.acc=0;czRebuild();cz.next=czChoose();}
+  const len=cz.body.length;if(near)czSpawn(len,cz.hp);else{cz.prev=cz.body.map(s=>({...s}));cz.acc=0;czRebuild();cz.next=czChoose();}
 }
 function czBlocked(x,y){
   if(!inB(x,y))return true;const i=idx(x,y);if(walls[i]||occ[i])return true;
@@ -1534,13 +1534,13 @@ function czStep(){
   let d=cz.next||cz.dir;
   let x=b[0].x+d.x,y=b[0].y+d.y;
   if(czBlocked(x,y)&&!(snake[0].x===x&&snake[0].y===y)&&Math.random()<CZ_SWERVE){d=czChoose();x=b[0].x+d.x;y=b[0].y+d.y;}
-  if(!inB(x,y)||walls[idx(x,y)])return czDie('¡SE ESTRELLÓ!');
+  if(!inB(x,y)||walls[idx(x,y)])return czCrash('¡SE ESTRELLÓ!');
   const i=idx(x,y);
   if(occ[i]){
     if(occ[i]===1&&FR[NK]<=0&&helmetT<=0){cz.dir=d;return die();}      // choque de frente: pierdes tú
-    return czDie('¡CHOCÓ CONTIGO!');                       // su cabeza contra tu cuerpo: revienta
+    return czCrash('¡CHOCÓ CONTIGO!');                       // su cabeza contra tu cuerpo: revienta
   }
-  const c=cocc[i];if(c&&!(c===b.length&&!cz.grow))return czDie('¡SE MORDIÓ!');
+  const c=cocc[i];if(c&&!(c===b.length&&!cz.grow))return czCrash('¡SE MORDIÓ!');
   b.unshift({x,y});if(cz.grow>0)cz.grow--;else b.pop();
   cz.dir=d;
   if(dots[i]===1){dots[i]=0;dotsLeft--;cz.eaten++;if(cz.eaten%CZ_GROW===0&&b.length<CZ_MAX)cz.grow++;}
@@ -1553,13 +1553,32 @@ function czStep(){
 function czCut(c,x,y){ // morder la cola: se corta desde ese segmento
   const n=cz.body.length-(c-1);cz.body.length=c-1;cz.prev.length=Math.min(cz.prev.length,c-1);
   score+=150*n;grow++;floatText(x,y,'+'+150*n,'#ff9aa8');burst(x,y,['#8a0f1c','#2a0006','#ff6b81']);sfx('eat');
-  czRebuild();if(cz.body.length<=2)czDie('¡CÁNCER DESTRUIDO!');updHud();
+  czRebuild();if(!czHit('¡MORDIDA!')&&cz.body.length<=2)czDie('¡CÁNCER DESTRUIDO!');updHud();
 }
 function czBite(k,x,y){ // con la célula NK: cada mordida quita dos segmentos de la cola
+  if(cz.hitT>0)return;
   const n=Math.min(k,cz.body.length);cz.body.length-=n;cz.prev.length=Math.min(cz.prev.length,cz.body.length);
   score+=200*n;grow++;floatText(x,y,'¡NK! +'+200*n,'#d6ff7a');burst(x,y,['#c6ff4a','#8a0f1c','#ffffff']);sfx('eat');
   shakeT=Math.max(shakeT,.15);try{navigator.vibrate&&navigator.vibrate(30)}catch(err){}
-  czRebuild();if(cz.body.length<=2)czDie('¡CÁNCER DESTRUIDO!');
+  czRebuild();if(!czHit('¡GOLPE!')&&cz.body.length<=2)czDie('¡CÁNCER DESTRUIDO!');
+}
+/* el superjefe muere con 3 golpes: morderle la cola, morderlo con la célula NK,
+   que choque contra ti o contra algo, o encerrarlo. Tras cada golpe tiene 1 s de respiro. */
+const CZ_HP=3;
+function czHit(msg){
+  if(!cz||!cz.alive||cz.hitT>0)return false;
+  cz.hp--;cz.hitT=1;shakeT=Math.max(shakeT,.3);updHud();
+  if(cz.hp<=0){czDie('¡CÁNCER DESTRUIDO!');return true;}
+  const hd=cz.body[0];floatText(hd.x,hd.y-1,msg+' '+cz.hp+'/'+CZ_HP,'#ffd479');burst(hd.x,hd.y,['#8a0f1c','#ff6b81','#ffffff']);
+  try{navigator.vibrate&&navigator.vibrate([40,30,60])}catch(err){}
+  return false;
+}
+// chocar o quedar encerrado cuenta como golpe; si sigue vivo, reaparece en otro sitio
+function czCrash(msg){
+  if(cz.hitT>0){cz.next=czChoose();cz.acc=0;return;} // durante el respiro no le pasa nada
+  if(czHit(msg))return;
+  for(const s of cz.body)burst(s.x,s.y,['#8a0f1c','#2a0006']);
+  const len=Math.max(4,cz.body.length),hp=cz.hp;czSpawn(len,hp);cz.hitT=1;cz.inv=1.2;
 }
 function czDie(msg){
   if(!cz||!cz.alive)return;
@@ -1574,7 +1593,7 @@ function czDie(msg){
 function updateCancer(dt){
   if(!cz)return;
   if(!cz.alive){czDeadT+=dt;if(czDeadT>3.5)win();return;}
-  cz.inv=Math.max(0,cz.inv-dt);
+  cz.inv=Math.max(0,cz.inv-dt);cz.hitT=Math.max(0,(cz.hitT||0)-dt);
   if(cz.frz>0)cz.frz-=dt;
   else if(cz.inv<=0){
     const st=FR[NK]>0?CZ_FLEE:CZ_STEP;cz.acc+=dt;
@@ -1583,7 +1602,7 @@ function updateCancer(dt){
   if(!cz.alive||phase!=='playing')return;
   // encerrada: si se queda sin espacio, se deshace
   const hd=cz.body[0],rs=czRegion(hd.x,hd.y,12);
-  if(rs<=8){cz.trapT+=dt;if(cz.trapT>1.6)return czDie('¡ENCERRADO!');}else cz.trapT=Math.max(0,cz.trapT-dt*2);
+  if(rs<=8){cz.trapT+=dt;if(cz.trapT>1.6)return czCrash('¡ENCERRADO!');}else cz.trapT=Math.max(0,cz.trapT-dt*2);
   // la comida vuelve a salir poco a poco
   czFoodT-=dt;
   if(czFoodT<=0){czFoodT=1.1;let n=0;for(let i=0;i<dots.length;i++)if(dots[i]===1)n++;
@@ -2083,6 +2102,9 @@ function drawCancer(pt,t){
   }
   if(cz.frz>0&&!(cz.frz<1&&((t*8|0)%2))){ctx.fillStyle='rgba(190,220,255,.32)';for(const p of segs){ctx.beginPath();ctx.arc(p.x,p.y-lift,C*.5,0,7);ctx.fill();}}
   drawLabel(hx,hy-hr*1.9,LV.cname,'#ff9aa8');
+  {const bw=C*2.4,bh=Math.max(5,C*.22),bx=hx-bw/2,by=hy-hr*1.9-C*.62; // vida: 3 golpes (encima del nombre)
+    ctx.fillStyle='rgba(0,0,0,.6)';rr(ctx,bx-2,by-2,bw+4,bh+4,[bh,bh,bh,bh]);ctx.fill();
+    for(let k=0;k<CZ_HP;k++){const w=(bw-4)/CZ_HP;ctx.fillStyle=k<cz.hp?'#ffd479':'rgba(255,255,255,.18)';rr(ctx,bx+k*(w+2),by,w,bh,[bh/2,bh/2,bh/2,bh/2]);ctx.fill();}}
   if(cz.trapT>0){ctx.strokeStyle=`rgba(255,212,121,${.5+.5*Math.sin(t*20)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(hx,hy,hr*1.4,0,7);ctx.stroke();}
 }
 function drawEosino(x,y,t){
