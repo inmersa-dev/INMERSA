@@ -338,6 +338,117 @@ const MAPC=[ // superjefe: la serpiente cáncer ('C') · 'k' célula NK
   ".............",
   "k...........k"
 ];
+/* ---- Estómago e intestino ---- */
+const MAPE1=[
+  "o...........o",
+  ".............",
+  ".............",
+  ".............",
+  ".....###.....",
+  ".............",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  ".............",
+  ".#.........#.",
+  ".#...S.....#.",
+  ".............",
+  ".............",
+  "o...........o"
+];
+const MAPE2=[
+  "o...........o",
+  ".............",
+  ".............",
+  "..#.......#..",
+  "..#.......#..",
+  ".............",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  "......S......",
+  ".............",
+  ".............",
+  "o...........o"
+];
+const MAPE3=[ // pliegues del intestino: la ameba los atraviesa
+  "o...........o",
+  ".............",
+  "..####.####..",
+  ".............",
+  ".............",
+  "..#.......#..",
+  "..#.......#..",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  "..#.......#..",
+  "..#.......#..",
+  ".............",
+  "......S......",
+  "..####.####..",
+  ".............",
+  "o...........o"
+];
+const MAPE4=[
+  "a...........w",
+  ".............",
+  ".............",
+  "....##.##....",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  ".............",
+  "....##.##....",
+  "......S......",
+  ".............",
+  ".............",
+  "e...........e"
+];
+const MAPEC=[
+  ".............",
+  ".............",
+  "......C......",
+  ".............",
+  ".............",
+  "...#.....#...",
+  "...#.....#...",
+  "...#.....#...",
+  ".............",
+  ".............",
+  ".............",
+  "...#.....#...",
+  "...#.....#...",
+  "...#.....#...",
+  ".............",
+  "......S......",
+  ".............",
+  ".............",
+  "k...........k"
+];
+// rotavirus: si se te acerca te marea (controles al revés) · salmonella: rápida y en grupo · ameba: atraviesa paredes
+const ROTA={id:'virus',shape:'rota',nausea:true};
+const ROTA_SMALL={id:'virus',shape:'rota',nausea:true,ai:'chase',speed:0.33,small:true,corner:'tr',col:'#ff9a3d',dark:'#7a3a06',light:'#ffe0b8'};
+const SALM={id:'bact',shape:'salm'};
+const AMEBA={id:'para',ghost:true};
 // gripe: se divide en dos al comerla · neumococo: va en parejas · tuberculosis: lenta y con coraza
 const FLU={id:'virus',shape:'flu',split:true};
 const FLU_SMALL={id:'virus',shape:'flu',ai:'chase',speed:0.33,small:true,corner:'tr',col:'#ff6a4d',dark:'#7a1a08',light:'#ffd0c0'};
@@ -436,7 +547,43 @@ const LEVELS=[
     {...TBC,ai:'ambush',speed:0.40,corner:'br',release:28, col:'#d8c25a',dark:'#5e4a10',light:'#fff4c8'}]},
   {organ:'pulmones',n:5,name:'CÁNCER',cancer:true,foe:'cancer',foes:'el cáncer',map:MAPC,power:'nk',powerName:'célula NK',
    boss:'CÁNCER DE PULMÓN',bossKind:'cancer',bossDone:'¡Cáncer de pulmón derrotado!',
-   introSub:'Tu defensa: célula NK',introSub2:'Haz que choque con tu cuerpo',enemies:[]}
+   introSub:'Tu defensa: célula NK',introSub2:'Haz que choque con tu cuerpo',enemies:[]},
+  /* ============ ESTÓMAGO E INTESTINO ============ */
+  {organ:'estomago',n:1,name:'ROTAVIRUS',foe:'virus',foes:'rotavirus',map:MAPE1,power:'antibody',powerName:'anticuerpo',
+   boss:'MEGAROTAVIRUS',bossKind:'virus',bossHp:3,bossSpeed:0.42,merge:'¡LOS ROTAVIRUS SE UNEN!',bossDone:'¡Megarotavirus derrotado!',
+   introSub2:'Si se acercan, te marean',bossMsg2:'Suelta rotavirus pequeños',
+   minions:[ROTA_SMALL],
+   enemies:[
+    {...ROTA,ai:'chase', speed:0.29,corner:'tr',release:3, col:'#ff9a3d',dark:'#7a3a06',light:'#ffe0b8'},
+    {...ROTA,ai:'ambush',speed:0.30,corner:'tl',release:22,col:'#ffc23d',dark:'#7a5206',light:'#fff0b8'},
+    {...ROTA,axis:'h',ai:'shy',speed:0.31,corner:'bl',release:40,col:'#ff6a3d',dark:'#7a2206',light:'#ffd0b8'}]},
+  {organ:'estomago',n:2,name:'SALMONELLA',foe:'bact',foes:'salmonellas',map:MAPE2,power:'neutro',powerName:'glóbulo blanco',
+   boss:'MEGASALMONELLA',bossKind:'bact',bossHp:4,bossSpeed:0.38,merge:'¡LAS SALMONELLAS SE UNEN!',bossDone:'¡Megasalmonella derrotada!',
+   introSub2:'Rápidas y en grupo',bossMsg2:'Esquiva sus disparos: van hacia arriba y abajo',
+   enemies:[
+    {...SALM,ai:'chase', speed:0.25,corner:'tr',release:4,  col:'#e0d24e',dark:'#6a5a10',light:'#fffac8'},
+    {...SALM,ai:'follow',lead:0,speed:0.24,corner:'tr',release:4.8,col:'#e8b84e',dark:'#6a4a10',light:'#fff0c8'},
+    {...SALM,ai:'follow',lead:0,speed:0.24,corner:'tr',release:5.6,col:'#d0e04e',dark:'#5a6a10',light:'#f8ffc8'},
+    {...SALM,ai:'follow',lead:0,speed:0.24,corner:'tr',release:6.4,col:'#f0c870',dark:'#6a5020',light:'#fff4d8'}]},
+  {organ:'estomago',n:3,name:'AMEBA',foe:'para',foes:'amebas',map:MAPE3,power:'eosino',powerName:'eosinófilo',
+   boss:'MEGAAMEBA',bossKind:'para',bossHp:4,bossSpeed:0.42,merge:'¡LAS AMEBAS SE UNEN!',bossDone:'¡Megaameba derrotada!',
+   introSub2:'Atraviesan las paredes',bossMsg2:'¡Cuidado! Suelta virus y bacterias pequeños',
+   minions:[ROTA_SMALL,{id:'bact',shape:'salm',ai:'chase',speed:0.32,small:true,corner:'bl',col:'#e0d24e',dark:'#6a5a10',light:'#fffac8'}],
+   enemies:[
+    {...AMEBA,ai:'chase', speed:0.31,corner:'tr',release:3, col:'#8fd0c8',dark:'#1f5a54',light:'#e0fffa'},
+    {...AMEBA,ai:'ambush',speed:0.32,corner:'tl',release:22,col:'#a8c8e0',dark:'#2a4a6a',light:'#e8f4ff'},
+    {...AMEBA,ai:'shy',   speed:0.33,corner:'bl',release:40,col:'#b8e0a8',dark:'#3a5a2a',light:'#f0ffe8'}]},
+  {organ:'estomago',n:4,name:'GASTROENTERITIS',foe:'mix',foes:'invasores',map:MAPE4,power:'mix',powerName:'la defensa correcta',forms:['virus','bact','para'],
+   boss:'GASTROENTERITIS',bossKind:'mix',bossHp:5,bossSpeed:0.40,merge:'¡TODOS SE UNEN!',bossDone:'¡Gastroenteritis derrotada!',
+   introSub:'¡Los tres juntos!',introSub2:'Cada uno tiene su defensa',bossMsg:'Cambia de forma: usa la defensa que le toque',
+   enemies:[
+    {...ROTA,ai:'chase', speed:0.29,corner:'tr',release:3,  col:'#ff9a3d',dark:'#7a3a06',light:'#ffe0b8'},
+    {...SALM,ai:'chase', speed:0.26,corner:'tl',release:14, col:'#e0d24e',dark:'#6a5a10',light:'#fffac8'},
+    {...SALM,ai:'follow',lead:1,speed:0.25,corner:'tl',release:14.8,col:'#e8b84e',dark:'#6a4a10',light:'#fff0c8'},
+    {...AMEBA,ai:'ambush',speed:0.31,corner:'br',release:28,col:'#8fd0c8',dark:'#1f5a54',light:'#e0fffa'}]},
+  {organ:'estomago',n:5,name:'CÁNCER',cancer:true,czStart:9,foe:'cancer',foes:'el cáncer',map:MAPEC,power:'nk',powerName:'célula NK',
+   boss:'CÁNCER DE COLON',bossKind:'cancer',bossDone:'¡Cáncer de colon derrotado!',
+   introSub:'Tu defensa: célula NK',introSub2:'Más largo: córtale el paso',enemies:[]}
 ];
 LEVELS.forEach(L=>{if(!L.organ)L.organ='corazon';});
 /* ---------------- órganos ----------------
@@ -447,7 +594,7 @@ const ORGANS=[
   {id:'pulmones',name:'Pulmones',          the:'los pulmones', col:'#ff8fb0',vital:'spo2'},
   {id:'cerebro', name:'Cerebro',           the:'el cerebro',   col:'#f4a6c8'},
   {id:'higado',  name:'Hígado',            the:'el hígado',    col:'#a8323e'},
-  {id:'estomago',name:'Estómago e intestino',the:'el estómago',col:'#f2a65a'},
+  {id:'estomago',name:'Estómago e intestino',the:'el estómago y el intestino',col:'#f2a65a',vital:'temp'},
   {id:'rinones', name:'Riñones',           the:'los riñones',  col:'#c2483a'},
   {id:'huesos',  name:'Huesos y médula',   the:'los huesos',   col:'#f3ead2'},
   {id:'piel',    name:'Piel',              the:'la piel',      col:'#e8b48f'}
@@ -517,11 +664,43 @@ const LEVEL_INFO={
   ['¿Qué es un cáncer?','Células propias que crecen sin control','Un virus muy grande','Una bacteria con coraza','Un parásito del agua'],
   ['¿Qué célula de defensa destruye células cancerosas?','La célula NK','El glóbulo rojo','La plaqueta','El eosinófilo'],
   ['Cuando un cáncer se extiende a otros órganos se llama…','Metástasis','Fagocitosis','Coagulación','Inmunidad'],
-  ['¿Qué aumenta la probabilidad de curar un cáncer?','Detectarlo temprano','Esperar a que duela','Ignorar los síntomas','Tomar antibióticos']]}
+  ['¿Qué aumenta la probabilidad de curar un cáncer?','Detectarlo temprano','Esperar a que duela','Ignorar los síntomas','Tomar antibióticos']]},
+ 'estomago-1':{cname:'DIARREA VIRAL',q:[
+  ['¿Cuál es el mayor peligro de una diarrea fuerte en un niño?','La deshidratación','La caída del cabello','La miopía','El dolor de rodilla'],
+  ['¿Qué se da para reponer el agua y las sales perdidas por diarrea?','Suero oral','Refresco con gas','Café','Antibióticos'],
+  ['¿Cómo se previene la diarrea por rotavirus en los bebés?','Con una vacuna que se toma por la boca','Con antibióticos','Con gafas de sol','Durmiendo más'],
+  ['El rotavirus se contagia sobre todo…','Por manos u objetos sucios que llegan a la boca','Por la picadura de un mosquito','Por el aire de la montaña','Por un corte en la piel'],
+  ['¿Por qué se llama "rota"virus?','Porque al microscopio parece una rueda','Porque rompe los huesos','Porque hace girar el estómago','Por su color rojo']]},
+ 'estomago-2':{cname:'SALMONELOSIS',q:[
+  ['¿Qué alimentos crudos o mal cocidos suelen transmitir la Salmonella?','Huevos y pollo','Lechuga bien lavada','Pan tostado','Agua hervida'],
+  ['¿Qué ayuda a evitar la salmonelosis?','Cocinar bien la comida y lavarse las manos','Comer más rápido','Dejar el pollo al sol','Usar menos jabón'],
+  ['¿Qué usa la Salmonella para moverse?','Flagelos','Aletas','Patas','Alas'],
+  ['¿Qué parte del aparato digestivo absorbe la mayoría de los nutrientes?','El intestino delgado','El estómago','El esófago','La boca'],
+  ['¿Qué ácido fabrica el estómago para digerir y matar microbios?','Ácido clorhídrico','Ácido cítrico','Ácido láctico','Vinagre']]},
+ 'estomago-3':{cname:'AMEBIASIS',q:[
+  ['¿Cómo se mueve una ameba?','Estirando su cuerpo en "falsos pies"','Con flagelos','Dando saltos','Con alas'],
+  ['La amebiasis se contagia sobre todo por…','Agua o alimentos contaminados','Un abrazo','La picadura de una abeja','Tomar el sol'],
+  ['¿Qué es lo mejor para evitar la amebiasis?','Beber agua potable o hervida','Comer más azúcar','Bañarse en un río sucio','Dormir poco'],
+  ['¿Qué glóbulo blanco se especializa en atacar parásitos?','El eosinófilo','El neutrófilo','La plaqueta','El glóbulo rojo'],
+  ['¿Qué parte del intestino absorbe el agua al final de la digestión?','El intestino grueso','El estómago','El hígado','La vesícula']]},
+ 'estomago-4':{cname:'GASTROENTERITIS',q:[
+  ['¿Qué es la gastroenteritis?','La inflamación del estómago y el intestino','Una infección de la piel','Un hueso roto','Una alergia al polen'],
+  ['¿Qué puede causar una gastroenteritis?','Virus, bacterias o parásitos','Solo el frío','Solo el estrés','Mirar pantallas'],
+  ['¿Cuál es una señal de alarma de deshidratación?','Boca seca y orinar muy poco','Tener hambre','Estornudar','Bostezar'],
+  ['¿En qué orden recorre la comida el aparato digestivo?','Boca, esófago, estómago, intestino delgado, intestino grueso','Boca, estómago, esófago, intestino grueso, intestino delgado','Esófago, boca, estómago, intestino grueso, intestino delgado','Boca, intestino delgado, estómago, esófago, intestino grueso'],
+  ['¿Cuál es la forma más sencilla de prevenir infecciones intestinales?','Lavarse las manos con agua y jabón','Tomar antibióticos cada semana','Comer de pie','No tomar agua']]},
+ 'estomago-5':{cname:'CÁNCER DE COLON',q:[
+  ['¿Qué ayuda a prevenir el cáncer de colon?','Comer fibra y hacer ejercicio','Comer mucha carne procesada','Fumar','No moverse'],
+  ['¿Qué prueba permite ver el interior del colon y encontrar pólipos?','La colonoscopia','La radiografía de la mano','El oxímetro','El termómetro'],
+  ['Un pólipo en el colon es…','Un bultito que con los años puede volverse cáncer','Una vitamina','Un parásito','Un hueso pequeño'],
+  ['¿Qué célula de defensa destruye células cancerosas?','La célula NK','El glóbulo rojo','La plaqueta','La neurona'],
+  ['El colon es otra forma de llamar al…','Intestino grueso','Intestino delgado','Estómago','Esófago']]}
 };
 LEVELS.forEach(L=>{const i=LEVEL_INFO[L.organ+'-'+L.n]||{};L.cname=i.cname||L.boss;L.q=i.q||[];});
 // aspecto del tablero en cada órgano
 const THEMES={
+  estomago:{bg:['#3e2412','#1e1008','#0a0603'],vill:'255,170,110',side:'#3e1e0e',rim:['#eaa070','#b0603e','#7a3a22'],floor:['#5e3220','#2e160c'],
+           wall:['#f6bc90','#c87850'],wallSide:['#8a4a2a','#552612'],wallShadow:'#5e2e18',body:'#120804'},
   corazon:{bg:['#4a0a18','#24040d','#0c0105'],vein:'255,80,110',side:'#3a0711',rim:['#c23b52','#8e1e33','#6a1426'],floor:['#5c1222','#2e0610'],
            wall:['#ef6a7d','#b02a40'],wallSide:['#7d1a2c','#4a0a17'],wallShadow:'#5e0f1f',body:'#14030a'},
   pulmones:{bg:['#3e1838','#1e0a1e','#0a0410'],alv:'255,170,210',side:'#3e1630',rim:['#e88aa8','#b0506e','#7a2f4a'],floor:['#6a2a4c','#33122a'],
@@ -540,6 +719,7 @@ let frightKind=ANTIBODY;
 // las defensas se suman: cada una tiene su propio tiempo y funcionan a la vez
 // casco: aparece cada 2500 puntos y la serpiente dispara sola hacia el frente un rato
 const HELMET=6,HELMET_EVERY=2500,HELMET_TIME=12,FIRE_EVERY=.5,PSHOT_SPEED=9;
+let invT=0;const INV_TIME=3,INV_CD=7;
 let helmetT=0,helmetNext=HELMET_EVERY,fireT=0,pshots=[];
 const FR0=()=>({2:0,3:0,4:0,5:0});
 let FR=FR0();
@@ -625,7 +805,7 @@ function resetActors(){
     if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
     const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0,armor:tp.armor|0}});
-  shots=[];pshots=[];helmetT=0;boostT=0;rushT=0;spendT=0;
+  shots=[];pshots=[];helmetT=0;invT=0;boostT=0;rushT=0;spendT=0;
   if(LV.cancer)czReset();
   if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=2;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
 }
@@ -801,6 +981,19 @@ function stepEnemy(e){
       if(!moved){const back={x:-e.dir.x,y:-e.dir.y};if(free(e.x+back.x,e.y+back.y)){e.dir=back;e.x+=back.x;e.y+=back.y;}else return;}
     }
     const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.fright)hitEnemy(e);else die();}
+    return;
+  }
+  if(e.tp.ghost){
+    // ameba: cambia de forma y se cuela por las paredes; va en línea recta hacia su objetivo
+    const h=snake[0],tg=e.fright?null:enemyTarget(e);let pick=null,bv=1e9;
+    for(const d of D4){const nx=e.x+d.x,ny=e.y+d.y;if(!inB(nx,ny))continue;const i=idx(nx,ny);
+      if(occ[i]>1)continue;if(enemies.some(o=>o!==e&&o.state==='active'&&o.x===nx&&o.y===ny))continue;
+      let v=e.fright?-Math.hypot(nx-h.x,ny-h.y):Math.hypot(nx-tg.x,ny-tg.y);
+      if(d.x===-e.dir.x&&d.y===-e.dir.y)v+=.8;v+=Math.random()*.4;
+      if(v<bv){bv=v;pick={x:nx,y:ny,d};}}
+    if(!pick)return;
+    e.dir=pick.d;e.x=pick.x;e.y=pick.y;
+    if(e.x===h.x&&e.y===h.y){if(e.fright)hitEnemy(e);else die();}
     return;
   }
   let opts=[];
@@ -1025,7 +1218,7 @@ function czSpawn(len){
   czRebuild();cz.next=czChoose();
 }
 function czReset(){
-  if(!cz){czMax=CZ_START;czDeadT=0;czFoodT=0;czSpawn(CZ_START);return;}
+  if(!cz){const n0=LV.czStart||CZ_START;czMax=n0;czDeadT=0;czFoodT=0;czSpawn(n0);return;}
   if(!cz.alive){czRebuild();return;}
   // si quedó cerca de donde reapareces, vuelve a su sitio con el mismo largo
   const near=cz.body.some(s=>Math.abs(s.x-startCell.x)+Math.abs(s.y-startCell.y)<5);
@@ -1233,7 +1426,7 @@ function update(dt){
   if(phase!=='playing')return;
   T+=dt;
   for(const k of frActive()){FR[k]-=dt;if(FR[k]<=0){FR[k]=0;for(const e of enemies)if(DEF[e.tp.id]===k)e.fright=false;}}
-  boostT=Math.max(0,boostT-dt);rushT=Math.max(0,rushT-dt);
+  boostT=Math.max(0,boostT-dt);rushT=Math.max(0,rushT-dt);invT=Math.max(0,invT-dt);
   let hk=false;for(const d of held.values())if(d.x===dir.x&&d.y===dir.y){hk=true;break;}
   const fast=(boostT>0||hk)&&!queue.length;
   curStep=rushT>0?STEP*RUSH:fast?STEP*BOOST:STEP;
@@ -1258,11 +1451,15 @@ function updEnemies(dt){
     if(e.state==='nest'){if(T>=e.releaseAt&&!occ[idx(e.x,e.y)]){e.state='active';e.born=T;e.acc=0;sfx('pop');sparkle(e.x,e.y,colorOf(e),10);}continue;}
     if(e.state==='dead'){if(T>=e.respawnAt){const c=nest[ETYPES.indexOf(e.tp)];if(!occ[idx(c.x,c.y)]){e.x=e.px=c.x;e.y=e.py=c.y;e.state='nest';e.releaseAt=T+1;}}continue;}
     const st=e.tp.speed*(e.fright?1.6:1);
+    if(e.tp.nausea){e.ncd=Math.max(0,(e.ncd||0)-dt);const h=snake[0];
+      if(!e.fright&&e.ncd<=0&&Math.abs(e.x-h.x)+Math.abs(e.y-h.y)<=2){invT=INV_TIME;e.ncd=INV_CD;floatText(h.x,h.y-1,'¡MAREO!','#c6ff4a');sfx('pop');
+        try{navigator.vibrate&&navigator.vibrate([30,30,30])}catch(err){}}}
     if(e.stunT>0){e.stunT-=dt;e.acc=0;}
     else{e.acc+=dt;
     while(e.acc>=st&&phase==='playing'&&e.state==='active'){e.acc-=st;stepEnemy(e);}}
     if(e.state!=='active')continue;
     // ¿encerrado por la cola?
+    if(e.tp.ghost&&walls[idx(e.x,e.y)]){e.trapT=0;continue;} // dentro de la pared no se puede encerrar
     const rs=regionSize(e.x,e.y,TRAP_MAX);
     if(rs<=TRAP_MAX){e.trapT+=dt;if(e.trapT>=TRAP_TIME)killTrapped(e);}
     else e.trapT=Math.max(0,e.trapT-dt*2);
@@ -1301,7 +1498,11 @@ function prerender(){
   c.fillStyle=g;c.fillRect(0,0,W,H);
   const rnd=seeded(7);
   c.lineCap='round';
-  if(TH.alv){ // pulmones: racimos de alvéolos
+  if(TH.vill){ // intestino: vellosidades como dedos
+    for(let k=0;k<70;k++){const x=rnd()*W,y=rnd()*H,l=18+rnd()*30,w=7+rnd()*6,a=-Math.PI/2+(rnd()-.5)*.6;
+      c.save();c.translate(x,y);c.rotate(a);c.fillStyle=`rgba(${TH.vill},${.03+rnd()*.05})`;
+      c.beginPath();c.moveTo(-w/2,0);c.lineTo(-w/2,-l+w/2);c.arc(0,-l+w/2,w/2,Math.PI,0);c.lineTo(w/2,0);c.closePath();c.fill();c.restore();}
+  }else if(TH.alv){ // pulmones: racimos de alvéolos
     for(let k=0;k<22;k++){const x=rnd()*W,y=rnd()*H,R=14+rnd()*30;
       for(let j=0;j<6;j++){const a=j/6*Math.PI*2+rnd(),d=R*.9;c.fillStyle=`rgba(${TH.alv},${.025+rnd()*.04})`;c.beginPath();c.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,R*.55,0,7);c.fill();
         c.strokeStyle=`rgba(${TH.alv},.06)`;c.lineWidth=1.5;c.stroke();}}
@@ -1662,6 +1863,10 @@ function drawSnake(pt,t){
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex+dx*hr*.04-hr*.05,ey+dy*hr*.04-hr*.07,hr*.06,0,7);ctx.fill();
   }
   if(helmetT>0&&!dying)drawHelmetOn(hx,hy,hr,dx,dy,t);
+  if(invT>0&&!dying){ // mareo: espirales verdes sobre la cabeza
+    ctx.strokeStyle=`rgba(198,255,74,${.5+.3*Math.sin(t*10)})`;ctx.lineWidth=Math.max(1.5,C*.06);
+    for(let k=0;k<2;k++){ctx.beginPath();for(let j=0;j<=24;j++){const a=t*6+k*Math.PI+j*.35,rr2=hr*(.3+j*.045);const xx=hx+Math.cos(a)*rr2,yy=hy-hr*1.3+Math.sin(a)*rr2*.5;j?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.stroke();}
+  }
   ctx.globalAlpha=1;
 }
 function drawEnemy(e,t,et){
@@ -1682,10 +1887,27 @@ function drawEnemy(e,t,et){
   const base=fr?(flash?'#ffffff':'#8fb8ff'):colorOf(e);
   const dark=fr?'#3d5fae':e.tp.dark;
   const light=fr?'#eef4ff':e.tp.light;
-  ctx.save();ctx.translate(x,y);
+  const inWall=e.tp.ghost&&walls[idx(e.x,e.y)];
+  ctx.save();ctx.translate(x,y);if(inWall)ctx.globalAlpha=.5;
   const grd=ctx.createRadialGradient(-r*.35,-r*.45,r*.1,0,0,r*1.15);grd.addColorStop(0,light);grd.addColorStop(.5,base);grd.addColorStop(1,dark);
   ctx.fillStyle=grd;ctx.strokeStyle=dark;
-  if(e.tp.shape==='flu'){
+  if(e.tp.shape==='rota'){
+    // rotavirus: parece una rueda (rota = rueda), con rayos y borde
+    const rot=t*1.2;
+    ctx.fillStyle=grd;ctx.beginPath();ctx.arc(0,0,r*1.08,0,7);ctx.fill();
+    ctx.strokeStyle=dark;ctx.lineWidth=Math.max(1.5,C*.07);ctx.beginPath();ctx.arc(0,0,r*.95,0,7);ctx.stroke();
+    ctx.lineWidth=Math.max(1,C*.045);
+    for(let k=0;k<10;k++){const a=rot+k*Math.PI/5;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.3,Math.sin(a)*r*.3);ctx.lineTo(Math.cos(a)*r*.92,Math.sin(a)*r*.92);ctx.stroke();}
+    ctx.fillStyle=dark;ctx.beginPath();ctx.arc(0,0,r*.28,0,7);ctx.fill();
+  }else if(e.tp.shape==='salm'){
+    // salmonella: bastón con muchos flagelos alrededor
+    const ang=Math.atan2(e.dir.y,e.dir.x);
+    ctx.save();ctx.rotate(ang);ctx.strokeStyle=dark;ctx.lineWidth=Math.max(1,C*.035);
+    for(let k=0;k<8;k++){const sx=-r*.9+k*r*.26,sg=k%2?1:-1;ctx.beginPath();ctx.moveTo(sx,sg*r*.5);
+      for(let j=1;j<=5;j++)ctx.lineTo(sx-j*r*.12,sg*(r*.5+j*r*.1)+Math.sin(t*16+k+j)*r*.08);ctx.stroke();}
+    ctx.fillStyle=grd;rr(ctx,-r*1.1,-r*.58,r*2.2,r*1.16,[r*.58,r*.58,r*.58,r*.58]);ctx.fill();
+    ctx.restore();
+  }else if(e.tp.shape==='flu'){
     // gripe: esfera con muchas espículas cortas de dos tipos
     const rot=t*.6;ctx.lineWidth=Math.max(1.2,C*.05);
     for(let k=0;k<14;k++){const a=rot+k*Math.PI/7;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.85,Math.sin(a)*r*.85);ctx.lineTo(Math.cos(a)*r*1.18,Math.sin(a)*r*1.18);ctx.stroke();
@@ -1875,9 +2097,10 @@ function updVitals(dt){
   // segundo dato según el órgano
   const org=ORG[LV.organ]||ORG.corazon,foes=enemies.filter(e=>e.state==='active').length;
   let t2;
-  if(org.vital==='spo2'){t2=98-foes*1.5-(bossMode?3:0)-(czOn?Math.min(9,(cz.body.length-3)*.8):0)-lost*2;if(phase==='dying')t2=82;}
+  if(org.vital==='temp'){t2=36.8+foes*.35+(bossMode?.8:0)+(czOn?Math.min(1.2,(cz.body.length-5)*.12):0)+lost*.3;if(phase==='dying')t2=39.5;}
+  else if(org.vital==='spo2'){t2=98-foes*1.5-(bossMode?3:0)-(czOn?Math.min(9,(cz.body.length-3)*.8):0)-lost*2;if(phase==='dying')t2=82;}
   else{t2=120-lost*9+(bossMode?8:0)+nearFoes()*4;if(phase==='dying')t2=80;}
-  if(!inGame)t2=org.vital==='spo2'?98:120;
+  if(!inGame)t2=org.vital==='spo2'?98:org.vital==='temp'?36.8:120;
   vit2+=(t2-vit2)*Math.min(1,dt*1.5);
   // trazo
   ecgAcc+=dt*60;
@@ -1888,7 +2111,8 @@ function updVitals(dt){
   if(vitTxt<=0){vitTxt=.3;
     const hr=$('vHr'),v2=$('v2');
     hr.textContent=flat?'♥ ---':'♥ '+Math.round(bpm);hr.className=bpm>130?'bad':bpm>100?'warn':'';
-    if(org.vital==='spo2'){const o=Math.round(vit2);v2.textContent='SpO₂ '+o+'%';v2.className=o<90?'bad':o<95?'warn':'';}
+    if(org.vital==='temp'){const o=vit2.toFixed(1);v2.textContent='T '+o+'°';v2.className=vit2>38.5?'bad':vit2>37.5?'warn':'';}
+    else if(org.vital==='spo2'){const o=Math.round(vit2);v2.textContent='SpO₂ '+o+'%';v2.className=o<90?'bad':o<95?'warn':'';}
     else{const sy=Math.round(vit2),di=Math.round(sy*.66);v2.textContent='PA '+sy+'/'+di;v2.className=sy<95?'bad':sy<108||sy>135?'warn':'';}
   }
 }
@@ -2003,6 +2227,7 @@ const _update=update;update=function(dt){if(paused)return;_update(dt);};
 /* ---------------- controles ---------------- */
 function enqueue(d,noBoost){
   if(phase!=='playing'&&phase!=='ready')return;
+  if(invT>0&&phase==='playing')d={x:-d.x,y:-d.y}; // mareo del rotavirus: controles al revés
   const lastD=queue.length?queue[queue.length-1]:dir;
   if(d.x===lastD.x&&d.y===lastD.y){if(!noBoost&&!queue.length&&phase==='playing')boostT=BOOST_SWIPE;return;} // misma dirección: acelera
   boostT=0;
