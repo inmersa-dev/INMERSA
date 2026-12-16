@@ -1035,8 +1035,7 @@ function stepPlayer(){
   if(cz&&cz.alive){const c=cocc[idx(nx,ny)];
     if(c){
       if(FR[NK]>0||helmetT>0){czBite(FR[NK]>0?2:1,nx,ny);updHud();return;}        // con la célula NK: cada mordida le quita dos (te quedas en el sitio)
-      if(c>1&&c>=cz.body.length-1)czCut(c,nx,ny);            // morder la cola: la achica
-      else{bump(nx,ny);return die();}                        // chocar con su cuerpo: pierdes
+      bump(nx,ny);return die();                              // sin la célula NK, tocar el cáncer (también la cola) te cuesta una vida
     }}
   snake.unshift({x:nx,y:ny});
   if(growing)grow--;else snake.pop();
@@ -1581,7 +1580,7 @@ function czBite(k,x,y){ // con la célula NK: cada mordida quita dos segmentos d
   shakeT=Math.max(shakeT,.15);try{navigator.vibrate&&navigator.vibrate(30)}catch(err){}
   czRebuild();if(!czHit('¡GOLPE!')&&cz.body.length<=2)czDie('¡CÁNCER DESTRUIDO!');
 }
-/* el superjefe muere con 3 golpes: morderle la cola, morderlo con la célula NK,
+/* el superjefe muere con 3 golpes: morderlo con la célula NK,
    que choque contra ti o contra algo, o encerrarlo. Tras cada golpe tiene 1 s de respiro. */
 const CZ_HP=3;
 function czHit(msg){
@@ -2130,7 +2129,7 @@ function drawCancer(pt,t){
     for(let i=1;i<n;i+=1){const a=segs[i],q=segs[i-1],w=wAt(i);let ux=q.x-a.x,uy=q.y-a.y;const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;
       const bx=a.x,by=a.y-lift-w*.35;ctx.beginPath();ctx.moveTo(bx-ux*w*.22,by);ctx.lineTo(bx+ux*w*.1,by-w*.5);ctx.lineTo(bx+ux*w*.22,by);ctx.closePath();ctx.fill();}}
   // cola: la parte que se puede morder brilla
-  const tl=segs[n-1];if(!weak){ctx.strokeStyle=`rgba(255,212,121,${.35+.3*Math.sin(t*8)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(tl.x,tl.y-lift,wAt(n-1)*.7,0,7);ctx.stroke();}
+  const tl=segs[n-1];if(false){ctx.strokeStyle=`rgba(255,212,121,${.35+.3*Math.sin(t*8)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(tl.x,tl.y-lift,wAt(n-1)*.7,0,7);ctx.stroke();}
   // cabeza
   const h=pts[0],h2=pts[1]||{x:h.x-cz.dir.x,y:h.y-cz.dir.y};
   let dx=h.x-h2.x,dy=h.y-h2.y,dl=Math.hypot(dx,dy);if(dl<.01){dx=cz.dir.x;dy=cz.dir.y;dl=1;}dx/=dl;dy/=dl;
