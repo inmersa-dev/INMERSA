@@ -1457,7 +1457,7 @@ function updateBoss(dt){
    Si llega a 0, el paciente muere: es el tiempo para ganar el nivel. */
 let orgHP=100,orgWarn=false,orgLost=false;const ORG_DRAIN=100/180;
 const NK_FIRST=14,NK_AGAIN=10; // la célula NK no sale enseguida
-const CZ_STEP=0.27,CZ_FLEE=0.36,CZ_RUN=0.07,CZ_HUNTSTEP=0.21,CZ_GROW=6,CZ_START=7,CZ_MAX=24,CZ_SWERVE=0.35,SPEND_EVERY=0.45;
+const CZ_STEP=0.27,CZ_FLEE=0.36,CZ_RUN=0.07,CZ_HUNTSTEP=0.27,CZ_GROW=6,CZ_START=7,CZ_MAX=24,CZ_SWERVE=0.35,SPEND_EVERY=0.45;
 let cz=null,czStart=null,czMax=CZ_START,czDeadT=0,spendT=0,czFoodT=0,bonusDone=false;
 function czRebuild(){cocc.fill(0);if(cz&&cz.alive)for(let i=0;i<cz.body.length;i++)cocc[idx(cz.body[i].x,cz.body[i].y)]=i+1;}
 function czLay(len){
@@ -1515,12 +1515,21 @@ function czTarget(){
       // gira en el sentido que ya lleva, para seguir de largo alrededor de ti
       const rx=hd.x-h.x,ry=hd.y-h.y;cz.spin=(rx*cz.dir.y-ry*cz.dir.x)>=0?1:-1;
       floatText(hd.x,hd.y-1,'¡TE RODEA!','#ff6b81');}
-    const R=Math.max(2,Math.min(3.5,b.length/5));
-    const a0=Math.atan2(hd.y-h.y,hd.x-h.x),dist=Math.hypot(hd.x-h.x,hd.y-h.y);
-    // si está lejos, se acerca al anillo; si ya está cerca, avanza por el anillo
-    const step=dist>R+2?.35:1.1;
-    for(const k of[1,.7,1.5,.4]){const a=a0+cz.spin*step*k;
-      const x=Math.round(h.x+Math.cos(a)*R),y=Math.round(h.y+Math.sin(a)*R);
+    // se anticipa: apunta a donde vas a estar, no a donde estás
+    const dist0=Math.abs(hd.x-h.x)+Math.abs(hd.y-h.y),lead=Math.max(1,Math.min(5,Math.round(dist0/2.5)));
+    let fx=h.x,fy=h.y;
+    for(let k=1;k<=lead;k++){const x=h.x+dir.x*k,y=h.y+dir.y*k;if(!inB(x,y)||walls[idx(x,y)])break;fx=x;fy=y;}
+    const R=Math.max(2,Math.min(3,b.length/5));
+    const a0=Math.atan2(hd.y-fy,hd.x-fx),dist=Math.hypot(hd.x-fx,hd.y-fy);
+    if(dist>R+2){ // lejos: va a cortarte el paso delante de ti, entrando por un costado
+      const px=-dir.y*cz.spin,py=dir.x*cz.spin;
+      const x=Math.max(0,Math.min(COLS-1,fx+px*2)),y=Math.max(0,Math.min(ROWS-1,fy+py*2));
+      if(!walls[idx(x,y)]&&!occ[idx(x,y)])return{x,y};
+      return{x:fx,y:fy};
+    }
+    // cerca: da la vuelta alrededor de ti para cerrarte el círculo
+    for(const k of[1,.7,1.5,.4]){const a=a0+cz.spin*1.2*k;
+      const x=Math.round(fx+Math.cos(a)*R),y=Math.round(fy+Math.sin(a)*R);
       if(inB(x,y)&&!walls[idx(x,y)]&&!occ[idx(x,y)])return{x,y};}
   }else cz.hunt=false;
   // si no, va por la comida más cercana
@@ -1544,7 +1553,7 @@ function czChoose(){
     v+=Math.random()*.6;
     if(v<bv){bv=v;best=o;}
   }
-  if(Math.random()<.06)best=opts[(Math.random()*opts.length)|0];
+  if(!czHunting()&&!cz.scared&&Math.random()<.06)best=opts[(Math.random()*opts.length)|0]; // cazando no se distrae
   return best.d;
 }
 function czStep(){
