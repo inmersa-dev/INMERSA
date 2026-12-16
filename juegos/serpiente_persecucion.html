@@ -1581,7 +1581,7 @@ function czBite(k,x,y){ // con la célula NK: cada mordida quita dos segmentos d
   czRebuild();if(!czHit('¡GOLPE!')&&cz.body.length<=2)czDie('¡CÁNCER DESTRUIDO!');
 }
 /* el superjefe muere con 3 golpes: morderlo con la célula NK,
-   que choque contra ti o contra algo, o encerrarlo. Tras cada golpe tiene 1 s de respiro. */
+   que choque contra ti o contra algo. Encerrarlo lo mata de una vez. Tras cada golpe tiene 1 s de respiro. */
 const CZ_HP=3;
 function czHit(msg){
   if(!cz||!cz.alive||cz.hitT>0)return false;
@@ -1630,7 +1630,7 @@ function updateCancer(dt){
   if(!cz.alive||phase!=='playing')return;
   // encerrada: si se queda sin espacio, se deshace
   const hd=cz.body[0],rs=czRegion(hd.x,hd.y,12);
-  if(rs<=8){cz.trapT+=dt;if(cz.trapT>1.6)return czCrash('¡ENCERRADO!');}else cz.trapT=Math.max(0,cz.trapT-dt*2);
+  if(rs<=8){cz.trapT+=dt;if(cz.trapT>1.6)return czDie('¡ENCERRADO!');}else cz.trapT=Math.max(0,cz.trapT-dt*2);
   // la comida vuelve a salir poco a poco
   czFoodT-=dt;
   if(czFoodT<=0){czFoodT=1.1;let n=0;for(let i=0;i<dots.length;i++)if(dots[i]===1)n++;
