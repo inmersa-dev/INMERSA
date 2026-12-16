@@ -135,7 +135,7 @@ const MAP2=[
   ".............",
   ".............",
   ".............",
-  "........##...",
+  "......####...",
   ".............",
   ".............",
   ".............",
@@ -151,26 +151,26 @@ const MAP2=[
   ".............",
   "o...........o"
 ];
-const MAP4=[
-  "e...........a",
+const MAP4=[ // cuadrado en el centro con cuatro entradas grandes
+  "o...........o",
   ".............",
   ".............",
   ".............",
   ".............",
-  "..#..........",
-  "..#..........",
-  ".............",
+  "..###...###..",
+  "..#.......#..",
+  "..#.......#..",
   "....     ....",
   "....  N  ....",
   "....     ....",
-  ".............",
-  "..........#..",
-  "..........#..",
+  "..#.......#..",
+  "..#.......#..",
+  "..###...###..",
   ".............",
   "......S......",
   ".............",
   ".............",
-  "w...........e"
+  "o...........o"
 ];
 const MAP5=[
   "a...........w",
@@ -226,20 +226,18 @@ const LEVELS=[
     {id:'bact', ai:'ambush',speed:0.28, corner:'tl',release:16,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
     {id:'virus',ai:'shy',   speed:0.30, corner:'bl',release:30,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'},
     {id:'bact', ai:'chase', speed:0.30, corner:'br',release:44,col:'#3fd08a',dark:'#0f5a35',light:'#c8ffe2'}]},
-  // Nivel 4: debuta el parásito (su defensa es el eosinófilo). Lo acompañan un
-  // virus y una bacteria pequeños, y el jefe va soltando más mientras pelea.
+  // Nivel 4: solo parásitos (su defensa es el eosinófilo). El jefe suelta
+  // virus y bacterias pequeños mientras pelea.
   {n:4,name:'PARÁSITOS',foe:'para',foes:'parásitos',map:MAP4,power:'eosino',powerName:'eosinófilo',
    boss:'MEGAPARÁSITO',bossKind:'para',bossHp:4,bossSpeed:0.42,merge:'¡LOS PARÁSITOS SE UNEN!',bossDone:'¡Megaparásito derrotado!',
-   introSub:'Eosinófilo → parásitos',introSub2:'Pequeños: anticuerpo → virus · glóbulo blanco → bacterias',
    bossMsg2:'¡Cuidado! Suelta virus y bacterias pequeños',
    minions:[
     {id:'virus',ai:'chase',speed:0.34,small:true,corner:'tr',col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
     {id:'bact', ai:'chase',speed:0.34,small:true,corner:'bl',col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}],
    enemies:[
     {id:'para', ai:'chase', speed:0.29, corner:'tr',release:3, col:'#b46bff',dark:'#3d0f73',light:'#ecd6ff'},
-    {id:'virus',ai:'shy',   speed:0.28, corner:'bl',release:12,small:true,col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
-    {id:'para', ai:'ambush',speed:0.30, corner:'tl',release:24,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'},
-    {id:'bact', ai:'shy',   speed:0.28, corner:'br',release:36,small:true,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}]},
+    {id:'para', ai:'ambush',speed:0.30, corner:'tl',release:25,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'},
+    {id:'para', ai:'shy',   speed:0.31, corner:'bl',release:48,col:'#9b6bff',dark:'#2a0f73',light:'#dcd6ff'}]},
   // Nivel 5: los tres patógenos juntos. El jefe final cambia entre virus, bacteria y parásito.
   {n:5,name:'LOS TRES',foe:'mix',foes:'invasores',map:MAP5,power:'mix',powerName:'la defensa correcta',forms:['virus','bact','para'],
    boss:'SUPERINFECCIÓN',bossKind:'mix',bossHp:5,bossSpeed:0.40,merge:'¡TODOS SE UNEN!',bossDone:'¡Superinfección derrotada!',
