@@ -172,6 +172,27 @@ const MAP4=[
   ".............",
   "w...........e"
 ];
+const MAP5=[
+  "a...........w",
+  ".............",
+  ".............",
+  ".............",
+  "...#.........",
+  "...#.........",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  ".........#...",
+  ".........#...",
+  "......S......",
+  ".............",
+  ".............",
+  "e...........e"
+];
 const STEP=0.2;              // segundos por casilla de la serpiente
 const FRIGHT=7;              // duración de la defensa (anticuerpo)
 const START_LEN=4;
@@ -218,7 +239,20 @@ const LEVELS=[
     {id:'para', ai:'chase', speed:0.29, corner:'tr',release:3, col:'#b46bff',dark:'#3d0f73',light:'#ecd6ff'},
     {id:'virus',ai:'shy',   speed:0.28, corner:'bl',release:12,small:true,col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
     {id:'para', ai:'ambush',speed:0.30, corner:'tl',release:24,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'},
-    {id:'bact', ai:'shy',   speed:0.28, corner:'br',release:36,small:true,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}]}
+    {id:'bact', ai:'shy',   speed:0.28, corner:'br',release:36,small:true,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}]},
+  // Nivel 5: los tres patógenos juntos. El jefe final cambia entre virus, bacteria y parásito.
+  {n:5,name:'LOS TRES',foe:'mix',foes:'invasores',map:MAP5,power:'mix',powerName:'la defensa correcta',forms:['virus','bact','para'],
+   boss:'SUPERINFECCIÓN',bossKind:'mix',bossHp:5,bossSpeed:0.40,merge:'¡TODOS SE UNEN!',bossDone:'¡Superinfección derrotada!',
+   introSub:'¡Los tres juntos!',introSub2:'Cada uno tiene su defensa',
+   bossMsg:'Cambia de forma: usa la defensa que le toque',
+   minions:[
+    {id:'virus',ai:'chase',speed:0.34,small:true,corner:'tr',col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
+    {id:'bact', ai:'chase',speed:0.34,small:true,corner:'bl',col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}],
+   enemies:[
+    {id:'virus',ai:'chase', speed:0.28, corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
+    {id:'bact', ai:'ambush',speed:0.28, corner:'tl',release:14,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
+    {id:'para', ai:'chase', speed:0.29, corner:'bl',release:26,col:'#b46bff',dark:'#3d0f73',light:'#ecd6ff'},
+    {id:'para', ai:'shy',   speed:0.30, corner:'br',release:38,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'}]}
 ];
 // valor en el tablero de cada defensa y el patógeno que vence
 const ANTIBODY=2,NEUTRO=3,EOSINO=4;
@@ -493,6 +527,7 @@ function hitBoss(){
 // el Megaparásito lleva virus y bacterias pequeños dentro y los va soltando (máx. 2 a la vez)
 function dropMinion(){
   if(!LV.minions||!boss||boss.state!=='active')return;
+  if(LV.bossKind==='mix'&&bossForm()!=='para')return; // en el jefe final solo los suelta en forma de parásito
   if(enemies.filter(e=>e.state==='active').length>=2)return;
   const h=snake[0],c=[];
   for(let y=boss.y-1;y<=boss.y+2;y++)for(let x=boss.x-1;x<=boss.x+2;x++){
@@ -553,7 +588,7 @@ function drawShots(t){
   }
 }
 function boardHas(k){for(let i=0;i<dots.length;i++)if(dots[i]===k)return true;return false;}
-function bossPowers(){return LV.power==='mix'?[ANTIBODY,NEUTRO]:[POWV[LV.power]||ANTIBODY];}
+function bossPowers(){return LV.power==='mix'?(LV.forms||['virus','bact']).map(f=>DEF[f]):[POWV[LV.power]||ANTIBODY];}
 function spawnAntibody(kinds){
   const h=snake[0],c=[];
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const i=idx(x,y);if(walls[i]||occ[i]||dots[i]||bossHas(x,y))continue;if(Math.abs(x-h.x)+Math.abs(y-h.y)<5)continue;c.push(i);}
@@ -564,7 +599,7 @@ function spawnAntibody(kinds){
 function updateBoss(dt){
   if(!boss||boss.state!=='active')return;
   boss.inv=Math.max(0,boss.inv-dt);
-  if(LV.bossKind==='mix'){boss.formT-=dt;if(boss.formT<=0){boss.formT=7;boss.form=boss.form==='virus'?'bact':'virus';boss.morph=.5;sfx('pop');burst(boss.x+.5,boss.y+.5,['#ff3f8e','#8be04e','#ffffff']);}}
+  if(LV.bossKind==='mix'){boss.formT-=dt;if(boss.formT<=0){const F=LV.forms||['virus','bact'];boss.formT=7;boss.form=F[(F.indexOf(boss.form)+1)%F.length];if(boss.form==='para')boss.dropT=1.5;boss.morph=.5;sfx('pop');burst(boss.x+.5,boss.y+.5,['#ff3f8e','#8be04e','#c48bff','#ffffff']);}}
   boss.morph=Math.max(0,(boss.morph||0)-dt);
   updateShots(dt);
   const st=(bossWeak()||boss.inv>0)?BOSS_FLEE:LV.bossSpeed;
@@ -860,7 +895,7 @@ function drawBoss(t,bt,grow){
   }
   ctx.restore();ctx.globalAlpha=1;
   if(LV.bossKind==='mix'&&grow>=1){ // indica qué defensa necesita ahora
-    ctx.save();ctx.translate(cx,y-r*1.75);ctx.scale(.7,.7);drawPower(0,0,t,bk?NEUTRO:ANTIBODY);ctx.restore();
+    ctx.save();ctx.translate(cx,y-r*1.75);ctx.scale(.7,.7);drawPower(0,0,t,DEF[bossForm()]);ctx.restore();
   }
 }
 function drawEosino(x,y,t){
