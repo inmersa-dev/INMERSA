@@ -1476,7 +1476,7 @@ function czSpawn(len,hp){
   czRebuild();cz.next=czChoose();
 }
 function czReset(){
-  if(!cz){const n0=LV.czStart||CZ_START;czMax=n0;czDeadT=0;czFoodT=0;abT=NK_FIRST;czSpawn(n0);return;}
+  if(!cz){const n0=LV.czStart||CZ_START;czMax=n0;czDeadT=0;czFoodT=0;abT=NK_FIRST;czHuntOn=false;czSpawn(n0);return;}
   if(!cz.alive){czRebuild();return;}
   // si quedó cerca de donde reapareces, vuelve a su sitio con el mismo largo
   const near=cz.body.some(s=>Math.abs(s.x-startCell.x)+Math.abs(s.y-startCell.y)<5);
@@ -1507,7 +1507,14 @@ function czRegion(sx,sy,limit){
 const CZ_HUNT_EVERY=16,CZ_HUNT_TIME=9;
 // tras un golpe huye muy rápido hasta quedar lejos; luego vuelve a su ritmo
 function czSpeed(){return cz.scared?CZ_RUN:FR[NK]>0?CZ_FLEE:czHunting()?CZ_HUNTSTEP:CZ_STEP;}
-function czHunting(){return cz&&!cz.scared&&!(cz.calmT>0)&&!(FR[NK]>0)&&cz.body.length>=6&&(T%CZ_HUNT_EVERY)>=CZ_HUNT_EVERY-CZ_HUNT_TIME;}
+// la primera cacería empieza a los pocos segundos y, una vez empezada, ya no para
+// (solo se interrumpe mientras huye de un golpe o tienes la célula NK)
+let czHuntOn=false;
+function czHunting(){
+  if(!cz||cz.scared||cz.calmT>0||FR[NK]>0)return false;
+  if(!czHuntOn&&cz.body.length>=6&&(T%CZ_HUNT_EVERY)>=CZ_HUNT_EVERY-CZ_HUNT_TIME)czHuntOn=true;
+  return czHuntOn;
+}
 function czTarget(){
   const h=snake[0],b=cz.body,hd=b[0];
   if(czHunting()){
