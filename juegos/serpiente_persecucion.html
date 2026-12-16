@@ -1048,7 +1048,7 @@ function stepPlayer(){
   else if(dots[i]===HELMET){dots[i]=0;score+=50;freezeAll();floatText(nx,ny,'¡TODOS QUIETOS!','#d8e6ff');sparkle(nx,ny,'#d8e6ff',16);sfx('power');}
   else if(dots[i]>=2){const k=dots[i];dots[i]=0;score+=50;grow+=2;startFright(k);sparkle(nx,ny,'#ffffff',14);}
   {const q=cysts.findIndex(c=>c.x===nx&&c.y===ny);if(q>=0){cysts.splice(q,1);score+=100;floatText(nx,ny-1,'¡QUISTE! +100','#fff4c8');sparkle(nx,ny,'#fff4c8',12);sfx('pop');}}
-  for(const e of enemies)if(e.state==='active'&&e.x===nx&&e.y===ny){if(e.fright||e.stunT>0||helmetT>0)hitEnemy(e);else return die();}
+  for(const e of enemies)if(e.state==='active'&&e.x===nx&&e.y===ny){if(e.fright||e.stunT>0||helmetT>0||e.tp.weak)hitEnemy(e);else return die();}
   if(bossMode&&boss&&boss.state==='active')bossTouch();
   updHud();
   if(dotsLeft<=0&&!bossMode&&!LV.cancer&&phase==='playing')startBoss();
@@ -1234,10 +1234,10 @@ function stepEnemy(e){
       for(const sh of shifts)if(free(e.x+sh.x,e.y+sh.y)){e.x+=sh.x;e.y+=sh.y;e.dir={x:-e.dir.x,y:-e.dir.y};moved=true;break;}
       if(!moved){const back={x:-e.dir.x,y:-e.dir.y};if(free(e.x+back.x,e.y+back.y)){e.dir=back;e.x+=back.x;e.y+=back.y;}else return;}
     }
-    const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.fright||e.stunT>0||helmetT>0)hitEnemy(e);else die();}
+    const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.fright||e.stunT>0||helmetT>0||e.tp.weak)hitEnemy(e);else die();}
     return;
   }
-  if(e.tp.pat&&!e.fright&&patStep(e)){const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.stunT>0||helmetT>0)hitEnemy(e);else die();}return;}
+  if(e.tp.pat&&!e.fright&&patStep(e)){const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.stunT>0||helmetT>0||e.tp.weak)hitEnemy(e);else die();}return;}
   if(e.tp.ghost){
     // ameba: cambia de forma y se cuela por las paredes; va en línea recta hacia su objetivo
     const h=snake[0],tg=e.fright?null:enemyTarget(e);let pick=null,bv=1e9;
@@ -1248,7 +1248,7 @@ function stepEnemy(e){
       if(v<bv){bv=v;pick={x:nx,y:ny,d};}}
     if(!pick)return;
     e.dir=pick.d;e.x=pick.x;e.y=pick.y;
-    if(e.x===h.x&&e.y===h.y){if(e.fright||e.stunT>0||helmetT>0)hitEnemy(e);else die();}
+    if(e.x===h.x&&e.y===h.y){if(e.fright||e.stunT>0||helmetT>0||e.tp.weak)hitEnemy(e);else die();}
     return;
   }
   let opts=[];
@@ -1272,7 +1272,7 @@ function stepEnemy(e){
   }
   e.dir=pick.d;e.x=pick.x;e.y=pick.y;
   const h=snake[0];
-  if(e.x===h.x&&e.y===h.y){if(e.fright||e.stunT>0||helmetT>0)hitEnemy(e);else die();}
+  if(e.x===h.x&&e.y===h.y){if(e.fright||e.stunT>0||helmetT>0||e.tp.weak)hitEnemy(e);else die();}
 }
 function colorOf(e){return e.tp.col;}
 
@@ -1336,7 +1336,7 @@ function hitBoss(){
   if(boss.hp<=0.001)bossDefeat(cx,cy);
   else{score+=300;floatText(cx,cy,'¡GOLPE! +300','#8ff5e6');sfx('eat');updHud();if(LV.minions)dropMinion();bossEmerge();}
 }
-// tras un golpe el jefe se hunde y vuelve a salir por un agujero en el punto libre más lejano a ti
+// tras un golpe el jefe desaparece y reaparece en el punto libre más lejano a ti
 function bossEmerge(){
   const h=snake[0],dm=bfs(h.x,h.y);let best=null,bv=-1;
   for(let y=0;y<ROWS-1;y++)for(let x=0;x<COLS-1;x++){if(!bossFree(x,y,true))continue;
@@ -1344,7 +1344,8 @@ function bossEmerge(){
     let v=1e9;for(const[cx,cy]of bossCells(x,y)){const q=dm[idx(cx,cy)];v=Math.min(v,q<0?Math.abs(cx-h.x)+Math.abs(cy-h.y):q);}
     if(v>bv){bv=v;best={x,y};}}
   if(!best)return;
-  boss.x=boss.px=best.x;boss.y=boss.py=best.y;boss.acc=0;boss.grace=false;boss.hole={t:0};boss.charge=0;
+  burst(boss.x+.5,boss.y+.5,['#ffffff','#ffd479']);boss.x=boss.px=best.x;boss.y=boss.py=best.y;boss.acc=0;boss.grace=false;boss.hole={t:0};boss.charge=0;
+  setTimeout(()=>{if(boss&&boss.state==='active')burst(boss.x+.5,boss.y+.5,['#ffffff','#ff8ac0','#ffd479']);},500);
 }
 // un disparo del casco le quita media vida al jefe
 function shotBoss(){
@@ -1440,7 +1441,7 @@ function spawnAntibody(kinds){
 function updateBoss(dt){
   if(!boss||boss.state!=='active')return;
   if(boss.grace&&!bossHas(snake[0].x,snake[0].y))boss.grace=false;
-  if(boss.hole){boss.hole.t+=dt;if(boss.hole.t>2.4)boss.hole=null;else if(boss.hole.t<.9)return;} // mientras sale del agujero no se mueve
+  if(boss.hole){boss.hole.t+=dt;if(boss.hole.t>.9)boss.hole=null;else return;} // reaparece: un instante quieto
   boss.inv=Math.max(0,boss.inv-dt);boss.sInv=Math.max(0,(boss.sInv||0)-dt);
   if(boss.frz>0){boss.frz-=dt;return;} // congelado: ni se mueve ni dispara
   if(LV.bossKind==='mix'){boss.formT-=dt;if(boss.formT<=0){const F=LV.forms||['virus','bact'];boss.formT=7;boss.form=F[(F.indexOf(boss.form)+1)%F.length];if(boss.form==='para')boss.dropT=1.5;boss.morph=.5;sfx('pop');burst(boss.x+.5,boss.y+.5,['#ff3f8e','#8be04e','#c48bff','#ffffff']);}}
@@ -1489,7 +1490,7 @@ function czSpawn(len,hp){
   czRebuild();cz.next=czChoose();
 }
 function czReset(){
-  if(!cz){const n0=LV.czStart||CZ_START;czMax=n0;czDeadT=0;czFoodT=0;abT=NK_FIRST;czHuntOn=false;czSpawn(n0);return;}
+  if(!cz){const n0=LV.czStart||CZ_START;czMax=n0;czDeadT=0;czFoodT=0;abT=NK_FIRST;czHuntOn=false;tumors=[];czSpawn(n0);return;}
   if(!cz.alive){czRebuild();return;}
   // si quedó cerca de donde reapareces, vuelve a su sitio con el mismo largo
   const near=cz.body.some(s=>Math.abs(s.x-startCell.x)+Math.abs(s.y-startCell.y)<5);
@@ -1530,13 +1531,16 @@ function czHunting(){
 }
 function czTarget(){
   const h=snake[0],b=cz.body,hd=b[0];
+  // si tiene una célula NK cerca, va a por ella para quitártela
+  if(boardHas(NK)){const d=czBfs(hd.x,hd.y);let bi=-1,bv=8;for(let i=0;i<dots.length;i++)if(dots[i]===NK&&d[i]>0&&d[i]<bv){bv=d[i];bi=i;}
+    if(bi>=0)return{x:bi%COLS,y:(bi/COLS)|0};}
   if(czHunting()){
     if(!cz.hunt){cz.hunt=true;
       // gira en el sentido que ya lleva, para seguir de largo alrededor de ti
       const rx=hd.x-h.x,ry=hd.y-h.y;cz.spin=(rx*cz.dir.y-ry*cz.dir.x)>=0?1:-1;
       floatText(hd.x,hd.y-1,'¡TE RODEA!','#ff6b81');}
     // se anticipa: apunta a donde vas a estar, no a donde estás
-    const dist0=Math.abs(hd.x-h.x)+Math.abs(hd.y-h.y),lead=Math.max(1,Math.min(5,Math.round(dist0/2.5)));
+    const dist0=Math.abs(hd.x-h.x)+Math.abs(hd.y-h.y),fury=CZ_HP-cz.hp,lead=Math.max(1,Math.min(5+fury*2,Math.round(dist0/(2.5-fury*.6))));
     let fx=h.x,fy=h.y;
     for(let k=1;k<=lead;k++){const x=h.x+dir.x*k,y=h.y+dir.y*k;if(!inB(x,y)||walls[idx(x,y)])break;fx=x;fy=y;}
     const R=Math.max(2,Math.min(3,b.length/5));
@@ -1591,7 +1595,7 @@ function czStep(){
   b.unshift({x,y});if(cz.grow>0)cz.grow--;else b.pop();
   cz.dir=d;
   if(dots[i]===1){dots[i]=0;dotsLeft--;cz.eaten++;organBite();if(cz.eaten%CZ_GROW===0&&b.length<CZ_MAX)cz.grow++;}
-  else if(dots[i]>=2){dots[i]=0;sparkle(x,y,'#8a0f1c',8);} // destruye la defensa que pisa
+  else if(dots[i]>=2){if(dots[i]===NK){floatText(x,y-1,'¡SE COMIÓ LA NK!','#ff6b81');abT=NK_AGAIN;sfx('bad');}dots[i]=0;sparkle(x,y,'#8a0f1c',8);} // destruye la defensa que pisa
   czRebuild();
   czMax=Math.max(czMax,b.length+cz.grow);
   cz.next=czChoose();
@@ -1630,12 +1634,41 @@ function czHit(msg){
 /* tras un golpe desaparece y vuelve a salir por un agujero en el punto más lejano
    a ti, más corto: primero se abre el agujero, luego asoma la cabeza y el cuerpo va saliendo */
 const HOLE_WAIT=.9;
+/* metástasis: al recibir un golpe suelta células cancerosas pequeñas que te persiguen.
+   Te las puedes comer siempre, pero si las dejas vivas le roban salud al órgano. */
+const META={id:'cancer',shape:'meta',weak:true,small:true,ai:'chase',speed:0.36,corner:'tr',col:'#d0283c',dark:'#4a0610',light:'#ff9aa8'};
+const META_DRAIN_T=2.5,META_DRAIN=1.6;
+function metastasis(cells,n){
+  const h=snake[0];let k=0;
+  for(const c of shuffle(cells.slice())){if(k>=n)break;
+    if(!inB(c.x,c.y)||walls[idx(c.x,c.y)]||occ[idx(c.x,c.y)])continue;if(Math.abs(c.x-h.x)+Math.abs(c.y-h.y)<3)continue;
+    if(enemies.some(o=>o.state==='active'&&o.x===c.x&&o.y===c.y))continue;
+    enemies.push({tp:META,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'active',releaseAt:0,acc:-.6,fright:frOn('cancer'),trapT:0,respawnAt:Infinity,born:T,stunT:helmetT>0?helmetT:0});
+    burst(c.x,c.y,['#d0283c','#ff9aa8']);k++;}
+  if(k)floatText(h.x,h.y-1,'¡METÁSTASIS!','#ff6b81');
+}
+/* tumores: cada cierto tiempo deja un bulto que funciona como pared; el tablero se va cerrando */
+const TUMOR_EVERY=12,TUMOR_MAX=6;let tumors=[];
+function dropTumor(){
+  if(tumors.length>=TUMOR_MAX)return;
+  const h=snake[0],hd=cz.body[0],c=[];
+  for(let y=hd.y-3;y<=hd.y+3;y++)for(let x=hd.x-3;x<=hd.x+3;x++){
+    if(!inB(x,y))continue;const i=idx(x,y);if(walls[i]||occ[i]||cocc[i]||dots[i]>=2)continue;
+    if(Math.abs(x-h.x)+Math.abs(y-h.y)<4)continue;
+    if(enemies.some(o=>o.state==='active'&&o.x===x&&o.y===y))continue;c.push(i);}
+  shuffle(c);
+  for(const i of c){walls[i]=1;
+    if(regionSize(h.x,h.y,60)<60){walls[i]=0;continue;} // nunca te deja sin espacio
+    if(dots[i]===1){dots[i]=0;dotsLeft--;}
+    tumors.push({i,t:0});burst(i%COLS,(i/COLS)|0,['#8a0f1c','#d0283c']);sfx('pop');return;}
+}
 function czEmerge(len,hp){
   for(const s of cz.body)burst(s.x,s.y,['#8a0f1c','#2a0006','#ff6b81']);sfx('pop');
-  const eaten=cz.eaten;cz.body=[];czRebuild();
+  const eaten=cz.eaten,old=cz.body.slice(),tumT0=cz.tumT||TUMOR_EVERY;cz.body=[];czRebuild();
+  metastasis(old,CZ_HP-hp);
   const p=czFarthest();
   cz={body:[{x:p.x,y:p.y}],prev:[{x:p.x,y:p.y}],dir:{x:0,y:-1},acc:0,grow:len-1,eaten,alive:true,trapT:0,next:null,
-      inv:HOLE_WAIT,hp,hitT:HOLE_WAIT+.6,calmT:3,hole:{x:p.x,y:p.y,t:0}};
+      inv:HOLE_WAIT,hp,hitT:HOLE_WAIT+.6,calmT:Math.max(.8,3-(CZ_HP-hp)*1.1),hole:{x:p.x,y:p.y,t:0},tumT:tumT0};
   // que salga hacia el lado más abierto
   let bd=null,bv=-1;for(const d of D4){const x=p.x+d.x,y=p.y+d.y;if(!inB(x,y)||walls[idx(x,y)]||occ[idx(x,y)])continue;const v=czRegion(x,y,40);if(v>bv){bv=v;bd=d;}}
   if(bd)cz.dir=bd;
@@ -1646,9 +1679,10 @@ function czCrash(msg){
   if(cz.hitT>0){cz.next=czChoose();cz.acc=0;return;} // durante el respiro no le pasa nada
   czHit(msg);
 }
-function organBite(){
+function organBite(){organDamage(ORG_DRAIN);}
+function organDamage(n){
   if(!LV.cancer||phase!=='playing')return;
-  orgHP=Math.max(0,orgHP-ORG_DRAIN);
+  orgHP=Math.max(0,orgHP-n);
   updHud();
   if(!orgWarn&&orgHP<=30){orgWarn=true;const h=snake[0];floatText(h.x,h.y-1,'¡SALUD CRÍTICA!','#ff6b81');sfx('bad');try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(err){}}
   if(orgHP<=0){orgLost=true;setPhase('organLost');shakeT=.8;sfx('die');try{navigator.vibrate&&navigator.vibrate(300)}catch(err){}}
@@ -1667,6 +1701,8 @@ function updateCancer(dt){
   if(!cz)return;
   if(!cz.alive){czDeadT+=dt;if(czDeadT>3.5)win();return;}
   cz.inv=Math.max(0,cz.inv-dt);cz.hitT=Math.max(0,(cz.hitT||0)-dt);
+  cz.tumT=(cz.tumT==null?TUMOR_EVERY:cz.tumT)-dt;if(cz.tumT<=0&&!cz.hole){cz.tumT=TUMOR_EVERY;dropTumor();}
+  for(const q of tumors)q.t+=dt;
   if(cz.hole){cz.hole.t+=dt;if(cz.hole.t>2.4)cz.hole=null;}
   if(cz.scared){cz.scaredT+=dt;const hd=cz.body[0],h=snake[0];const f=cz.fleeTo;if((f&&Math.abs(hd.x-f.x)+Math.abs(hd.y-f.y)<=1)||cz.scaredT>5){cz.scared=false;cz.calmT=4;}}
   if(cz.calmT>0)cz.calmT-=dt; // ya lejos: unos segundos a su ritmo antes de volver a cazar
@@ -1814,7 +1850,7 @@ function update(dt){
   if(!capsFirst&&T>=CAPS_FIRST){capsFirst=true;helmetNext=Math.max(helmetNext,score+HELMET_EVERY);spawnAntibody([HELMET]);}
   else if(score>=helmetNext){helmetNext+=HELMET_EVERY;spawnAntibody([HELMET]);}
   updHelmet(dt);if(phase!=='playing')return;
-  if(LV.cancer){updateCancer(dt);return;}
+  if(LV.cancer){updateCancer(dt);if(phase==='playing')updEnemies(dt);return;}
   updCysts(dt);
   if(bossMode){updateBoss(dt);if(phase==='playing')updEnemies(dt);return;}
   // eliminar a los 3 virus también hace aparecer al jefe
@@ -1844,6 +1880,7 @@ function updEnemies(dt){
     else{e.acc+=dt;
     while(e.acc>=st&&phase==='playing'&&e.state==='active'){e.acc-=st;stepEnemy(e);}}
     if(e.state!=='active')continue;
+    if(e.tp.weak){e.dr=(e.dr||0)+dt;if(e.dr>=META_DRAIN_T){e.dr=0;organDamage(META_DRAIN);sparkle(e.x,e.y,'#ff6b81',6);}}
     if(e.tp.taint&&!e.fright&&e.tx!==e.x+e.y*COLS){e.tx=e.x+e.y*COLS;const i=idx(e.x,e.y);if(dots[i]===1&&!bad[i]&&Math.random()<.4&&badCount()<BAD_MAX)bad[i]=1;} // hepatitis A: ensucia parte de la comida
     if(e.tp.cyst&&!e.tp.small&&!e.fright&&!(e.stunT>0)){e.cyT=(e.cyT==null?4:e.cyT)-dt;
       if(e.cyT<=0){e.cyT=CYST_DROP;if(cysts.length<3&&!cysts.some(c=>c.x===e.x&&c.y===e.y)){cysts.push({x:e.x,y:e.y,t:0});sparkle(e.x,e.y,'#fff4c8',6);}}}
@@ -1990,6 +2027,11 @@ function render(t){
     if(k>.7){ctx.strokeStyle=`rgba(255,120,100,${.5+.5*Math.sin(t*16)})`;ctx.lineWidth=Math.max(1.5,C*.05);ctx.beginPath();ctx.arc(px+wob,py,rq+C*.05,0,7);ctx.stroke();}}
   // enemigos en el nido (debajo)
   for(const e of enemies)if(e.state==='nest')drawEnemy(e,t,1);
+  for(const q of tumors){const x=q.i%COLS,y=(q.i/COLS)|0,k=Math.min(1,q.t/.5),px=ox+(x+.5)*C,py=oy+(y+.5)*C;
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(px+C*.06,py+C*.3,C*.42*k,C*.16*k,0,0,7);ctx.fill();
+    for(const[dx,dy,rr2]of[[-.15,.05,.3],[.17,.08,.28],[0,-.15,.34]]){const g=ctx.createRadialGradient(px+dx*C-C*.08,py+dy*C-C*.2,1,px+dx*C,py+dy*C-C*.1,rr2*C*k+1);g.addColorStop(0,'#e2475a');g.addColorStop(.6,'#9a1424');g.addColorStop(1,'#3a0008');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(px+dx*C,py+dy*C-C*.1,rr2*C*k*(1+.04*Math.sin(t*3+q.i)),0,7);ctx.fill();}
+    ctx.fillStyle='rgba(30,0,6,.5)';ctx.beginPath();ctx.arc(px+C*.05,py-C*.15,C*.07*k,0,7);ctx.fill();}
   if(cz&&cz.alive&&cz.hole){const q=cz.hole,px=ox+(q.x+.5)*C,py=oy+(q.y+.5)*C,k=Math.min(1,q.t/.3),fade=q.t>1.7?Math.max(0,1-(q.t-1.7)/.7):1,rx=C*.62*k,ry=C*.36*k;
     ctx.globalAlpha=fade;ctx.fillStyle='#5a0a14';ctx.beginPath();ctx.ellipse(px,py,rx+C*.08,ry+C*.06,0,0,7);ctx.fill();
     const g=ctx.createRadialGradient(px,py-ry*.3,1,px,py,rx);g.addColorStop(0,'#000');g.addColorStop(.7,'#12000a');g.addColorStop(1,'#3a0610');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(px,py,rx,ry,0,0,7);ctx.fill();
@@ -2000,12 +2042,7 @@ function render(t){
   for(const e of enemies)if(e.state==='active')drawEnemy(e,t,phase==='playing'?Math.min(1,e.acc/(e.tp.speed*(e.fright?1.6:1))):1);
   if(boss&&boss.state==='active'){
     const st=(bossWeak()||boss.inv>0)?BOSS_FLEE:LV.bossSpeed;
-    if(boss.hole){const q=boss.hole,px=ox+(boss.x+1)*C,py=oy+(boss.y+1)*C,k=Math.min(1,q.t/.3),fade=q.t>1.7?Math.max(0,1-(q.t-1.7)/.7):1,rx=C*1.15*k,ry=C*.6*k;
-      ctx.globalAlpha=fade;ctx.fillStyle='#5a0a14';ctx.beginPath();ctx.ellipse(px,py,rx+C*.1,ry+C*.08,0,0,7);ctx.fill();
-      const g=ctx.createRadialGradient(px,py-ry*.3,1,px,py,rx);g.addColorStop(0,'#000');g.addColorStop(.7,'#12000a');g.addColorStop(1,'#3a0610');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(px,py,rx,ry,0,0,7);ctx.fill();
-      if(q.t<.9)for(let j=0;j<6;j++){const a=t*7+j*1.05;ctx.fillStyle='rgba(255,90,110,.7)';ctx.beginPath();ctx.arc(px+Math.cos(a)*rx*.5,py+Math.sin(a)*ry*.45,C*.07,0,7);ctx.fill();}
-      ctx.globalAlpha=1;}
-    if(!(boss.hole&&boss.hole.t<.9))drawBoss(t,phase==='playing'?Math.min(1,boss.acc/st):1,boss.hole?Math.min(1,(boss.hole.t-.9)/.6):phase==='bossIntro'?Math.min(1,phaseT/1.6):1);
+    if(!(boss.hole&&boss.hole.t<.5))drawBoss(t,phase==='playing'?Math.min(1,boss.acc/st):1,boss.hole?Math.min(1,(boss.hole.t-.5)/.4):phase==='bossIntro'?Math.min(1,phaseT/1.6):1);
   }
   drawShots(t);drawPShots();
   drawParticles();
@@ -2383,6 +2420,10 @@ function drawEnemy(e,t,et){
       for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(k*r*.42,-r*.74);ctx.lineTo(k*r*.42+r*.12,r*.74);ctx.stroke();}}
     ctx.fillStyle=grd;rr(ctx,-r*1.2,-r*.5,r*2.4,r*1,[r*.5,r*.5,r*.5,r*.5]);ctx.fill();
     ctx.restore();
+  }else if(e.tp.shape==='meta'){
+    // célula cancerosa suelta: bulto rojo irregular con núcleo oscuro
+    ctx.beginPath();for(let k=0;k<=20;k++){const a=k/20*Math.PI*2,rr2=r*(1+Math.sin(a*4+t*6)*.12+Math.sin(a*7-t*4)*.06);k?ctx.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2):ctx.moveTo(Math.cos(a)*rr2,Math.sin(a)*rr2);}ctx.fill();
+    ctx.fillStyle='rgba(40,0,8,.6)';ctx.beginPath();ctx.arc(r*.1,r*.15,r*.38,0,7);ctx.fill();
   }else if(e.tp.shape==='hepa'){
     // hepatitis A: cápside de muchas caras (icosaedro), sin envoltura
     const rot=t*.5;ctx.beginPath();for(let k=0;k<=6;k++){const a=rot+k*Math.PI/3;k?ctx.lineTo(Math.cos(a)*r*1.08,Math.sin(a)*r*1.08):ctx.moveTo(Math.cos(a)*r*1.08,Math.sin(a)*r*1.08);}ctx.fill();
