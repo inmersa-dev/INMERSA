@@ -283,8 +283,8 @@ const SHOT_SPEED=2.6,SHOT_EVERY=3,SHOT_FIRST=1.5,SHOT_CHARGE=.7;
 let shots=[];
 // acelerar: repetir la dirección actual (mantener la tecla o volver a deslizar igual)
 const BOOST=0.55,BOOST_SWIPE=0.9;
-// si un disparo del virus te da en el cuerpo no quita vida, pero la serpiente se acelera a 3x un rato
-const RUSH=1/3,RUSH_TIME=2;
+// si un disparo del virus te da en el cuerpo no quita vida, pero la serpiente se acelera a 2x un rato
+const RUSH=1/2,RUSH_TIME=2;
 let boostT=0,rushT=0,curStep=STEP;const held=new Map();
 let phase='menu',phaseT=0,T=0,acc=0,lives=3,score=0,best=save.best|0;
 let particles=[],texts=[],drift=[];
@@ -550,9 +550,11 @@ function updateShots(dt){
     b.x+=b.vx*dt;b.y+=b.vy*dt;b.t+=dt;
     const cx=Math.round(b.x),cy=Math.round(b.y);
     if(!inB(cx,cy)||walls[idx(cx,cy)]){if(inB(cx,cy))burst(b.x,b.y,[b.col,'#ffffff']);shots.splice(i,1);continue;}
+    // con la defensa contra ese patógeno puesta, sus disparos no te hacen nada
+    if((occ[idx(cx,cy)]||(cx===h.x&&cy===h.y))&&frightT>0&&BEATS[frightKind]===b.kind){shots.splice(i,1);sparkle(b.x,b.y,'#ffffff',10);continue;}
     if(cx===h.x&&cy===h.y){shots.splice(i,1);burst(b.x,b.y,[b.col,'#ffffff']);die();return;}
     if(occ[idx(cx,cy)]>1){shots.splice(i,1);sparkle(b.x,b.y,b.col,10);sfx('pop'); // tu cuerpo lo bloquea
-      if(b.kind==='virus'){rushT=RUSH_TIME;floatText(cx,cy,'¡ACELERÓN x3!','#ff8ac0');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+      if(b.kind==='virus'){rushT=RUSH_TIME;floatText(cx,cy,'¡ACELERÓN x2!','#ff8ac0');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
       continue;}
   }
 }
