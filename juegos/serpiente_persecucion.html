@@ -471,7 +471,7 @@ const LEVELS=[
    pal:{o:'#5a3500',a:'#ffc94a',b:'#ffb020',h:'#fff1b8',s:'rgba(150,90,0,.5)',g0:'#fffbe6',g1:'#ffc94a',g2:'#b07a12'},
    enemies:[
     {id:'virus',ai:'chase', speed:0.285,corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
-    {id:'virus',ai:'ambush',speed:0.30, corner:'tl',release:25,col:'#ff8a2a',dark:'#7a3a06',light:'#ffd9b0'},
+    {id:'virus',pat:'zig',ai:'ambush',speed:0.30, corner:'tl',release:25,col:'#ff8a2a',dark:'#7a3a06',light:'#ffd9b0'},
     {id:'virus',axis:'h',ai:'shy',   speed:0.32, corner:'bl',release:50,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'}]},
   {n:2,name:'BACTERIAS',foe:'bacteria',foes:'bacterias',map:MAP2,power:'neutro',powerName:'glóbulo blanco',
    boss:'MEGABACTERIA',bossKind:'bact',bossHp:4,bossSpeed:0.40,merge:'¡LAS BACTERIAS SE UNEN!',bossDone:'¡Megabacteria derrotada!',
@@ -480,15 +480,15 @@ const LEVELS=[
    enemies:[
     {id:'bact',ai:'chase', speed:0.27, corner:'tr',release:3, col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
     {id:'bact',ai:'ambush',speed:0.285,corner:'tl',release:22,col:'#3fd08a',dark:'#0f5a35',light:'#c8ffe2'},
-    {id:'bact',ai:'shy',   speed:0.30, corner:'bl',release:42,col:'#c6e04e',dark:'#5a6b12',light:'#f4ffc8'}]},
+    {id:'bact',pat:'spiral',ai:'shy',   speed:0.30, corner:'bl',release:42,col:'#c6e04e',dark:'#5a6b12',light:'#f4ffc8'}]},
   {n:3,name:'MEZCLA',foe:'mix',foes:'invasores',map:MAP3,power:'mix',powerName:'la defensa correcta',
    boss:'MEGAINFECCIÓN',bossKind:'mix',bossHp:4,bossSpeed:0.40,merge:'¡TODOS SE UNEN!',bossDone:'¡Megainfección derrotada!',
    bossMsg:'Cambia de forma: usa la defensa que le toque',bossMsg2:'Dispara de lado o hacia arriba según su forma',
    enemies:[
     {id:'virus',ai:'chase', speed:0.28, corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
-    {id:'bact', ai:'ambush',speed:0.28, corner:'tl',release:16,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
+    {id:'bact', pat:'zig',ai:'ambush',speed:0.28, corner:'tl',release:16,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
     {id:'virus',axis:'v',ai:'shy',   speed:0.30, corner:'bl',release:30,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'},
-    {id:'bact', ai:'chase', speed:0.30, corner:'br',release:44,col:'#3fd08a',dark:'#0f5a35',light:'#c8ffe2'}]},
+    {id:'bact', pat:'spiral',ai:'chase', speed:0.30, corner:'br',release:44,col:'#3fd08a',dark:'#0f5a35',light:'#c8ffe2'}]},
   // Nivel 4: solo parásitos (su defensa es el eosinófilo). El jefe suelta
   // virus y bacterias pequeños mientras pelea.
   {n:4,name:'PARÁSITOS',foe:'para',foes:'parásitos',map:MAP4,power:'eosino',powerName:'eosinófilo',
@@ -499,7 +499,7 @@ const LEVELS=[
     {id:'bact', ai:'chase',speed:0.34,small:true,corner:'bl',col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}],
    enemies:[
     {id:'para', ai:'chase', speed:0.29, corner:'tr',release:3, col:'#b46bff',dark:'#3d0f73',light:'#ecd6ff'},
-    {id:'para', ai:'ambush',speed:0.30, corner:'tl',release:25,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'},
+    {id:'para', pat:'spiral',ai:'ambush',speed:0.30, corner:'tl',release:25,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'},
     {id:'para', ai:'shy',   speed:0.31, corner:'bl',release:48,col:'#9b6bff',dark:'#2a0f73',light:'#dcd6ff'}]},
   // Nivel 5: los tres patógenos juntos. El jefe final cambia entre virus, bacteria y parásito.
   {n:5,name:'LOS TRES',foe:'mix',foes:'invasores',map:MAP5,power:'mix',powerName:'la defensa correcta',forms:['virus','bact','para'],
@@ -511,9 +511,9 @@ const LEVELS=[
     {id:'bact', ai:'chase',speed:0.34,small:true,corner:'bl',col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}],
    enemies:[
     {id:'virus',axis:'h',ai:'chase', speed:0.28, corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
-    {id:'bact', ai:'ambush',speed:0.28, corner:'tl',release:14,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
+    {id:'bact', pat:'zig',ai:'ambush',speed:0.28, corner:'tl',release:14,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
     {id:'para', ai:'chase', speed:0.29, corner:'bl',release:26,col:'#b46bff',dark:'#3d0f73',light:'#ecd6ff'},
-    {id:'para', ai:'shy',   speed:0.30, corner:'br',release:38,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'}]},
+    {id:'para', pat:'spiral',ai:'shy',   speed:0.30, corner:'br',release:38,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'}]},
   /* ============ PULMONES ============ */
   {organ:'pulmones',n:1,name:'GRIPE',foe:'virus',foes:'virus de la gripe',map:MAPL1,power:'antibody',powerName:'anticuerpo',
    boss:'MEGAGRIPE',bossKind:'virus',bossHp:3,bossSpeed:0.42,merge:'¡LA GRIPE SE UNE!',bossDone:'¡Megagripe derrotada!',
@@ -521,7 +521,7 @@ const LEVELS=[
    minions:[FLU_SMALL],
    enemies:[
     {...FLU,ai:'chase', speed:0.29,corner:'tr',release:3, col:'#ff6a4d',dark:'#7a1a08',light:'#ffd0c0'},
-    {...FLU,ai:'ambush',speed:0.30,corner:'tl',release:22,col:'#ff9f40',dark:'#7a3a06',light:'#ffe0b8'},
+    {...FLU,pat:'zig',ai:'ambush',speed:0.30,corner:'tl',release:22,col:'#ff9f40',dark:'#7a3a06',light:'#ffe0b8'},
     {...FLU,axis:'v',ai:'shy',   speed:0.32,corner:'bl',release:42,col:'#ff4f7a',dark:'#7a0828',light:'#ffc8d6'}]},
   {organ:'pulmones',n:2,name:'NEUMOCOCO',foe:'bact',foes:'neumococos',map:MAPL2,power:'neutro',powerName:'glóbulo blanco',
    boss:'MEGANEUMOCOCO',bossKind:'bact',bossHp:4,bossSpeed:0.40,merge:'¡LOS NEUMOCOCOS SE UNEN!',bossDone:'¡Meganeumococo derrotado!',
@@ -529,7 +529,7 @@ const LEVELS=[
    enemies:[
     {...NEU,ai:'chase', speed:0.28,corner:'tr',release:3,   col:'#7fd858',dark:'#2a6410',light:'#e3ffc8'},
     {...NEU,ai:'follow',lead:0,speed:0.27,corner:'tr',release:4.5,col:'#a8e04e',dark:'#4a6410',light:'#f0ffc8'},
-    {...NEU,ai:'ambush',speed:0.29,corner:'bl',release:30,  col:'#4fd08a',dark:'#0f5a35',light:'#c8ffe2'},
+    {...NEU,pat:'zig',ai:'ambush',speed:0.29,corner:'bl',release:30,  col:'#4fd08a',dark:'#0f5a35',light:'#c8ffe2'},
     {...NEU,ai:'follow',lead:2,speed:0.28,corner:'bl',release:31.5,col:'#7fe0b0',dark:'#1f6a45',light:'#d8fff0'}]},
   {organ:'pulmones',n:3,name:'TUBERCULOSIS',foe:'bact',foes:'bacilos',map:MAPL3,power:'neutro',powerName:'glóbulo blanco',
    boss:'MEGABACILO',bossKind:'bact',bossHp:4,bossSpeed:0.48,merge:'¡LOS BACILOS SE UNEN!',bossDone:'¡Megabacilo derrotado!',
@@ -537,7 +537,7 @@ const LEVELS=[
    enemies:[
     {...TBC,ai:'chase', speed:0.40,corner:'tr',release:3, col:'#d8c25a',dark:'#5e4a10',light:'#fff4c8'},
     {...TBC,ai:'ambush',speed:0.42,corner:'tl',release:14,col:'#e0a84e',dark:'#6a3e10',light:'#ffe6c0'},
-    {...TBC,ai:'shy',   speed:0.44,corner:'bl',release:26,col:'#c8d050',dark:'#565e10',light:'#f8ffc8'},
+    {...TBC,pat:'spiral',ai:'shy',   speed:0.44,corner:'bl',release:26,col:'#c8d050',dark:'#565e10',light:'#f8ffc8'},
     {...TBC,ai:'chase', speed:0.41,corner:'br',release:38,col:'#e0c87a',dark:'#6a5420',light:'#fff6d8'}]},
   {organ:'pulmones',n:4,name:'NEUMONÍA',foe:'mix',foes:'invasores',map:MAPL4,power:'mix',powerName:'la defensa correcta',forms:['virus','bact'],
    boss:'NEUMONÍA',bossKind:'mix',bossHp:5,bossSpeed:0.40,merge:'¡SE UNEN EN EL PULMÓN!',bossDone:'¡Neumonía derrotada!',
@@ -546,7 +546,7 @@ const LEVELS=[
     {...FLU,ai:'chase', speed:0.29,corner:'tr',release:3,  col:'#ff6a4d',dark:'#7a1a08',light:'#ffd0c0'},
     {...NEU,ai:'chase', speed:0.29,corner:'tl',release:14, col:'#7fd858',dark:'#2a6410',light:'#e3ffc8'},
     {...NEU,ai:'follow',lead:1,speed:0.28,corner:'tl',release:15.5,col:'#a8e04e',dark:'#4a6410',light:'#f0ffc8'},
-    {...TBC,ai:'ambush',speed:0.40,corner:'br',release:28, col:'#d8c25a',dark:'#5e4a10',light:'#fff4c8'}]},
+    {...TBC,pat:'zig',ai:'ambush',speed:0.40,corner:'br',release:28, col:'#d8c25a',dark:'#5e4a10',light:'#fff4c8'}]},
   {organ:'pulmones',n:5,name:'CÁNCER',cancer:true,foe:'cancer',foes:'el cáncer',map:MAPC,power:'nk',powerName:'célula NK',
    boss:'CÁNCER DE PULMÓN',bossKind:'cancer',bossDone:'¡Cáncer de pulmón derrotado!',
    introSub:'Tu defensa: célula NK',introSub2:'Haz que choque con tu cuerpo',enemies:[]},
@@ -557,13 +557,13 @@ const LEVELS=[
    minions:[ROTA_SMALL],
    enemies:[
     {...ROTA,ai:'chase', speed:0.29,corner:'tr',release:3, col:'#ff9a3d',dark:'#7a3a06',light:'#ffe0b8'},
-    {...ROTA,ai:'ambush',speed:0.30,corner:'tl',release:22,col:'#ffc23d',dark:'#7a5206',light:'#fff0b8'},
+    {...ROTA,pat:'spiral',ai:'ambush',speed:0.30,corner:'tl',release:22,col:'#ffc23d',dark:'#7a5206',light:'#fff0b8'},
     {...ROTA,axis:'h',ai:'shy',speed:0.31,corner:'bl',release:40,col:'#ff6a3d',dark:'#7a2206',light:'#ffd0b8'}]},
   {organ:'estomago',n:2,name:'SALMONELLA',foe:'bact',foes:'salmonellas',map:MAPE2,power:'neutro',powerName:'glóbulo blanco',
    boss:'MEGASALMONELLA',bossKind:'bact',bossHp:4,bossSpeed:0.38,merge:'¡LAS SALMONELLAS SE UNEN!',bossDone:'¡Megasalmonella derrotada!',
    introSub2:'Rápidas y en grupo',bossMsg2:'Esquiva sus disparos: van hacia arriba y abajo',
    enemies:[
-    {...SALM,ai:'chase', speed:0.25,corner:'tr',release:4,  col:'#e0d24e',dark:'#6a5a10',light:'#fffac8'},
+    {...SALM,pat:'zig',ai:'chase', speed:0.25,corner:'tr',release:4,  col:'#e0d24e',dark:'#6a5a10',light:'#fffac8'},
     {...SALM,ai:'follow',lead:0,speed:0.24,corner:'tr',release:4.8,col:'#e8b84e',dark:'#6a4a10',light:'#fff0c8'},
     {...SALM,ai:'follow',lead:0,speed:0.24,corner:'tr',release:5.6,col:'#d0e04e',dark:'#5a6a10',light:'#f8ffc8'},
     {...SALM,ai:'follow',lead:0,speed:0.24,corner:'tr',release:6.4,col:'#f0c870',dark:'#6a5020',light:'#fff4d8'}]},
@@ -580,7 +580,7 @@ const LEVELS=[
    introSub:'¡Los tres juntos!',introSub2:'Cada uno tiene su defensa',bossMsg:'Cambia de forma: usa la defensa que le toque',
    enemies:[
     {...ROTA,ai:'chase', speed:0.29,corner:'tr',release:3,  col:'#ff9a3d',dark:'#7a3a06',light:'#ffe0b8'},
-    {...SALM,ai:'chase', speed:0.26,corner:'tl',release:14, col:'#e0d24e',dark:'#6a5a10',light:'#fffac8'},
+    {...SALM,pat:'zig',ai:'chase', speed:0.26,corner:'tl',release:14, col:'#e0d24e',dark:'#6a5a10',light:'#fffac8'},
     {...SALM,ai:'follow',lead:1,speed:0.25,corner:'tl',release:14.8,col:'#e8b84e',dark:'#6a4a10',light:'#fff0c8'},
     {...AMEBA,ai:'ambush',speed:0.31,corner:'br',release:28,col:'#8fd0c8',dark:'#1f5a54',light:'#e0fffa'}]},
   {organ:'estomago',n:5,name:'CÁNCER',cancer:true,czStart:9,foe:'cancer',foes:'el cáncer',map:MAPEC,power:'nk',powerName:'célula NK',
@@ -987,6 +987,52 @@ function enemyTarget(e){
   const md=Math.abs(e.x-h.x)+Math.abs(e.y-h.y);
   return md>6?h:cornerOf(e.tp.corner);
 }
+/* patrones geométricos:
+   zig    = avanza en horizontal subiendo y bajando entre filas (onda en zigzag);
+            al chocar con el borde da la vuelta y se acerca una fila hacia ti
+   spiral = espiral cuadrada que crece (1,1,2,2,3,3...); al llegar a 6 o chocar
+            vuelve a empezar desde donde está, saliendo hacia ti */
+function patFree(e,x,y){return inB(x,y)&&!walls[idx(x,y)]&&!(occ[idx(x,y)]>1)&&!enemies.some(o=>o!==e&&o.state==='active'&&o.x===x&&o.y===y);}
+function towardDir(e){const h=snake[0];let best=0,bv=1e9;
+  for(let k=0;k<4;k++){const d=D4[k],nx=e.x+d.x,ny=e.y+d.y;if(!patFree(e,nx,ny))continue;
+    const v=Math.abs(nx-h.x)+Math.abs(ny-h.y)+Math.random()*1.5;if(v<bv){bv=v;best=k;}}
+  return best;}
+function patStep(e){
+  const h=snake[0];
+  if(e.tp.pat==='zig'){
+    const p=e.pt||(e.pt={m:h.x>=e.x?1:-1,s:h.y>=e.y?1:-1,k:0});
+    const SEQ=[0,1,0,1,0,-1,0,-1]; // 0 = avanza, ±1 = sube/baja
+    const q=SEQ[p.k%8];
+    if(q===0){
+      if(patFree(e,e.x+p.m,e.y)){e.x+=p.m;e.dir={x:p.m,y:0};p.k++;return true;}
+      p.m=-p.m; // borde u obstáculo: media vuelta y una fila hacia ti
+      const t=Math.sign(h.y-e.y)||p.s;
+      for(const sy of[t,-t])if(patFree(e,e.x,e.y+sy)){e.y+=sy;e.dir={x:0,y:sy};return true;}
+      if(patFree(e,e.x+p.m,e.y)){e.x+=p.m;e.dir={x:p.m,y:0};return true;}
+      return false;
+    }
+    let sy=q*p.s;
+    if(!patFree(e,e.x,e.y+sy)){p.s=-p.s;sy=-sy;if(!patFree(e,e.x,e.y+sy)){p.k++;return patFree(e,e.x+p.m,e.y)?(e.x+=p.m,e.dir={x:p.m,y:0},true):false;}}
+    e.y+=sy;e.dir={x:0,y:sy};p.k++;return true;
+  }
+  if(e.tp.pat==='spiral'){
+    let p=e.pt;
+    if(!p){const d=towardDir(e);p=e.pt={d,leg:1,left:1,turns:0};}
+    for(let tries=0;tries<2;tries++){
+      const d=D4[p.d];
+      if(patFree(e,e.x+d.x,e.y+d.y)){
+        e.x+=d.x;e.y+=d.y;e.dir=d;
+        if(--p.left<=0){p.d=(p.d+3)%4;p.turns++;if(p.turns%2===0)p.leg++;
+          if(p.leg>6){p.leg=1;p.turns=0;p.d=towardDir(e);}
+          p.left=p.leg;}
+        return true;
+      }
+      p.leg=1;p.turns=0;p.left=1;p.d=towardDir(e); // chocó: espiral nueva
+    }
+    return false;
+  }
+  return false;
+}
 function stepEnemy(e){
   e.px=e.x;e.py=e.y;
   if(e.tp.axis){
@@ -1007,6 +1053,7 @@ function stepEnemy(e){
     const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.fright||e.stunT>0||helmetT>0)hitEnemy(e);else die();}
     return;
   }
+  if(e.tp.pat&&!e.fright&&patStep(e)){const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.stunT>0||helmetT>0)hitEnemy(e);else die();}return;}
   if(e.tp.ghost){
     // ameba: cambia de forma y se cuela por las paredes; va en línea recta hacia su objetivo
     const h=snake[0],tg=e.fright?null:enemyTarget(e);let pick=null,bv=1e9;
