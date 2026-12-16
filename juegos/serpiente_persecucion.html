@@ -182,7 +182,7 @@ const TRAP_MAX=30, TRAP_TIME=1.3;
 const LEVELS=[
   {n:1,name:'VIRUS',foe:'virus',foes:'virus',map:MAP1,power:'antibody',powerName:'anticuerpo',
    boss:'MEGAVIRUS',bossKind:'virus',bossHp:3,bossSpeed:0.42,merge:'¡LOS VIRUS SE UNEN!',bossDone:'¡Megavirus derrotado!',
-   bossMsg2:'Esquiva sus disparos: van de lado a lado',
+   bossMsg2:'Dispara de lado: si te da en el cuerpo, te acelera',
    pal:{o:'#5a3500',a:'#ffc94a',b:'#ffb020',h:'#fff1b8',s:'rgba(150,90,0,.5)',g0:'#fffbe6',g1:'#ffc94a',g2:'#b07a12'},
    enemies:[
     {id:'virus',ai:'chase', speed:0.285,corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
@@ -246,11 +246,13 @@ const Q_TIME=8;
 let bossMerge=true,bossMode=false,boss=null,abT=0,shakeT=0,mdT=3,minionK=0;
 const BOSS_FLEE=0.5;
 // disparos de los jefes: el Megavirus dispara de lado y la Megabacteria hacia arriba y abajo
-const SHOT_SPEED=2.6,SHOT_EVERY=3.4,SHOT_CHARGE=.7;
+const SHOT_SPEED=2.6,SHOT_EVERY=3,SHOT_FIRST=1.5,SHOT_CHARGE=.7;
 let shots=[];
 // acelerar: repetir la dirección actual (mantener la tecla o volver a deslizar igual)
 const BOOST=0.55,BOOST_SWIPE=0.9;
-let boostT=0,curStep=STEP;const held=new Map();
+// si un disparo del virus te da en el cuerpo no quita vida, pero la serpiente se acelera a 3x un rato
+const RUSH=1/3,RUSH_TIME=2;
+let boostT=0,rushT=0,curStep=STEP;const held=new Map();
 let phase='menu',phaseT=0,T=0,acc=0,lives=3,score=0,best=save.best|0;
 let particles=[],texts=[],drift=[];
 let W=0,H=0,dpr=1,C=20,ox=0,oy=0,D=4,hudH=60,safe={t:0,r:0,b:0,l:0};
@@ -301,8 +303,8 @@ function resetActors(){
     if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
     const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0}});
-  shots=[];boostT=0;
-  if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=2;boss.dropT=5;mdT=3;boss.shotT=SHOT_EVERY;boss.charge=0;}
+  shots=[];boostT=0;rushT=0;
+  if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=2;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
 }
 function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i].x,snake[i].y)]=i+1;}
 
@@ -446,7 +448,7 @@ function placeBoss(){
     const v=Math.min(8,Math.abs(x+.5-h.x)+Math.abs(y+.5-h.y))*10-(Math.abs(x+1-COLS/2)+Math.abs(y+1-ROWS/2));
     if(v>bv){bv=v;best={x,y};}}
   if(!best)best={x:(COLS>>1)-1,y:(ROWS>>1)-1};
-  if(!boss)boss={form:'virus',formT:7,hp:LV.bossHp,state:'active',dir:{x:0,y:-1},dropT:5,shotT:SHOT_EVERY,charge:0};
+  if(!boss)boss={form:'virus',formT:7,hp:LV.bossHp,state:'active',dir:{x:0,y:-1},dropT:5,shotT:SHOT_FIRST,charge:0};
   boss.x=boss.px=best.x;boss.y=boss.py=best.y;boss.acc=0;
 }
 function startBoss(){
@@ -505,17 +507,19 @@ function dropMinion(){
 function shotAxis(){const f=bossForm();return f==='virus'?'h':f==='bact'?'v':null;}
 function updateShots(dt){
   const ax=shotAxis();
-  if(ax&&!bossWeak()&&boss.inv<=0){
+  if(ax){
     if(boss.charge>0){boss.charge-=dt;if(boss.charge<=0){boss.charge=0;fireShots(ax);}}
     else{boss.shotT-=dt;if(boss.shotT<=0){boss.shotT=SHOT_EVERY;boss.charge=SHOT_CHARGE;}}
-  }else boss.charge=0;
+  }else boss.charge=0; // dispara siempre, también mientras huye
   const h=snake[0];
   for(let i=shots.length-1;i>=0;i--){const b=shots[i];
     b.x+=b.vx*dt;b.y+=b.vy*dt;b.t+=dt;
     const cx=Math.round(b.x),cy=Math.round(b.y);
     if(!inB(cx,cy)||walls[idx(cx,cy)]){if(inB(cx,cy))burst(b.x,b.y,[b.col,'#ffffff']);shots.splice(i,1);continue;}
     if(cx===h.x&&cy===h.y){shots.splice(i,1);burst(b.x,b.y,[b.col,'#ffffff']);die();return;}
-    if(occ[idx(cx,cy)]>1){shots.splice(i,1);sparkle(b.x,b.y,b.col,10);sfx('pop');continue;} // tu cuerpo lo bloquea
+    if(occ[idx(cx,cy)]>1){shots.splice(i,1);sparkle(b.x,b.y,b.col,10);sfx('pop'); // tu cuerpo lo bloquea
+      if(b.kind==='virus'){rushT=RUSH_TIME;floatText(cx,cy,'¡ACELERÓN x3!','#ff8ac0');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+      continue;}
   }
 }
 function fireShots(ax){
@@ -595,11 +599,11 @@ function update(dt){
   if(phase!=='playing')return;
   T+=dt;
   if(frightT>0){frightT-=dt;if(frightT<=0){frightT=0;for(const e of enemies)e.fright=false;}}
-  boostT=Math.max(0,boostT-dt);
+  boostT=Math.max(0,boostT-dt);rushT=Math.max(0,rushT-dt);
   let hk=false;for(const d of held.values())if(d.x===dir.x&&d.y===dir.y){hk=true;break;}
   const fast=(boostT>0||hk)&&!queue.length;
-  curStep=fast?STEP*BOOST:STEP;
-  if(fast&&Math.random()<dt*25){const h=snake[0];particles.push({x:ox+(h.x+.5)*C-dir.x*C*.4,y:oy+(h.y+.5)*C-dir.y*C*.4-C*.12,vx:-dir.x*120+(Math.random()-.5)*40,vy:-dir.y*120+(Math.random()-.5)*40,life:.3,max:.3,c:'#bffcf3',s:Math.max(1.5,C*.07)});}
+  curStep=rushT>0?STEP*RUSH:fast?STEP*BOOST:STEP;
+  if((fast||rushT>0)&&Math.random()<dt*25){const h=snake[0];particles.push({x:ox+(h.x+.5)*C-dir.x*C*.4,y:oy+(h.y+.5)*C-dir.y*C*.4-C*.12,vx:-dir.x*120+(Math.random()-.5)*40,vy:-dir.y*120+(Math.random()-.5)*40,life:.3,max:.3,c:rushT>0?'#ff8ac0':'#bffcf3',s:Math.max(1.5,C*.07)});}
   acc+=dt;
   while(acc>=curStep&&phase==='playing'){acc-=curStep;stepPlayer();}
   if(phase!=='playing')return;
