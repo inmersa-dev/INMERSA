@@ -690,8 +690,10 @@ function splitEnemy(e){
     if(enemies.some(o=>o.state==='active'&&o.x===x&&o.y===y))continue;
     c.push({x,y,d:Math.abs(x-h.x)+Math.abs(y-h.y)});}
   c.sort((a,b)=>b.d-a.d);
-  for(let k=0;k<2&&k<c.length;k++){const p=c[k];
-    enemies.push({tp:kid,x:p.x,y:p.y,px:e.x,py:e.y,dir:{x:Math.sign(p.x-e.x)||1,y:0},state:'active',releaseAt:0,acc:0,
+  // una mitad solo se mueve en horizontal y la otra solo en vertical
+  for(let k=0;k<2&&k<c.length;k++){const p=c[k],ax=k?'v':'h',tp={...kid,axis:ax};
+    const d=ax==='h'?{x:(p.x>=h.x?1:-1),y:0}:{x:0,y:(p.y>=h.y?1:-1)};
+    enemies.push({tp,x:p.x,y:p.y,px:e.x,py:e.y,dir:d,state:'active',releaseAt:0,acc:0,
       fright:frOn(kid.id),trapT:0,respawnAt:Infinity,born:T,armor:0});}
   if(c.length)floatText(e.x,e.y-1,'¡SE DIVIDE!','#ffb38f');
 }
@@ -783,6 +785,14 @@ function enemyTarget(e){
 }
 function stepEnemy(e){
   e.px=e.x;e.py=e.y;
+  if(e.tp.axis){ // va y viene en línea recta; al chocar da la vuelta
+    const free=(x,y)=>inB(x,y)&&!walls[idx(x,y)]&&!(occ[idx(x,y)]>1)&&!enemies.some(o=>o!==e&&o.state==='active'&&o.x===x&&o.y===y);
+    if(!free(e.x+e.dir.x,e.y+e.dir.y))e.dir={x:-e.dir.x,y:-e.dir.y};
+    if(!free(e.x+e.dir.x,e.y+e.dir.y))return;
+    e.x+=e.dir.x;e.y+=e.dir.y;
+    const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.fright)hitEnemy(e);else die();}
+    return;
+  }
   let opts=[];
   for(const d of [{x:0,y:-1},{x:-1,y:0},{x:0,y:1},{x:1,y:0}]){
     const nx=e.x+d.x,ny=e.y+d.y;if(!inB(nx,ny))continue;const i=idx(nx,ny);
