@@ -47,6 +47,7 @@ html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple
 h1{font-size:30px;line-height:1.05;font-weight:900;letter-spacing:.5px;background:linear-gradient(180deg,#fff,#ffb3bf 60%,#ff6b81);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
 h2{font-size:26px;font-weight:900;margin-bottom:6px}
 .sub{font-size:13px;color:#ffc9d2;opacity:.85;margin:6px 0 16px}
+.cheer{font-size:16px;line-height:1.4;color:#ffe9ee;margin:6px 0 20px}.cheer b{color:#ffd479}
 .rules{text-align:left;display:flex;flex-direction:column;gap:10px;margin:4px 0 18px}
 .rule{display:flex;align-items:center;gap:12px;font-size:14px;line-height:1.3;color:#ffe9ee}
 .ic{flex:0 0 26px;height:26px;border-radius:50%;box-shadow:0 3px 6px rgba(0,0,0,.5)}
@@ -1070,14 +1071,9 @@ function menu(){
   const un=Math.min(LEVELS.length,Math.max(1,save.unlocked|0));
   const btns=un>1?LEVELS.slice(0,un).map((L,i)=>`<button class="btn${i?'':' sec'}" data-act="lvl" data-l="${i}">NIVEL ${L.n} · ${L.name}</button>`).reverse().join(''):`<button class="btn" data-act="lvl" data-l="0">JUGAR</button>`;
   showCard(`<div class="tag">PROTOTIPO · ${LEVELS.length} NIVELES</div><h1>SERPIENTE<br>SANGUÍNEA</h1><div class="sub">Sobrevive dentro de la arteria</div>
-  <div class="rules">
-   <div class="rule"><span class="ic dot"></span><span>Come los <b>nutrientes</b> para crecer. Elimina a todos los enemigos o limpia el tablero y aparecerá el <b>jefe</b>.</span></div>
-   <div class="rule"><span class="ic vir"></span><span>Virus, bacterias y parásitos te persiguen. Si te tocan la cabeza, pierdes una vida.</span></div>
-   <div class="rule"><span class="ic tail"></span><span>Tu cuerpo los bloquea. <b>Enciérralos</b> con la cola para eliminarlos.</span></div>
-   <div class="rule"><span class="ic pow"></span><span>Cada enemigo tiene su defensa: el <b>anticuerpo</b> vence a los virus, el <b>glóbulo blanco</b> a las bacterias y el <b>eosinófilo</b> a los parásitos.</span></div>
-  </div>
+  <div class="cheer">Un ejército de microbios invade la sangre.<br><b>Solo tú puedes detenerlos.</b></div>
   ${btns}
-  <div class="hint">Desliza el dedo para girar · Desliza otra vez hacia donde vas (o mantén la flecha) para acelerar · Récord: ${best}</div>`);
+  <div class="hint">Desliza el dedo para moverte · Récord: ${best}</div>`);
 }
 let paused=false;
 function pause(){if(phase==='playing'||phase==='ready'){paused=true;updMusic();showCard(`<h2>Pausa</h2><div class="sub">Puntos: ${score}</div><button class="btn" data-act="resume">CONTINUAR</button><button class="btn sec" data-act="restart">REINICIAR</button>`);}}
