@@ -1479,12 +1479,25 @@ function dropDNA(){
 function eatDNA(x,y){
   const k=boss.dna.k;boss.dna=null;score+=50;
   floatText(x,y-1,'¡ADN! DEFENSA CREADA','#8ff5e6');sparkle(x,y,'#8ff5e6',14);sfx('dot');
-  spawnAntibody([k]);
+  // la defensa se forma cerca del ADN (2-3 casillas), hacia donde vas
+  const c=[];
+  for(let yy=y-3;yy<=y+3;yy++)for(let xx=x-3;xx<=x+3;xx++){const m=Math.abs(xx-x)+Math.abs(yy-y);
+    if(m<2||m>3||!inB(xx,yy))continue;const j=idx(xx,yy);if(walls[j]||occ[j]||cocc[j]||dots[j]>=2||bossHas(xx,yy))continue;
+    c.push({j,v:-((xx-x)*dir.x+(yy-y)*dir.y)+Math.random()*1.5});}
+  if(!c.length)return spawnAntibody([k]);
+  c.sort((a,b)=>a.v-b.v);const j=c[0].j;dots[j]=k;sparkle(j%COLS,(j/COLS)|0,'#ffd479',14);
+}
+// brillo bajo el ADN y la defensa del jefe para que se vean bien
+function glowAt(x,y,t,col){
+  const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C,r=C*(1.05+Math.sin(t*6)*.12);
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.restore();
 }
 function drawDNA(t){
   const d=boss&&boss.dna;if(!d)return;
   if(d.t<2&&((t*8|0)%2))return; // parpadea antes de desaparecer
   const x=d.i%COLS,y=(d.i/COLS)|0,cx=ox+(x+.5)*C,cy=oy+(y+.5)*C-C*.1+Math.sin(t*3)*C*.05;
+  glowAt(x,y,t,'rgba(143,245,230,.55)');
   ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx,cy+C*.45,C*.28,C*.1,0,0,7);ctx.fill();
   const H=C*.46,W=C*.26,n=14;ctx.lineCap='round';
   for(let k=0;k<=n;k+=2){const u=k/n,yy=cy-H+u*2*H,a=u*Math.PI*2+t*3;
@@ -2348,6 +2361,9 @@ function drawEosino(x,y,t){
   for(const s of [-1,1]){ctx.beginPath();ctx.ellipse(x+s*r*.32,yy,r*.24,r*.3,s*.4,0,7);ctx.fill();}
 }
 function drawPower(x,y,t,v){
+  if(bossMode&&boss&&v!==HELMET&&bossPowers().includes(v)){
+    if(boss.pwT!=null&&boss.pwT<2&&((t*8|0)%2))return; // parpadea antes de desaparecer
+    glowAt(x,y,t,'rgba(255,212,121,.6)');}
   if(v===NEUTRO)return drawNeutro(x,y,t);
   if(v===EOSINO)return drawEosino(x,y,t);
   if(v===NK)return drawNK(x,y,t);
