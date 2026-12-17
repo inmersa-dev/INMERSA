@@ -963,7 +963,7 @@ function buildLevel(){
   const n=COLS*ROWS;
   walls=new Uint8Array(n);dots=new Uint8Array(n);bad=new Uint8Array(n);occ=new Int16Array(n);cocc=new Int16Array(n);czStart=null;
   distBuf=new Int16Array(n);visit=new Uint32Array(n);Q=new Int32Array(n);
-  nest=[];dotsTotal=0;
+  nest=[];dotsTotal=0;tumors=[];
   let nc=null;
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
     const ch=rows[y][x],i=idx(x,y);
