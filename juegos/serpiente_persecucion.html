@@ -1701,7 +1701,8 @@ function czDie(msg){
     burst(s.x,s.y,['#8a0f1c','#2a0006','#ff6b81','#ffd479']);}
   const hd=cz.body[0];score+=3000;floatText(hd.x,hd.y,msg+' +3000','#ffd479');
   shakeT=.6;sfx('trap');try{navigator.vibrate&&navigator.vibrate([80,40,160])}catch(err){}
-  czDeadT=0;czRebuild();updHud();
+  for(const e of enemies)if(e.state==='active'){burst(e.x,e.y,[colorOf(e),'#ffffff']);e.state='dead';e.respawnAt=Infinity;}
+  czDeadT=0;czRebuild();updHud();if(phase==='playing')setPhase('czDead'); // el juego se detiene al instante
 }
 function updateCancer(dt){
   if(!cz)return;
@@ -1834,6 +1835,7 @@ function update(dt){
   if(phase==='ready'){if(phaseT>(introShow?2.6:1.5)){introShow=false;setPhase('playing');if(jumpBoss){jumpBoss=false;startBoss();}}return;}
   if(phase==='dying'){if(phaseT>1.4){lives--;updHud();if(lives<=0){if(!usedChance)askQuestion();else outOfLives();}else{resetActors();setPhase('ready');}}return;}
   if(phase==='question'){if(!qDone&&phaseT>=Q_TIME)answer(-1);if(qDone&&phaseT>=qDoneAt)finishQuestion();return;}
+  if(phase==='czDead'){if(phaseT>1.8)win();return;}
   if(phase==='organLost'){if(phaseT>2)maybeAd(()=>endGame(false));return;}
   if(phase==='won'){if(phaseT>1.6){if(!bonusDone&&qPool().length){bonusDone=true;askQuestion(true);}else endGame(true);}return;}
   if(phase==='bossIntro'){shakeT=Math.max(shakeT,.05);if(phaseT>2.4)setPhase('ready');return;}
