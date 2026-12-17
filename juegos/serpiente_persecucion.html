@@ -31,6 +31,9 @@ html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple
 .fuse.stop b{animation-play-state:paused}.fuse.stop i{display:none}
 @keyframes burn{to{width:0}}
 @keyframes spark{from{transform:scale(.8) rotate(0)}to{transform:scale(1.25) rotate(40deg)}}
+.qbonus{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:6px;color:#ffd479;font-weight:900;font-size:13px;letter-spacing:1.5px}
+.qbonus b{font-size:34px;line-height:1;color:#ffe27a;text-shadow:0 0 14px rgba(255,212,121,.7)}
+.qbonus small{font-size:12px;letter-spacing:0;color:#cfe;font-weight:700}
 .qt{font-size:12px;letter-spacing:1.5px;font-weight:800;color:#ffd479}
 .sp{flex:1}
 .sc{position:relative;overflow:hidden}
@@ -2632,7 +2635,7 @@ function askQuestion(bonus){
   const opts=shuffle(q.slice(1).map((_,k)=>k));
   qCur={q,opts};
   setPhase('question');sfx('pop');
-  showCard(`<div class="qt">${bonus?'PREGUNTA EXTRA · +1000':'ÚLTIMA OPORTUNIDAD'}</div><div class="q">${q[0]}</div>
+  showCard(`${bonus?'<div class="qbonus">PUNTOS EXTRA<b>+1000</b><small>Si fallas no pierdes nada</small></div>':'<div class="qt">ÚLTIMA OPORTUNIDAD</div>'}<div class="q">${q[0]}</div>
   <div class="fuse" id="fuse" style="--qt:${Q_TIME}s"><b><i></i></b></div>
   ${opts.map((o,k)=>`<button class="ans" data-act="ans" data-i="${k}">${q[o+1]}</button>`).join('')}
   ${bonus?'':'<div class="hint">Acierta antes de que se queme la mecha y sigues con 1 vida</div>'}`);
@@ -2644,6 +2647,7 @@ function answer(k){
   const f=$('fuse');if(f)f.classList.add('stop');
   document.querySelectorAll('.ans').forEach((b,i)=>{b.disabled=true;if(qCur.opts[i]===0)b.classList.add('ok');else if(i===k)b.classList.add('bad');});
   sfx(qOk?'ok':'bad');
+  if(qBonus){const c=document.querySelector('.qbonus b');if(c)c.textContent=qOk?'¡+1000!':'+0';}
 }
 function finishQuestion(){
   if(qBonus){if(qOk){score+=1000;updHud();}endGame(true);return;}
