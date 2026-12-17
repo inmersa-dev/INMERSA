@@ -912,7 +912,7 @@ let invT=0;const INV_TIME=3,INV_CD=7;
 // hígado: comida contaminada (ictericia = vas más lento) y quistes del equinococo
 let jaunT=0,bad=new Uint8Array(1),cysts=[];const JAUN_TIME=3,JAUN_SLOW=1.45,BAD_MAX=16,CYST_T=8,CYST_DROP=7;
 // cápsula: la primera de cada nivel sale a los CAPS_FIRST s de juego; luego cada HELMET_EVERY puntos
-const CAPS_FIRST=30;let capsFirst=false;
+const CAPS_FIRST=45;let capsFirst=false;
 let helmetT=0,helmetNext=HELMET_EVERY,fireT=0,pshots=[];
 const FR0=()=>({2:0,3:0,4:0,5:0});
 let FR=FR0();
@@ -937,7 +937,9 @@ let enemies=[],combo=0;
 let qDeck=[],qAsked=[],usedChance=false,qCur=null,qDone=false,qOk=false,qDoneAt=0;
 const Q_TIME=10;
 let bossMerge=true,bossMode=false,boss=null,abT=0,shakeT=0,mdT=3,minionK=0;
-const BOSS_FLEE=0.5;
+const BOSS_FLEE=0.5,BOSS_POW_FIRST=10,BOSS_POW_AGAIN=8,BOSS_POW_LIFE=6;
+// jefes: se anticipan, se enfurecen con cada golpe y embisten cada cierto tiempo
+const BOSS_AHEAD=3,BOSS_FURY=.08,RAM_EVERY=8,RAM_WARN=.6,RAM_LEN=3,RAM_STEP=.1;
 // disparos de los jefes: el Megavirus dispara de lado y la Megabacteria hacia arriba y abajo
 const SHOT_SPEED=2.6,SHOT_EVERY=3,SHOT_FIRST=1.5,SHOT_CHARGE=.7;
 let shots=[];
@@ -989,9 +991,12 @@ function buildLevel(){
 }
 // las defensas del mapa salen cada partida en un sitio distinto: una por cuadrante,
 // lejos de tu inicio y del nido, para que cada partida se sienta diferente
+const POW_MIN=2;
 function scatterPowers(){
-  const pw=[];for(let i=0;i<dots.length;i++)if(dots[i]>=2){pw.push(dots[i]);dots[i]=1;}
+  let pw=[];for(let i=0;i<dots.length;i++)if(dots[i]>=2){pw.push(dots[i]);dots[i]=1;}
   if(!pw.length)return;
+  // menos poderes: una defensa por tipo y como mínimo POW_MIN
+  {const u=[...new Set(pw)];while(u.length<Math.min(POW_MIN,pw.length))u.push(u[u.length%Math.max(1,new Set(pw).size)]);pw=u;}
   const quads=[0,1,2,3].sort(()=>Math.random()-.5),mx=COLS/2,my=ROWS/2,used=[];
   pw.sort(()=>Math.random()-.5).forEach((v,k)=>{
     const q=quads[k%4],c=[];
@@ -1020,7 +1025,7 @@ function resetActors(){
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0,armor:tp.armor|0}});
   shots=[];pshots=[];helmetT=0;invT=0;jaunT=0;cysts=[];boostT=0;rushT=0;spendT=0;
   if(LV.cancer)czReset();
-  if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=5;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
+  if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=BOSS_POW_AGAIN;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
 }
 function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i].x,snake[i].y)]=i+1;}
 
@@ -1043,7 +1048,7 @@ function stepPlayer(){
   if(o&&!(o===snake.length&&!growing)){return die();}
   if(cz&&cz.alive){const c=cocc[idx(nx,ny)];
     if(c){
-      if(FR[NK]>0||helmetT>0){czBite(FR[NK]>0?2:1,nx,ny);updHud();return;}        // con la célula NK: cada mordida le quita dos (te quedas en el sitio)
+      if(FR[NK]>0){czBite(2,nx,ny);updHud();return;}        // con la célula NK: cada mordida le quita dos (te quedas en el sitio)
       bump(nx,ny);return die();                              // sin la célula NK, tocar el cáncer (también la cola) te cuesta una vida
     }}
   snake.unshift({x:nx,y:ny});
@@ -1055,7 +1060,7 @@ function stepPlayer(){
   else if(dots[i]===HELMET){dots[i]=0;score+=50;freezeAll();floatText(nx,ny,'¡TODOS QUIETOS!','#d8e6ff');sparkle(nx,ny,'#d8e6ff',16);sfx('power');}
   else if(dots[i]>=2){const k=dots[i];dots[i]=0;score+=50;grow+=2;startFright(k);sparkle(nx,ny,'#ffffff',14);}
   {const q=cysts.findIndex(c=>c.x===nx&&c.y===ny);if(q>=0){cysts.splice(q,1);score+=100;floatText(nx,ny-1,'¡QUISTE! +100','#fff4c8');sparkle(nx,ny,'#fff4c8',12);sfx('pop');}}
-  for(const e of enemies)if(e.state==='active'&&e.x===nx&&e.y===ny){if(e.fright||e.stunT>0||helmetT>0||e.tp.weak)hitEnemy(e);else return die();}
+  for(const e of enemies)if(e.state==='active'&&e.x===nx&&e.y===ny){if(e.fright||e.tp.weak)hitEnemy(e);else return die();}
   if(bossMode&&boss&&boss.state==='active')bossTouch();
   updHud();
   if(dotsLeft<=0&&!bossMode&&!LV.cancer&&phase==='playing')startBoss();
@@ -1241,10 +1246,10 @@ function stepEnemy(e){
       for(const sh of shifts)if(free(e.x+sh.x,e.y+sh.y)){e.x+=sh.x;e.y+=sh.y;e.dir={x:-e.dir.x,y:-e.dir.y};moved=true;break;}
       if(!moved){const back={x:-e.dir.x,y:-e.dir.y};if(free(e.x+back.x,e.y+back.y)){e.dir=back;e.x+=back.x;e.y+=back.y;}else return;}
     }
-    const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.fright||e.stunT>0||helmetT>0||e.tp.weak)hitEnemy(e);else die();}
+    const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.fright||e.tp.weak)hitEnemy(e);else die();}
     return;
   }
-  if(e.tp.pat&&!e.fright&&patStep(e)){const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.stunT>0||helmetT>0||e.tp.weak)hitEnemy(e);else die();}return;}
+  if(e.tp.pat&&!e.fright&&patStep(e)){const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.tp.weak)hitEnemy(e);else die();}return;}
   if(e.tp.ghost){
     // ameba: cambia de forma y se cuela por las paredes; va en línea recta hacia su objetivo
     const h=snake[0],tg=e.fright?null:enemyTarget(e);let pick=null,bv=1e9;
@@ -1255,7 +1260,7 @@ function stepEnemy(e){
       if(v<bv){bv=v;pick={x:nx,y:ny,d};}}
     if(!pick)return;
     e.dir=pick.d;e.x=pick.x;e.y=pick.y;
-    if(e.x===h.x&&e.y===h.y){if(e.fright||e.stunT>0||helmetT>0||e.tp.weak)hitEnemy(e);else die();}
+    if(e.x===h.x&&e.y===h.y){if(e.fright||e.tp.weak)hitEnemy(e);else die();}
     return;
   }
   let opts=[];
@@ -1279,7 +1284,7 @@ function stepEnemy(e){
   }
   e.dir=pick.d;e.x=pick.x;e.y=pick.y;
   const h=snake[0];
-  if(e.x===h.x&&e.y===h.y){if(e.fright||e.stunT>0||helmetT>0||e.tp.weak)hitEnemy(e);else die();}
+  if(e.x===h.x&&e.y===h.y){if(e.fright||e.tp.weak)hitEnemy(e);else die();}
 }
 function colorOf(e){return e.tp.col;}
 
@@ -1304,13 +1309,17 @@ function placeBoss(){
 function startBoss(){
   bossMode=true;bossMerge=enemies.some(e=>e.state!=='dead');
   for(const e of enemies){if(e.state!=='dead')burst(e.x,e.y,[colorOf(e),'#ffffff']);e.state='dead';e.respawnAt=Infinity;}
-  FR=FR0();boss=null;cysts=[];placeBoss();boss.inv=0;abT=7;
+  FR=FR0();boss=null;cysts=[];for(let i=0;i<dots.length;i++)if(dots[i]>=2&&dots[i]!==HELMET)dots[i]=0;placeBoss();boss.inv=0;abT=BOSS_POW_FIRST;
   shakeT=.6;sfx('boss');setPhase('bossIntro');updHud();
   try{navigator.vibrate&&navigator.vibrate([60,60,120])}catch(e){}
 }
 function stepBoss(){
   boss.px=boss.x;boss.py=boss.y;
-  const h=snake[0],dm=bfs(h.x,h.y),flee=bossWeak()||boss.inv>0;
+  const h=snake[0],flee=bossWeak()||boss.inv>0;
+  // se anticipa: apunta unas casillas delante de tu cabeza (si estás cerca, a ti)
+  let tx=h.x,ty=h.y;
+  if(!flee&&Math.abs(boss.x+.5-h.x)+Math.abs(boss.y+.5-h.y)>4)for(let k=BOSS_AHEAD;k>0;k--){const ax=h.x+dir.x*k,ay=h.y+dir.y*k;if(inB(ax,ay)&&!walls[idx(ax,ay)]){tx=ax;ty=ay;break;}}
+  const dm=bfs(tx,ty);
   let best=null,bv=flee?-1e9:1e9;
   for(const d of D4){const nx=boss.x+d.x,ny=boss.y+d.y;if(!bossFree(nx,ny,false))continue;
     let v=1e9;for(const[cx,cy]of bossCells(nx,ny)){const q=dm[idx(cx,cy)];if(q>=0&&q<v)v=q;}if(v===1e9)v=60;
@@ -1325,7 +1334,7 @@ function bossForm(){return LV.bossKind==='mix'?boss.form:LV.bossKind;}
 function bossWeak(){return frOn(bossForm());}
 function bossTouch(){
   const h=snake[0];if(!bossHas(h.x,h.y)||boss.inv>0||boss.grace)return;
-  if(bossWeak()||boss.frz>0)hitBoss();else die(); // congelado también se puede golpear
+  if(bossWeak())hitBoss();else die(); // paralizado sigue siendo peligroso: hace falta la defensa
 }
 // tras un golpe, el jefe sale empujado y no te hace daño mientras sigas tocándolo
 function pushBoss(){
@@ -1351,7 +1360,7 @@ function bossEmerge(){
     let v=1e9;for(const[cx,cy]of bossCells(x,y)){const q=dm[idx(cx,cy)];v=Math.min(v,q<0?Math.abs(cx-h.x)+Math.abs(cy-h.y):q);}
     if(v>bv){bv=v;best={x,y};}}
   if(!best)return;
-  burst(boss.x+.5,boss.y+.5,['#ffffff','#ffd479']);boss.x=boss.px=best.x;boss.y=boss.py=best.y;boss.acc=0;boss.grace=false;boss.hole={t:0};boss.charge=0;
+  burst(boss.x+.5,boss.y+.5,['#ffffff','#ffd479']);boss.x=boss.px=best.x;boss.y=boss.py=best.y;boss.acc=0;boss.grace=false;boss.hole={t:0};boss.charge=0;boss.rw=0;boss.dash=0;boss.ramT=RAM_EVERY;
   setTimeout(()=>{if(boss&&boss.state==='active')burst(boss.x+.5,boss.y+.5,['#ffffff','#ff8ac0','#ffd479']);},500);
 }
 // un disparo del casco le quita media vida al jefe
@@ -1454,11 +1463,20 @@ function updateBoss(dt){
   if(LV.bossKind==='mix'){boss.formT-=dt;if(boss.formT<=0){const F=LV.forms||['virus','bact'];boss.formT=7;boss.form=F[(F.indexOf(boss.form)+1)%F.length];if(boss.form==='para')boss.dropT=1.5;boss.morph=.5;sfx('pop');burst(boss.x+.5,boss.y+.5,['#ff3f8e','#8be04e','#c48bff','#ffffff']);}}
   boss.morph=Math.max(0,(boss.morph||0)-dt);
   updateShots(dt);
-  const st=(bossWeak()||boss.inv>0)?BOSS_FLEE:LV.bossSpeed;
+  const fl=bossWeak()||boss.inv>0;
+  // embestida: cada RAM_EVERY s avisa parpadeando y corre RAM_LEN casillas hacia ti
+  if(fl){boss.ramT=RAM_EVERY;boss.rw=0;boss.dash=0;}
+  else if(!(boss.rw>0)&&!(boss.dash>0)){boss.ramT=(boss.ramT==null?RAM_EVERY:boss.ramT)-dt;if(boss.ramT<=0){boss.rw=RAM_WARN;sfx('bad');}}
+  if(boss.rw>0){boss.rw-=dt;if(boss.rw<=0){boss.rw=0;boss.dash=RAM_LEN;boss.acc=0;}else{boss.acc=0;return;}}
+  const fury=1-BOSS_FURY*Math.max(0,LV.bossHp-boss.hp);
+  const st=fl?BOSS_FLEE:boss.dash>0?RAM_STEP:LV.bossSpeed*fury;
   boss.acc+=dt;
-  while(boss.acc>=st&&phase==='playing'&&boss.state==='active'){boss.acc-=st;stepBoss();}
+  while(boss.acc>=st&&phase==='playing'&&boss.state==='active'){boss.acc-=st;stepBoss();if(boss.dash>0&&--boss.dash===0)boss.ramT=RAM_EVERY;}
   const has=bossPowers().some(boardHas);
-  if(has||bossPowers().some(k=>FR[k]>0))abT=5;else{abT-=dt;if(abT<=0)spawnAntibody();}
+  // la defensa del jefe desaparece si no la tomas a tiempo
+  if(has){boss.pwT=(boss.pwT==null?BOSS_POW_LIFE:boss.pwT)-dt;abT=BOSS_POW_AGAIN;
+    if(boss.pwT<=0){boss.pwT=null;for(let i=0;i<dots.length;i++)if(bossPowers().includes(dots[i])){dots[i]=0;sparkle(i%COLS,(i/COLS)|0,'#ffffff',8);}}}
+  else{boss.pwT=null;if(bossPowers().some(k=>FR[k]>0))abT=BOSS_POW_AGAIN;else{abT-=dt;if(abT<=0)spawnAntibody();}}
   if(LV.minions){
     boss.dropT-=dt;if(boss.dropT<=0){boss.dropT=9;dropMinion();}
     // defensa para los pequeños que estén sueltos
@@ -1857,7 +1875,6 @@ function update(dt){
   while(acc>=curStep&&phase==='playing'){acc-=curStep;stepPlayer();}
   if(phase!=='playing')return;
   if(!capsFirst&&T>=CAPS_FIRST){capsFirst=true;helmetNext=Math.max(helmetNext,score+HELMET_EVERY);spawnAntibody([HELMET]);}
-  else if(score>=helmetNext){helmetNext+=HELMET_EVERY;spawnAntibody([HELMET]);}
   updHelmet(dt);if(phase!=='playing')return;
   if(LV.cancer){updateCancer(dt);if(phase==='playing')updEnemies(dt);return;}
   updCysts(dt);
@@ -2178,6 +2195,7 @@ function drawBoss(t,bt,grow){
     ctx.fillStyle='#2a0010';ctx.beginPath();ctx.moveTo(-r*.38,r*.25);for(let k=0;k<=6;k++)ctx.lineTo(-r*.38+k*r*.127,r*.25+(k%2?r*.1:0));ctx.lineTo(r*.3,r*.45);ctx.lineTo(-r*.3,r*.45);ctx.closePath();ctx.fill();
   }
   ctx.restore();ctx.globalAlpha=1;
+  if(boss.rw>0&&((t*12|0)%2)){ctx.strokeStyle='rgba(255,60,60,.95)';ctx.lineWidth=Math.max(3,C*.14);ctx.beginPath();ctx.arc(cx,y,r*1.3,0,7);ctx.stroke();}
   if(boss.frz>0&&!(boss.frz<1&&((t*8|0)%2))){ctx.fillStyle='rgba(190,220,255,.3)';ctx.strokeStyle='rgba(216,230,255,.95)';ctx.lineWidth=2.5;
     ctx.beginPath();ctx.arc(cx,y,r*1.45,0,7);ctx.fill();ctx.stroke();}
   if(grow>=1){
