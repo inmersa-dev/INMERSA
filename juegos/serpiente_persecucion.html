@@ -1069,6 +1069,7 @@ function stepPlayer(){
   {const q=cysts.findIndex(c=>c.x===nx&&c.y===ny);if(q>=0){cysts.splice(q,1);score+=100;floatText(nx,ny-1,'¡QUISTE! +100','#fff4c8');sparkle(nx,ny,'#fff4c8',12);sfx('pop');}}
   for(const e of enemies)if(e.state==='active'&&e.x===nx&&e.y===ny){if(e.fright||e.tp.weak)hitEnemy(e);else return die();}
   if(bossMode&&boss&&boss.dna&&boss.dna.i===i)eatDNA(nx,ny);
+  {const q=spores.findIndex(o=>o.x===nx&&o.y===ny);if(q>=0){spores.splice(q,1);score+=20;sparkle(nx,ny,'#ffffff',10);sfx('dot');}}
   if(bossMode&&boss&&boss.state==='active')bossTouch();
   updHud();
   if(dotsLeft<=0&&!bossMode&&!LV.cancer&&phase==='playing')startBoss();
@@ -1317,7 +1318,7 @@ function placeBoss(){
 function startBoss(){
   bossMode=true;bossMerge=enemies.some(e=>e.state!=='dead');
   for(const e of enemies){if(e.state!=='dead')burst(e.x,e.y,[colorOf(e),'#ffffff']);e.state='dead';e.respawnAt=Infinity;}
-  FR=FR0();boss=null;cysts=[];for(let i=0;i<dots.length;i++)if(dots[i]>=2&&dots[i]!==HELMET)dots[i]=0;placeBoss();boss.inv=0;abT=DNA_FIRST;boss.dna=null;boss.armed=false;
+  FR=FR0();boss=null;cysts=[];spores=[];for(let i=0;i<dots.length;i++)if(dots[i]>=2&&dots[i]!==HELMET)dots[i]=0;placeBoss();boss.inv=0;abT=DNA_FIRST;boss.dna=null;boss.armed=false;
   shakeT=.6;sfx('boss');setPhase('bossIntro');updHud();
   try{navigator.vibrate&&navigator.vibrate([60,60,120])}catch(e){}
 }
@@ -1467,6 +1468,43 @@ function spawnAntibody(kinds){
   kinds=kinds||bossPowers();
   for(const k of kinds){if(!c.length)break;const j=(Math.random()*c.length)|0,i=c.splice(j,1)[0];dots[i]=k;sparkle(i%COLS,(i/COLS)|0,'#ffd479',12);}sfx('pop');
 }
+/* esporas de mutación (jefes mezcla): si el jefe pasa por una, toma esa forma.
+   Las ves venir y puedes comértelas para impedirlo. Con tu defensa puesta no muta. */
+const SPORE_COL={virus:'#ff3f8e',bact:'#8be04e',para:'#c48bff'},SPORE_MAX=3,SPORE_EVERY=8;
+let spores=[];
+function addSpore(){
+  const F=LV.forms||['virus','bact'],h=snake[0],c=[];
+  let fs=F.filter(f=>f!==boss.form&&!spores.some(q=>q.f===f));if(!fs.length)fs=F.filter(f=>f!==boss.form);if(!fs.length)return;
+  const f=fs[(Math.random()*fs.length)|0];
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const i=idx(x,y);if(walls[i]||occ[i]||cocc[i]||dots[i]>=2||bossHas(x,y))continue;
+    if(Math.abs(x-h.x)+Math.abs(y-h.y)<4||Math.abs(x-boss.x)+Math.abs(y-boss.y)<4)continue;
+    if(spores.some(q=>Math.abs(q.x-x)+Math.abs(q.y-y)<4))continue;if(boss.dna&&boss.dna.i===i)continue;c.push({x,y});}
+  if(!c.length)return;const p=c[(Math.random()*c.length)|0];spores.push({x:p.x,y:p.y,f,t:0});sparkle(p.x,p.y,SPORE_COL[f],10);
+}
+function mutate(f){
+  if(boss.form===f)return;const old=DEF[boss.form];boss.form=f;boss.morph=.5;
+  if(f==='para')boss.dropT=1.5;
+  // el ADN y la defensa que estén en el mapa cambian con él
+  if(boss.dna)boss.dna.k=DEF[f];
+  for(let i=0;i<dots.length;i++)if(dots[i]===old){dots[i]=DEF[f];sparkle(i%COLS,(i/COLS)|0,SPORE_COL[f],8);}
+  sfx('pop');burst(boss.x+.5,boss.y+.5,[SPORE_COL[f],'#ffffff']);floatText(boss.x+.5,boss.y-.6,'¡MUTA!',SPORE_COL[f]);
+}
+function updSpores(dt){
+  for(const q of spores)q.t+=dt;
+  boss.spT=(boss.spT==null?1:boss.spT)-dt;if(boss.spT<=0){boss.spT=SPORE_EVERY;if(spores.length<SPORE_MAX)addSpore();}
+  if(bossWeak()||boss.inv>0||boss.hole)return; // con tu defensa puesta no muta
+  const k=spores.findIndex(q=>bossHas(q.x,q.y));
+  if(k>=0){const q=spores.splice(k,1)[0];mutate(q.f);}
+}
+function sporeNear(){let b=null,bd=99;for(const q of spores){const d=Math.abs(q.x-(boss.x+.5))+Math.abs(q.y-(boss.y+.5));if(d<bd){bd=d;b=q;}}return bd<=3.2?b:null;}
+function drawSpores(t){
+  for(const q of spores){const cx=ox+(q.x+.5)*C,cy=oy+(q.y+.5)*C-C*.08+Math.sin(t*4+q.x)*C*.05,k=Math.min(1,q.t/.4),r=C*.24*k;
+    glowAt(q.x,q.y,t,SPORE_COL[q.f]+'88');
+    ctx.fillStyle=SPORE_COL[q.f];ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=Math.max(1,C*.05);
+    for(let a=0;a<6;a++){const an=a*1.047+t*1.5;ctx.beginPath();ctx.moveTo(cx+Math.cos(an)*r,cy+Math.sin(an)*r);ctx.lineTo(cx+Math.cos(an)*r*1.5,cy+Math.sin(an)*r*1.5);ctx.stroke();}
+    ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.arc(cx-r*.3,cy-r*.3,r*.3,0,7);ctx.fill();}
+}
 function dropDNA(){
   const h=snake[0],bx=boss.x+.5,by=boss.y+.5,bd=boss.dir||{x:0,y:-1};let best=null,bv=1e9;
   for(let y=boss.y-3;y<=boss.y+4;y++)for(let x=boss.x-3;x<=boss.x+4;x++){
@@ -1515,7 +1553,7 @@ function updateBoss(dt){
   if(boss.hole){boss.hole.t+=dt;if(boss.hole.t>.9)boss.hole=null;else return;} // reaparece: un instante quieto
   boss.inv=Math.max(0,boss.inv-dt);boss.sInv=Math.max(0,(boss.sInv||0)-dt);
   if(boss.frz>0){boss.frz-=dt;return;} // congelado: ni se mueve ni dispara
-  if(LV.bossKind==='mix'){boss.formT-=dt;if(boss.formT<=0){const F=LV.forms||['virus','bact'];boss.formT=7;boss.form=F[(F.indexOf(boss.form)+1)%F.length];if(boss.form==='para')boss.dropT=1.5;boss.morph=.5;sfx('pop');burst(boss.x+.5,boss.y+.5,['#ff3f8e','#8be04e','#c48bff','#ffffff']);}}
+  if(LV.bossKind==='mix')updSpores(dt);
   boss.morph=Math.max(0,(boss.morph||0)-dt);
   updateShots(dt);
   const fl=bossWeak()||boss.inv>0;
@@ -2126,7 +2164,7 @@ function render(t){
   for(const e of enemies)if(e.state==='active')drawEnemy(e,t,phase==='playing'?Math.min(1,e.acc/(e.tp.speed*(e.fright?1.6:1))):1);
   if(boss&&boss.state==='active'){
     const st=(bossWeak()||boss.inv>0)?BOSS_FLEE:LV.bossSpeed;
-    drawDNA(t);
+    drawDNA(t);drawSpores(t);
     if(!(boss.hole&&boss.hole.t<.5))drawBoss(t,phase==='playing'?Math.min(1,boss.acc/st):1,boss.hole?Math.min(1,(boss.hole.t-.5)/.4):phase==='bossIntro'?Math.min(1,phaseT/1.6):1);
   }
   drawShots(t);drawPShots();
@@ -2254,6 +2292,7 @@ function drawBoss(t,bt,grow){
     ctx.fillStyle='#2a0010';ctx.beginPath();ctx.moveTo(-r*.38,r*.25);for(let k=0;k<=6;k++)ctx.lineTo(-r*.38+k*r*.127,r*.25+(k%2?r*.1:0));ctx.lineTo(r*.3,r*.45);ctx.lineTo(-r*.3,r*.45);ctx.closePath();ctx.fill();
   }
   ctx.restore();ctx.globalAlpha=1;
+  if(LV.bossKind==='mix'&&!(bossWeak()||boss.inv>0)){const q=sporeNear();if(q){ctx.save();ctx.globalAlpha=.45+.35*Math.sin(t*12);ctx.strokeStyle=SPORE_COL[q.f];ctx.lineWidth=Math.max(3,C*.16);ctx.beginPath();ctx.arc(cx,y,r*1.15,0,7);ctx.stroke();ctx.restore();}}
   if(boss.rw>0&&((t*12|0)%2)){ctx.strokeStyle='rgba(255,60,60,.95)';ctx.lineWidth=Math.max(3,C*.14);ctx.beginPath();ctx.arc(cx,y,r*1.3,0,7);ctx.stroke();}
   if(boss.frz>0&&!(boss.frz<1&&((t*8|0)%2))){ctx.fillStyle='rgba(190,220,255,.3)';ctx.strokeStyle='rgba(216,230,255,.95)';ctx.lineWidth=2.5;
     ctx.beginPath();ctx.arc(cx,y,r*1.45,0,7);ctx.fill();ctx.stroke();}
