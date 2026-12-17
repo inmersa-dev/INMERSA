@@ -1484,9 +1484,11 @@ function addSpore(){
 function mutate(f){
   if(boss.form===f)return;const old=DEF[boss.form];boss.form=f;boss.morph=.5;
   if(f==='para')boss.dropT=1.5;
-  // el ADN y la defensa que estén en el mapa cambian con él
-  if(boss.dna)boss.dna.k=DEF[f];
-  for(let i=0;i<dots.length;i++)if(dots[i]===old){dots[i]=DEF[f];sparkle(i%COLS,(i/COLS)|0,SPORE_COL[f],8);}
+  // el ADN y la defensa que estén en el mapa ya no sirven: se deshacen y hay que esperar un ADN nuevo
+  let lost=false;
+  if(boss.dna){const i=boss.dna.i;boss.dna=null;lost=true;sparkle(i%COLS,(i/COLS)|0,'#888888',10);floatText(i%COLS,(i/COLS)-1,'¡YA NO SIRVE!','#b0b0b0');}
+  for(let i=0;i<dots.length;i++)if(dots[i]===old){dots[i]=0;lost=true;sparkle(i%COLS,(i/COLS)|0,'#888888',10);floatText(i%COLS,(i/COLS)-1,'¡YA NO SIRVE!','#b0b0b0');}
+  if(lost){boss.pwT=null;abT=DNA_FIRST;}
   sfx('pop');burst(boss.x+.5,boss.y+.5,[SPORE_COL[f],'#ffffff']);floatText(boss.x+.5,boss.y-.6,'¡MUTA!',SPORE_COL[f]);
 }
 function updSpores(dt){
