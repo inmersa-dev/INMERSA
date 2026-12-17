@@ -937,7 +937,11 @@ let enemies=[],combo=0;
 let qDeck=[],qAsked=[],usedChance=false,qCur=null,qDone=false,qOk=false,qDoneAt=0;
 const Q_TIME=10;
 let bossMerge=true,bossMode=false,boss=null,abT=0,shakeT=0,mdT=3,minionK=0;
-const BOSS_FLEE=0.5,BOSS_POW_FIRST=10,BOSS_POW_AGAIN=8,BOSS_POW_LIFE=6;
+const BOSS_FLEE=0.5,BOSS_POW_LIFE=6;
+// jefes: el jefe deja un rastro de ADN; al comerlo se crea su defensa, que también hay que comer.
+// Nunca hay dos rastros a la vez. Tras un golpe, el siguiente ADN sale a los DNA_FIRST s;
+// si desperdicias el ADN o la defensa, hay que esperar DNA_WASTE s.
+const DNA_FIRST=4,DNA_WASTE=6,DNA_LIFE=6;
 // jefes: se anticipan, se enfurecen con cada golpe y embisten cada cierto tiempo
 const BOSS_AHEAD=3,BOSS_FURY=.08,RAM_EVERY=8,RAM_WARN=.6,RAM_LEN=3,RAM_STEP=.1;
 // disparos de los jefes: el Megavirus dispara de lado y la Megabacteria hacia arriba y abajo
@@ -1025,7 +1029,7 @@ function resetActors(){
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0,armor:tp.armor|0}});
   shots=[];pshots=[];helmetT=0;invT=0;jaunT=0;cysts=[];boostT=0;rushT=0;spendT=0;
   if(LV.cancer)czReset();
-  if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=BOSS_POW_AGAIN;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
+  if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=DNA_FIRST;boss.dna=null;boss.armed=false;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
 }
 function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i].x,snake[i].y)]=i+1;}
 
@@ -1061,6 +1065,7 @@ function stepPlayer(){
   else if(dots[i]>=2){const k=dots[i];dots[i]=0;score+=50;grow+=2;startFright(k);sparkle(nx,ny,'#ffffff',14);}
   {const q=cysts.findIndex(c=>c.x===nx&&c.y===ny);if(q>=0){cysts.splice(q,1);score+=100;floatText(nx,ny-1,'¡QUISTE! +100','#fff4c8');sparkle(nx,ny,'#fff4c8',12);sfx('pop');}}
   for(const e of enemies)if(e.state==='active'&&e.x===nx&&e.y===ny){if(e.fright||e.tp.weak)hitEnemy(e);else return die();}
+  if(bossMode&&boss&&boss.dna&&boss.dna.i===i)eatDNA(nx,ny);
   if(bossMode&&boss&&boss.state==='active')bossTouch();
   updHud();
   if(dotsLeft<=0&&!bossMode&&!LV.cancer&&phase==='playing')startBoss();
@@ -1309,7 +1314,7 @@ function placeBoss(){
 function startBoss(){
   bossMode=true;bossMerge=enemies.some(e=>e.state!=='dead');
   for(const e of enemies){if(e.state!=='dead')burst(e.x,e.y,[colorOf(e),'#ffffff']);e.state='dead';e.respawnAt=Infinity;}
-  FR=FR0();boss=null;cysts=[];for(let i=0;i<dots.length;i++)if(dots[i]>=2&&dots[i]!==HELMET)dots[i]=0;placeBoss();boss.inv=0;abT=BOSS_POW_FIRST;
+  FR=FR0();boss=null;cysts=[];for(let i=0;i<dots.length;i++)if(dots[i]>=2&&dots[i]!==HELMET)dots[i]=0;placeBoss();boss.inv=0;abT=DNA_FIRST;boss.dna=null;boss.armed=false;
   shakeT=.6;sfx('boss');setPhase('bossIntro');updHud();
   try{navigator.vibrate&&navigator.vibrate([60,60,120])}catch(e){}
 }
@@ -1349,7 +1354,7 @@ function pushBoss(){
   boss.acc=0;boss.grace=true;
 }
 function hitBoss(){
-  boss.hp--;boss.inv=2.2;boss.frz=0;FR[DEF[bossForm()]]=0.001;shakeT=.45;pushBoss();
+  boss.hp--;boss.inv=2.2;boss.frz=0;boss.armed=false;abT=DNA_FIRST;FR[DEF[bossForm()]]=0.001;shakeT=.45;pushBoss();
   const cx=boss.x+.5,cy=boss.y+.5;burst(cx,cy,['#ff3f8e','#ffffff','#ffd479']);burst(cx,cy,['#ff3f8e','#ffd479']);
   try{navigator.vibrate&&navigator.vibrate(90)}catch(e){}
   if(boss.hp<=0.001)bossDefeat(cx,cy);
@@ -1459,6 +1464,35 @@ function spawnAntibody(kinds){
   kinds=kinds||bossPowers();
   for(const k of kinds){if(!c.length)break;const j=(Math.random()*c.length)|0,i=c.splice(j,1)[0];dots[i]=k;sparkle(i%COLS,(i/COLS)|0,'#ffd479',12);}sfx('pop');
 }
+function dropDNA(){
+  const h=snake[0],bx=boss.x+.5,by=boss.y+.5,bd=boss.dir||{x:0,y:-1};let best=null,bv=1e9;
+  for(let y=boss.y-3;y<=boss.y+4;y++)for(let x=boss.x-3;x<=boss.x+4;x++){
+    if(!inB(x,y))continue;const i=idx(x,y);if(walls[i]||occ[i]||cocc[i]||dots[i]>=2||bossHas(x,y))continue;
+    if(Math.abs(x-h.x)+Math.abs(y-h.y)<3)continue;
+    // detrás del jefe: el lado contrario a donde va
+    const v=Math.abs(x+.5-(bx-bd.x*2.6))+Math.abs(y+.5-(by-bd.y*2.6))+Math.random()*.4;
+    if(v<bv){bv=v;best=i;}}
+  if(best==null){abT=1;return;}
+  boss.dna={i:best,k:DEF[bossForm()]||ANTIBODY,t:DNA_LIFE};
+  sparkle(best%COLS,(best/COLS)|0,'#8ff5e6',10);sfx('pop');
+}
+function eatDNA(x,y){
+  const k=boss.dna.k;boss.dna=null;score+=50;
+  floatText(x,y-1,'¡ADN! DEFENSA CREADA','#8ff5e6');sparkle(x,y,'#8ff5e6',14);sfx('dot');
+  spawnAntibody([k]);
+}
+function drawDNA(t){
+  const d=boss&&boss.dna;if(!d)return;
+  if(d.t<2&&((t*8|0)%2))return; // parpadea antes de desaparecer
+  const x=d.i%COLS,y=(d.i/COLS)|0,cx=ox+(x+.5)*C,cy=oy+(y+.5)*C-C*.1+Math.sin(t*3)*C*.05;
+  ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx,cy+C*.45,C*.28,C*.1,0,0,7);ctx.fill();
+  const H=C*.46,W=C*.26,n=14;ctx.lineCap='round';
+  for(let k=0;k<=n;k+=2){const u=k/n,yy=cy-H+u*2*H,a=u*Math.PI*2+t*3;
+    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=Math.max(1,C*.05);ctx.beginPath();ctx.moveTo(cx+Math.sin(a)*W,yy);ctx.lineTo(cx-Math.sin(a)*W,yy);ctx.stroke();}
+  for(const[ph,col]of[[0,'#ff5fa2'],[Math.PI,'#4fd8ff']]){ctx.strokeStyle=col;ctx.lineWidth=Math.max(2,C*.11);ctx.beginPath();
+    for(let k=0;k<=n;k++){const u=k/n,yy=cy-H+u*2*H,xx=cx+Math.sin(u*Math.PI*2+t*3+ph)*W;k?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.stroke();}
+  ctx.restore();
+}
 function updateBoss(dt){
   if(!boss||boss.state!=='active')return;
   if(boss.grace&&!bossHas(snake[0].x,snake[0].y))boss.grace=false;
@@ -1480,9 +1514,11 @@ function updateBoss(dt){
   while(boss.acc>=st&&phase==='playing'&&boss.state==='active'){boss.acc-=st;stepBoss();if(boss.dash>0&&--boss.dash===0)boss.ramT=RAM_EVERY;}
   const has=bossPowers().some(boardHas);
   // la defensa del jefe desaparece si no la tomas a tiempo
-  if(has){boss.pwT=(boss.pwT==null?BOSS_POW_LIFE:boss.pwT)-dt;abT=BOSS_POW_AGAIN;
-    if(boss.pwT<=0){boss.pwT=null;for(let i=0;i<dots.length;i++)if(bossPowers().includes(dots[i])){dots[i]=0;sparkle(i%COLS,(i/COLS)|0,'#ffffff',8);}}}
-  else{boss.pwT=null;if(bossPowers().some(k=>FR[k]>0))abT=BOSS_POW_AGAIN;else{abT-=dt;if(abT<=0)spawnAntibody();}}
+  if(boss.dna){boss.dna.t-=dt;if(boss.dna.t<=0){const i=boss.dna.i;sparkle(i%COLS,(i/COLS)|0,'#ffffff',8);boss.dna=null;abT=DNA_WASTE;}}
+  else if(has){boss.pwT=(boss.pwT==null?BOSS_POW_LIFE:boss.pwT)-dt;
+    if(boss.pwT<=0){boss.pwT=null;abT=DNA_WASTE;for(let i=0;i<dots.length;i++)if(bossPowers().includes(dots[i])){dots[i]=0;sparkle(i%COLS,(i/COLS)|0,'#ffffff',8);}}}
+  else if(bossPowers().some(k=>FR[k]>0)){boss.pwT=null;boss.armed=true;}
+  else{boss.pwT=null;if(boss.armed){boss.armed=false;abT=DNA_WASTE;}abT-=dt;if(abT<=0)dropDNA();}
   if(LV.minions){
     boss.dropT-=dt;if(boss.dropT<=0){boss.dropT=9;dropMinion();}
     // defensa para los pequeños que estén sueltos
@@ -2074,6 +2110,7 @@ function render(t){
   for(const e of enemies)if(e.state==='active')drawEnemy(e,t,phase==='playing'?Math.min(1,e.acc/(e.tp.speed*(e.fright?1.6:1))):1);
   if(boss&&boss.state==='active'){
     const st=(bossWeak()||boss.inv>0)?BOSS_FLEE:LV.bossSpeed;
+    drawDNA(t);
     if(!(boss.hole&&boss.hole.t<.5))drawBoss(t,phase==='playing'?Math.min(1,boss.acc/st):1,boss.hole?Math.min(1,(boss.hole.t-.5)/.4):phase==='bossIntro'?Math.min(1,phaseT/1.6):1);
   }
   drawShots(t);drawPShots();
