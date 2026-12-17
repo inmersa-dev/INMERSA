@@ -98,6 +98,7 @@ h2{font-size:26px;font-weight:900;margin-bottom:6px}
 .chip{display:flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:9px 13px;background:rgba(255,255,255,.09);color:#fff;font:800 14px/1 system-ui,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.3)}
 .chip:active{transform:translateY(2px)}
 .chip i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 6px currentColor}
+.chip.lock{opacity:.45;box-shadow:none}
 .chip small{color:#ffd479;font-weight:900;font-size:12px}
 .lvb{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:15px;letter-spacing:.5px;padding:13px 16px}
 .lvb .st{color:#ffd479;letter-spacing:1px;flex:0 0 auto}
@@ -2696,14 +2697,21 @@ const ORG_ART={
   rinones:'<ellipse cx="68" cy="214" rx="6" ry="9"/><ellipse cx="132" cy="214" rx="6" ry="9"/>'
 };
 const ORG_HIT={cerebro:[100,38,22],pulmones:[100,140,34],corazon:[108,150,13],higado:[84,194,14],estomago:[122,210,16],rinones:[68,214,9],huesos:[78,300,16],piel:[160,170,12]};
+/* ruta de la sangre: cada órgano se abre al salvar el anterior; los salvados quedan libres */
+const ROUTE=['corazon','pulmones','estomago','higado','rinones','huesos','piel','cerebro'];
+function orgUnlocked(id){
+  if(TEST||save.saved[id])return true;
+  const r=ROUTE.filter(k=>ORG[k].lv.length),i=r.indexOf(id);
+  return i===0||(i>0&&!!save.saved[r[i-1]]);
+}
 const ORDER=['piel','huesos','pulmones','corazon','higado','estomago','rinones','cerebro'];
 function bodySVG(o){
   o=o||{};
   let g='';
-  for(const id of ORDER){const org=ORG[id],sv=!!save.saved[id],play=o.map&&org.lv.length>0;
+  for(const id of ORDER){const org=ORG[id],sv=!!save.saved[id],play=o.map&&org.lv.length>0&&orgUnlocked(id);
     const cls=['org',id==='piel'?'skin':'',sv?'saved':'',play&&!sv?'open':'',sv&&id==='corazon'?'beat':'',sv&&id==='pulmones'?'breath':'',o.fresh===id?'fresh':''].join(' ');
     g+=`<g class="${cls}" style="--c:${org.col}">${ORG_ART[id]}</g>`;}
-  if(o.map)for(const id of ORDER){const org=ORG[id];if(!org.lv.length)continue;const[x,y,r]=ORG_HIT[id];
+  if(o.map)for(const id of ORDER){const org=ORG[id];if(!org.lv.length||!orgUnlocked(id))continue;const[x,y,r]=ORG_HIT[id];
     g+=`<circle class="hit" data-act="org" data-o="${id}" cx="${x}" cy="${y}" r="${r}"/>`;}
   return `<svg viewBox="20 10 160 356" aria-hidden="true">${g}</svg>`;
 }
@@ -2716,10 +2724,11 @@ function menu(){
   <div class="hint">Desliza el dedo para moverte · Récord: ${best}</div>`);
 }
 function mapScreen(){
-  const chips=ORGANS.filter(o=>o.lv.length).map(o=>{const d=o.lv.filter(li=>stars(o.id,LEVELS[li].n)>0).length;
+  const chips=ROUTE.map(k=>ORG[k]).filter(o=>o.lv.length).map(o=>{const d=o.lv.filter(li=>stars(o.id,LEVELS[li].n)>0).length;
+    if(!orgUnlocked(o.id))return `<button class="chip lock" disabled><i style="background:${o.col}"></i>${o.name}<small>🔒</small></button>`;
     return `<button class="chip" data-act="org" data-o="${o.id}"><i style="background:${o.col}"></i>${o.name}<small>${save.saved[o.id]?'✓':d+'/'+o.lv.length}</small></button>`;}).join('');
   showCard(`<div class="tag">MAPA DEL CUERPO</div><div class="bodybox">${bodySVG({map:true})}</div>
-  <div class="chips">${chips}</div><div class="hint">Toca un órgano · Pronto llegan más</div>
+  <div class="chips">${chips}</div><div class="hint">Salva un órgano para abrir el siguiente</div>
   <button class="btn sec" data-act="menu">VOLVER</button>`);
 }
 /* modo prueba (?prueba en la dirección): todos los niveles abiertos y un botón
@@ -2757,7 +2766,7 @@ $('card').addEventListener('click',e=>{
   else if(a==='menu'){setPhase('menu');menu();updMusic();}
   else if(a==='map'){setPhase('menu');mapScreen();updMusic();}
   else if(a==='profile'){setPhase('menu');profile();updMusic();}
-  else if(a==='org'){organCard(b.dataset.o||b.getAttribute('data-o'));}
+  else if(a==='org'){const oid=b.dataset.o||b.getAttribute('data-o');if(orgUnlocked(oid))organCard(oid);}
   else if(a==='resume')resume();
   else if(a==='banco'){try{localStorage.setItem('serpiente_banco_prueba',BANCO_PREGUNTAS==='cultura'?'educativo':'cultura');}catch(e){}location.reload();}
   else if(a==='adlife'&&phase==='ad')adLife();
