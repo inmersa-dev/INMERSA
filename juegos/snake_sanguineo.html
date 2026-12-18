@@ -1,10 +1,13 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e0103">
 <title>Serpiente Sanguínea · INMERSA P01</title>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Nunito incluida localmente (SIL OFL 1.1, ver fonts/OFL.txt) para funcionar sin conexión */
+@font-face{font-family:'Nunito';font-style:normal;font-weight:200 1000;font-display:swap;src:url(fonts/nunito-latin.woff2) format('woff2')}
 *{box-sizing:border-box;margin:0;padding:0}
 html{overscroll-behavior:none;overflow:hidden;height:100%}
 body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height:100vh;overflow-x:hidden;overscroll-behavior:none;overflow:hidden;position:fixed;width:100%;height:100%}
@@ -87,6 +90,15 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
 .ov-btn:hover{transform:scale(1.04);box-shadow:0 0 30px rgba(0,212,255,.5)}
 .ov-btn.rb{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:none}
 .btn-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.ov-big{font-size:1.1rem;padding:15px 36px;animation:btnPulse 1.2s ease-in-out infinite}
+@keyframes btnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+#ov-gameover .ov-box,#ov-vic .ov-box{animation-duration:.2s}
+.pre-block{background:var(--card2);border-radius:12px;padding:14px;text-align:left}
+#pre-q{font-size:.98rem;font-weight:800;margin-bottom:12px;line-height:1.35}
+#pre-opts{display:flex;flex-direction:column;gap:8px}
+#pre-fb{min-height:26px;margin-top:10px;font-size:.9rem;font-weight:800}
+.pre-skip{margin-top:4px;background:none;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:.85rem;font-weight:800;cursor:pointer;padding:8px 14px;text-decoration:underline}
+.q-power{display:inline-block;margin-top:4px;padding:4px 12px;border-radius:20px;background:rgba(251,191,36,.14);border:1px solid var(--gold);color:var(--gold);font-weight:900}
 .q-opt{width:100%;padding:10px 14px;background:var(--card3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Nunito',sans-serif;font-size:.85rem;font-weight:700;cursor:pointer;text-align:left;transition:background .15s,border-color .15s}
 .q-opt:hover:not(:disabled){background:var(--card2);border-color:var(--accent)}
 .q-opt:disabled{opacity:.6;cursor:default}
@@ -107,9 +119,15 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
 @media(max-width:1100px){#layout{grid-template-columns:210px 1fr 240px}}
 @media(max-width:880px){#layout{grid-template-columns:1fr 1fr}#right-col{grid-column:1/-1}#mob-ctrl{display:flex}}
 @media(max-width:620px){#layout{grid-template-columns:1fr}#left-col{display:none}}
-#mute-btn{position:fixed;bottom:18px;right:18px;z-index:200;background:var(--card);border:1px solid var(--border);width:48px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;color:var(--accent);transition:transform .15s,filter .15s,opacity .2s;padding:0;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+#mute-btn{position:relative;flex-shrink:0;z-index:20;background:var(--card2);border:1px solid var(--border);width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;color:var(--accent);transition:transform .15s,filter .15s,opacity .2s;padding:0;box-shadow:0 2px 12px rgba(0,0,0,.5)}
 #mute-btn:hover{transform:scale(1.1);filter:brightness(1.3)}
-#mute-btn svg{width:22px;height:22px;pointer-events:none}
+#mute-btn svg{width:20px;height:20px;pointer-events:none}
+.val-best{color:#cbd5e1}
+#prog{height:4px;background:#3a0e1e}
+#prog-fill{height:100%;width:0;background:linear-gradient(90deg,var(--blood-red),var(--gold));transition:width .4s}
+.ov-rec{font-size:.8rem;color:var(--muted);font-weight:700;margin-top:12px}
+.ov-rec b{color:var(--gold)}
+#ov-pause .ov-t{margin-bottom:14px}
 #mute-btn.muted{color:var(--muted);opacity:.6}
 @media(max-width:640px){
   #topbar{padding:8px 12px}
@@ -120,6 +138,28 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
   .tb-stat .val{font-size:.9rem}
   #h-chances{display:none}
 }
+/* ── MODO MÓVIL (lo activa el JS en pantallas táctiles/pequeñas) ──
+   El tablero ocupa toda la pantalla bajo la barra superior; los paneles
+   laterales se ocultan porque su información ya está en la barra. */
+body.mob #topbar{padding:calc(6px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) 6px calc(10px + env(safe-area-inset-left,0px));position:relative}
+body.mob .tb-title{font-size:.8rem;letter-spacing:.5px}
+body.mob .tb-level{display:none}
+body.mob .tb-stats{gap:10px}
+body.mob .tb-stat{flex-direction:column;gap:0;align-items:flex-end}
+body.mob .tb-stat .lbl{display:block;font-size:.5rem;letter-spacing:.5px}
+body.mob .tb-stat .lbl{white-space:nowrap}
+body.mob .dsk{display:none}
+body.mob .tb-stat .val{font-size:.95rem;line-height:1.1}
+body.mob #layout{display:block;padding:6px calc(6px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(6px + env(safe-area-inset-left,0px));max-width:none}
+body.mob #left-col,body.mob #right-col,body.mob #mob-ctrl{display:none!important}
+body.mob #center-col{gap:0}
+body.mob #game-wrap{max-width:none;width:auto;border-width:1px;border-radius:10px}
+body.mob #gc{max-width:none}
+body.mob #toast{bottom:calc(18px + env(safe-area-inset-bottom,0px));white-space:normal;max-width:92vw;text-align:center}
+body.mob #toast-win{top:calc(64px + env(safe-area-inset-top,0px));white-space:normal;max-width:92vw;text-align:center;font-size:.95rem;padding:10px 20px}
+body.mob .ov-box{padding:20px 16px;max-height:calc(100% - 24px);overflow-y:auto}
+body.mob .ov-t{font-size:1.25rem}
+body.mob .q-opt{padding:12px 14px;font-size:.9rem}
 </style>
 </head>
 <body>
@@ -133,15 +173,16 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
   </div>
   <div class="tb-stats">
     <div class="tb-stat"><span class="lbl">Puntos</span><span class="val val-score" id="h-score">0</span></div>
-    <div class="tb-stat"><span class="lbl">Poder inmune</span><span class="val val-ammo" id="h-immune">—</span></div>
+    <div class="tb-stat"><span class="lbl">Escudo</span><span class="val val-ammo" id="h-immune">—</span></div>
+    <div class="tb-stat"><span class="lbl">Récord</span><span class="val val-best" id="h-best">0</span></div>
+    <button id="mute-btn" onclick="toggleMute()" title="Silenciar / Activar audio" aria-label="Silenciar audio">
+      <svg id="mute-icon-on" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      <svg id="mute-icon-off" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+    </button>
   </div>
 </div>
+<div id="prog" title="Progreso hacia la meta"><div id="prog-fill"></div></div>
 
-<!-- MUTE BUTTON — fixed bottom-right, always visible -->
-<button id="mute-btn" onclick="toggleMute()" title="Silenciar / Activar audio" aria-label="Silenciar audio">
-  <svg id="mute-icon-on" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-  <svg id="mute-icon-off" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-</button>
 
 <!-- LAYOUT -->
 <div id="layout">
@@ -156,12 +197,12 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
     <div class="panel-hdr">Registro de Partida</div>
     <div class="stat-row"><span class="sk">Engullidos</span><span class="sv" id="s-eng">0</span></div>
     <div class="stat-row"><span class="sk">Destruidos</span><span class="sv" id="s-kil">0</span></div>
-    <div class="stat-row"><span class="sk">Inmunidades</span><span class="sv" id="s-sht">0</span></div>
+    <div class="stat-row"><span class="sk">Poderes</span><span class="sv" id="s-sht">0</span></div>
     <div class="stat-row"><span class="sk">Longitud</span><span class="sv" id="s-len">4</span></div>
   </div>
   <div class="panel">
-    <div class="panel-hdr">Poder Inmune</div>
-    <div style="font-size:.75rem;color:var(--muted);margin-bottom:8px;font-weight:700">Engulle 🟣 LEUCOCITO para activar</div>
+    <div class="panel-hdr">Escudo</div>
+    <div style="font-size:.75rem;color:var(--muted);margin-bottom:8px;font-weight:700">Se gana con la pregunta antes de cada partida</div>
     <div style="background:#3a0e1e;border-radius:20px;height:12px;overflow:hidden;margin-bottom:6px">
       <div id="immune-bar" style="height:100%;border-radius:20px;width:0%;background:linear-gradient(90deg,#8b5cf6,#00d4ff);transition:width .1s;box-shadow:0 0 8px #00d4ff"></div>
     </div>
@@ -171,7 +212,8 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
 
 <!-- CENTER -->
 <div id="center-col">
-  <div id="game-wrap"><canvas id="gc"></canvas></div>
+  <div id="game-wrap"><canvas id="gc"></canvas>
+  </div>
   <div id="mob-ctrl">
     <div id="immune-mob" style="background:linear-gradient(135deg,#8b5cf6,#00d4ff);border-radius:50%;width:62px;height:62px;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:900;color:#0e0103;opacity:.4">INMUNE<br>OFF</div>
   </div>
@@ -191,7 +233,7 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
     </div>
     <div class="guide-item">
       <div class="g-dot" style="background:#8b5cf6;box-shadow:0 0 6px #00d4ff"></div>
-      <div><div class="g-name">Leucocito <span class="g-good">BUENO+PODER</span></div><div class="g-lbl">+40 pts · 10 seg inmunidad · ¡Engulle enfermedades!</div></div>
+      <div><div class="g-name">Leucocito <span class="g-good">BUENO</span></div><div class="g-lbl">+40 pts · Defiende contra infecciones</div></div>
     </div>
     <div class="guide-item">
       <div class="g-dot" style="background:#f59e0b"></div>
@@ -201,10 +243,14 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
       <div class="g-dot" style="background:rgba(245,158,11,.5);border:1px solid #f59e0b"></div>
       <div><div class="g-name">Plasma <span class="g-good">BUENO</span></div><div class="g-lbl">+20 pts · Nutrientes</div></div>
     </div>
+    <div class="guide-item">
+      <div class="g-dot" style="background:#fbbf24;box-shadow:0 0 6px #fbbf24"></div>
+      <div><div class="g-name">🛡️ Escudo <span class="g-good">PREGUNTA</span></div><div class="g-lbl">Acierta antes de jugar y te salva de un choque</div></div>
+    </div>
     <div class="sep"></div>
     <div class="guide-item">
       <div class="g-dot" style="background:#6b7280"></div>
-      <div><div class="g-name">Enfermedades <span class="g-bad">MALAS</span></div><div class="g-lbl">Dispara para destruirlas</div></div>
+      <div><div class="g-name">Enfermedades <span class="g-bad">MALAS</span></div><div class="g-lbl">Esquívalas: si te tocan la cabeza, pierdes</div></div>
     </div>
   </div>
 </div>
@@ -220,20 +266,31 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
     <div class="ov-st" id="ov-st"></div>
     <div class="ov-objs" id="ov-objs"></div>
     <button class="ov-btn" id="ov-go">¡COMENZAR!</button>
+    <div class="ov-rec" id="ov-rec"></div>
   </div>
 </div>
 
-<!-- OVERLAY: PREGUNTA -->
-<div class="overlay" id="ov-q">
+<!-- OVERLAY: PAUSA (al salir de la app o cambiar de pestaña) -->
+<div class="overlay" id="ov-pause">
   <div class="ov-box">
-    <div id="q-ico" style="font-size:2.2rem;margin-bottom:6px">⚠️</div>
-    <div class="ov-t" id="q-title" style="color:var(--yellow)">¡PERDISTE!</div>
-    <div class="ov-st" id="q-sub">Responde bien para <strong style="color:var(--green)">sobrevivir (−100 pts)</strong>.<br>Si fallas, <strong style="color:var(--red)">es Game Over.</strong></div>
-    <div id="q-block" style="background:var(--card2);border-radius:12px;padding:16px;margin-bottom:12px;text-align:left">
-      <div id="q-text" style="font-size:.95rem;font-weight:800;margin-bottom:14px;color:var(--text);line-height:1.4"></div>
-      <div id="q-opts" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div style="font-size:2.4rem;margin-bottom:6px">⏸️</div>
+    <div class="ov-t">EN PAUSA</div>
+    <div class="ov-st">La partida se detuvo al salir del juego. Tu serpiente te espera.</div>
+    <button class="ov-btn" onclick="resumeFromPause()">CONTINUAR</button>
+  </div>
+</div>
+
+<!-- OVERLAY: PREGUNTA RÁPIDA antes de cada partida (premio: escudo) -->
+<div class="overlay" id="ov-pre">
+  <div class="ov-box">
+    <div class="ov-t" style="color:#7dd3fc">🛡️ PREGUNTA RÁPIDA</div>
+    <div class="ov-st" style="margin-bottom:12px">Acierta y arrancas con un <b style="color:#7dd3fc">escudo</b> que te salva de un choque.</div>
+    <div class="pre-block">
+      <div id="pre-q"></div>
+      <div id="pre-opts"></div>
     </div>
-    <div id="q-fb" style="min-height:28px;font-size:.88rem;font-weight:700;text-align:center"></div>
+    <div id="pre-fb"></div>
+    <button class="pre-skip" id="pre-skip">Jugar sin escudo ▶</button>
   </div>
 </div>
 
@@ -243,8 +300,9 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
     <div style="font-size:3rem;margin-bottom:6px">💔</div>
     <div class="ov-t" style="color:var(--red)">MISIÓN FALLIDA</div>
     <div class="ov-st" id="go-st">El sistema inmune colapsó...</div>
+    <div class="ov-rec" id="go-rec" style="margin:-8px 0 16px"></div>
     <div class="btn-row">
-      <button class="ov-btn" onclick="retryLv()">REINTENTAR NIVEL</button>
+      <button class="ov-btn ov-big" id="btn-retry" onclick="retryLv()">▶ JUGAR OTRA VEZ</button>
       <button class="ov-btn rb" onclick="goMenu()">MENÚ</button>
     </div>
   </div>
@@ -257,8 +315,9 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
     <div style="font-size:3rem;margin-bottom:6px">🏆</div>
     <div class="ov-t" style="color:var(--gold)">¡MISIÓN COMPLETADA!</div>
     <div class="ov-st">Has dominado los componentes de la sangre. El torrente sanguíneo está a salvo.</div>
-    <div style="font-size:1.4rem;font-weight:900;color:var(--gold);margin-bottom:16px">PUNTUACIÓN FINAL: <span id="v-pts"></span></div>
-    <button class="ov-btn" onclick="location.reload()">JUGAR DE NUEVO</button>
+    <div style="font-size:1.4rem;font-weight:900;color:var(--gold);margin-bottom:6px">PUNTUACIÓN FINAL: <span id="v-pts"></span></div>
+    <div class="ov-rec" id="v-rec" style="margin:0 0 16px"></div>
+    <button class="ov-btn ov-big" onclick="retryLv()">▶ JUGAR DE NUEVO</button>
   </div>
 </div>
 
@@ -266,14 +325,17 @@ body{background:#0e0103;color:#e2f0ff;font-family:'Nunito',sans-serif;min-height
 // ═══════════════════════════════════════════════════
 // CONSTANTS
 // ═══════════════════════════════════════════════════
-const CELL=28, COLS=26, ROWS=22, W=COLS*CELL, H=ROWS*CELL;
+const CELL=28;
+// Tablero: 26×22 en escritorio. En el celular se recalcula al iniciar cada partida
+// para llenar la pantalla con casillas más grandes (ver chooseBoard).
+let COLS=26, ROWS=22, W=COLS*CELL, H=ROWS*CELL;
 
 const GOOD=['eritrocito','leucocito','plaqueta','plasma'];
 const BAD=['anemia','leucemia','hemofilia','trombocitopenia','sepsis'];
 
 const INFO={
   eritrocito:{pts:30,bad:false,lbl:'ERITROCITO',col:'#ef4444'},
-  leucocito: {pts:40,bad:false,lbl:'LEUCOCITO', col:'#8b5cf6',ammo:3},
+  leucocito: {pts:40,bad:false,lbl:'LEUCOCITO', col:'#8b5cf6'},
   plaqueta:  {pts:25,bad:false,lbl:'PLAQUETA',  col:'#f59e0b'},
   plasma:    {pts:20,bad:false,lbl:'PLASMA',    col:'rgba(245,158,11,.55)'},
   pildora:         {pts:0, bad:false,lbl:'PÍLDORA',         col:'#4ade80'},
@@ -291,9 +353,9 @@ const IMMUNE_DUR=10000;
 const BRIEF={
   t:'SERPIENTE SANGUÍNEA',
   st:'Sobrevive en el torrente y alcanza 2500 puntos',
-  sina:'Engulle eritrocitos, leucocitos, plaquetas y plasma para sumar puntos. Las enfermedades se mueven — esquívalas. Si engulles un LEUCOCITO te vuelves inmune 10 segundos y puedes engullir enfermedades directamente.',
+  sina:'Engulle eritrocitos, leucocitos, plaquetas y plasma para sumar puntos. Las enfermedades se mueven — esquívalas. Acierta la pregunta antes de cada partida y arrancas con un escudo.',
   globo:'¡El leucocito es tu poder, bróder! Cómelo y te pones blanco. ¡Ahí sí puedes comerte las enfermedades también! ¡Llega a 2500 y ganamos!',
-  objs:['Alcanza 2500 puntos','Engulle leucocitos para activar inmunidad','Esquiva o destruye enfermedades'],
+  objs:['Alcanza 2500 puntos','Esquiva las enfermedades y sus rayos','Antes de cada partida: acierta la pregunta y arrancas con 🛡️ escudo'],
 };
 
 const DISEASE_FB={
@@ -326,117 +388,85 @@ const QUESTIONS=[
    opts:['Falta de eritrocitos','Una infección grave en la sangre','Exceso de plaquetas','Deficiencia de plasma'],ans:1},
   {q:'La TROMBOCITOPENIA se caracteriza por...',
    opts:['Exceso de eritrocitos','Leucocitos anormales','Niveles muy bajos de plaquetas','Infección por sepsis'],ans:2},
-  {q:'¿Qué célula sanguínea da munición a la serpiente en este juego?',
-   opts:['Eritrocito','Plaqueta','Plasma','Leucocito'],ans:3},
-  {q:'¿Cuántos tipos de componentes sanguíneos buenos hay en este juego?',
+    {q:'¿Cuántos tipos de componentes sanguíneos buenos hay en este juego?',
    opts:['Dos','Tres','Cuatro','Cinco'],ans:2},
-  {q:'¿Por qué el leucocito da munición en el juego?',
+  {q:'¿Por qué el leucocito es importante para el cuerpo?',
    opts:['Porque es el más grande','Porque es la célula defensora del cuerpo','Porque lleva oxígeno','Porque coagula la sangre'],ans:1},
 ];
 
-let activeQ=null;
+let lastQ=null;
 let escapeDir=null;
 
-function showQuestion(reason){
-  if(phase!=='playing'||isHitInvul()) return;
-  phase='question';
+// ═══════════════════════════════════════════════════
+// ESCUDO 🛡️ (se gana con la pregunta rápida antes de cada partida)
+// Te salva de UN choque de cabeza: pared, cola, enfermedad o rayo.
+// Durante el juego no hay preguntas.
+// ═══════════════════════════════════════════════════
+let shield=0;
+let shootEnd=0, frozen=null; // (disparo: infraestructura sin uso por ahora)
+function isShooting(){return Date.now()<shootEnd;}
+// Detiene los relojes del juego (inmunidad, escudo, disparo, ítems) y los recupera al volver
+function freezeClock(){
+  const now=Date.now();
   clearInterval(tickTmr);clearInterval(disTmr);clearInterval(spawnTmr);
-  rays.length=0;waveActive=false; // limpiar rayos/onda al pausar
-  playAudio('rescate');flashFrames=35; // sonido de choque (pared)
-  // Mensaje según la causa de la pérdida
-  var ico='⚠️',title='¡PERDISTE!',msg='Un error te costó el avance.';
-  if(reason==='pared'){ico='⚠️';title='¡CHOQUE CON LA PARED!';msg='Chocaste contra la pared.';}
-  else if(reason==='cola'){ico='🌀';title='¡TE MORDISTE LA COLA!';msg='Te comiste tu propia cola.';}
-  else if(reason==='ray'){ico='⚡';title='¡RAYO A LA CABEZA!';msg='Un rayo te impactó en la cabeza.';}
-  else{ico='🦠';var lbl=(INFO[reason]&&INFO[reason].lbl)||'Una enfermedad';title='¡'+lbl.toUpperCase()+' EN LA CABEZA!';msg=lbl+' impactó tu cabeza.';}
-  document.getElementById('q-ico').textContent=ico;
-  document.getElementById('q-title').textContent=title;
-  document.getElementById('q-block').style.display='none'; // pregunta oculta 2s para asimilar
-  document.getElementById('q-fb').textContent='';
-  document.getElementById('ov-q').classList.add('show');
-  sina(msg+' Analiza qué pasó... tu pregunta de rescate llega en 2 segundos.',100);
-  globo('¡Concéntrate, bróder! Si respondes bien, sobrevives (−100 pts).',300);
-  setTimeout(revealQuestion,2000);
+  frozen={at:now,immuneRem:Math.max(0,immuneEnd-now),invulRem:Math.max(0,hitInvulEnd-now),shootRem:Math.max(0,shootEnd-now)};
 }
-
-function revealQuestion(){
-  if(phase!=='question') return;
-  const q=QUESTIONS[Math.floor(Math.random()*QUESTIONS.length)];
-  activeQ=q;
-  document.getElementById('q-text').textContent=q.q;
-  const el=document.getElementById('q-opts');
-  el.innerHTML='';
-  q.opts.forEach((opt,i)=>{
-    const btn=document.createElement('button');
-    btn.className='q-opt';btn.textContent=opt;
-    btn.onclick=()=>answerQ(i,btn);
-    el.appendChild(btn);
-  });
-  document.getElementById('q-fb').textContent='';
-  document.getElementById('q-fb').style.color='';
-  document.getElementById('q-block').style.display='';
+function thawClock(minInvul){
+  if(!frozen) return;
+  const now=Date.now(), gap=now-frozen.at;
+  immuneEnd=frozen.immuneRem>0?now+frozen.immuneRem:0;
+  shootEnd=frozen.shootRem>0?now+frozen.shootRem:0;
+  hitInvulEnd=now+Math.max(frozen.invulRem,minInvul||0);
+  items.forEach(it=>{if(it.spawnedAt)it.spawnedAt+=gap;if(it.expires)it.expires+=gap;});
+  frozen=null;
 }
-
-function answerQ(idx,btn){
-  if(!activeQ) return;
-  const q=activeQ; activeQ=null;
-  const correct=idx===q.ans;
-  document.querySelectorAll('.q-opt').forEach((b,i)=>{
-    b.disabled=true;
-    if(i===q.ans) b.classList.add('correct');
-    else if(b===btn&&!correct) b.classList.add('wrong');
-  });
-  const fb=document.getElementById('q-fb');
-  if(correct){
-    playAudio('correcto');
-    score=Math.max(0,score-100); // costo del rescate; la longitud NO cambia
-    fb.style.color='var(--green)';
-    fb.textContent='✓ ¡Correcto! Sobrevives (−100 pts) y mantienes tu longitud.';
-    sina('¡Excelente! Tu conocimiento te rescató. −100 pts, pero sigues vivo.',100);
-    globo('¡WEPA! ¡El saber te salvó, bróder! ¡Sigue así!',300);
-    updateHUD();updateObjUI();
-    setTimeout(()=>{
-      document.getElementById('ov-q').classList.remove('show');
-      rescueResume();
-    },1600);
-  }else{
-    playAudio('incorrecto');
-    fb.style.color='var(--red)';
-    fb.textContent=`✗ Incorrecto. La respuesta era: "${q.opts[q.ans]}"`;
-    sina('Esta vez no. Repasa: eritrocito O₂, leucocito defiende, plaqueta coagula, plasma nutre.',100);
-    globo('¡Ufff, fallaste bróder! Es Game Over... ¡a la próxima lo logras!',300);
-    setTimeout(()=>{
-      document.getElementById('ov-q').classList.remove('show');
-      gameOver(); // game over real (suena dano)
-    },1900);
-  }
+function restartTimers(){
+  clearInterval(tickTmr);clearInterval(disTmr);clearInterval(spawnTmr);
+  tickTmr=setInterval(tick,GAME_CFG.spd);
+  disTmr=setInterval(moveDis,Math.round(GAME_CFG.spd*2.6));
+  spawnTmr=setInterval(autoSpawn,2300);
 }
-
-// Reanuda conservando longitud y posición; elige una dirección segura
-function rescueResume(){
+// El escudo absorbe el choque: la serpiente gira hacia un lado libre y queda
+// invulnerable 1.5 s (parpadea), sin perder longitud ni puntos.
+function useShield(reason){
+  shield--;
   const h=snake[0],neck=snake[1];
-  const opts=[dir,{dx:0,dy:1},{dx:0,dy:-1},{dx:1,dy:0},{dx:-1,dy:0}];
-  let ch=null;
-  for(const o of opts){
-    const nc=h.col+o.dx,nr=h.row+o.dy;
-    if(nc<0||nc>=COLS||nr<0||nr>=ROWS) continue;
-    if(snake.some(s=>s.col===nc&&s.row===nr)) continue;
-    if(neck&&nc===neck.col&&nr===neck.row) continue;
-    ch=o;break;
+  if(reason==='pared'||reason==='cola'){
+    const opts=[{dx:-dir.dy,dy:dir.dx},{dx:dir.dy,dy:-dir.dx},{dx:-dir.dx,dy:-dir.dy}];
+    let best=null,bestFree=-1;
+    for(const o of opts){
+      const nc=h.col+o.dx,nr=h.row+o.dy;
+      if(nc<0||nc>=COLS||nr<0||nr>=ROWS) continue;
+      if(snake.some(s=>s.col===nc&&s.row===nr)) continue;
+      if(neck&&nc===neck.col&&nr===neck.row) continue;
+      // preferir el lado con más espacio libre hacia adelante
+      let free=0;for(let k=1;k<=6;k++){const c=h.col+o.dx*k,r=h.row+o.dy*k;if(c<0||c>=COLS||r<0||r>=ROWS||snake.some(s=>s.col===c&&s.row===r))break;free++;}
+      if(free>bestFree){best=o;bestFree=free;}
+    }
+    if(best){dir={...best};nextDir={...best};}
   }
-  if(!ch){ // atrapado (muy raro): reposiciona corto al centro
-    const cx=Math.floor(COLS/2),cy=Math.floor(ROWS/2);
-    snake=[{col:cx+1,row:cy},{col:cx,row:cy},{col:cx-1,row:cy}];
-    ch={dx:1,dy:0};
+  hitInvulEnd=Date.now()+1500;
+  flashFrames=14;
+  playAudio('corte');
+  for(let p=0;p<14;p++){
+    const a=p/14*Math.PI*2;
+    cutParticles.push({x:h.col*CELL+CELL/2,y:h.row*CELL+CELL/2,vx:Math.cos(a)*3.2,vy:Math.sin(a)*3.2,alpha:1,r:2.2,life:24,color:'#7dd3fc',glow:'#ffffff'});
   }
-  dir={dx:ch.dx,dy:ch.dy};nextDir={dx:ch.dx,dy:ch.dy};escapeDir=null;
-  hitInvulEnd=Date.now()+1800; // gracia post-rescate
-  startCountdown(()=>{
-    phase='playing';
-    tickTmr=setInterval(tick,GAME_CFG.spd);
-    disTmr=setInterval(moveDis,Math.round(GAME_CFG.spd*2.6));
-    spawnTmr=setInterval(autoSpawn,2300);
-  });
+  toast('🛡️ ¡El escudo te salvó!','ac',1800);
+  updateHUD();
+}
+
+function crash(reason){
+  if(phase!=='playing'||isHitInvul()) return;
+  if(shield>0){useShield(reason);return;}
+  var msg='El sistema inmune colapsó...';
+  if(reason==='pared') msg='⚠️ Chocaste contra la pared.';
+  else if(reason==='cola') msg='🌀 Te mordiste la cola.';
+  else if(reason==='ray') msg='⚡ Un rayo te dio en la cabeza.';
+  else{var lbl=(INFO[reason]&&INFO[reason].lbl)||'Una enfermedad';msg='🦠 '+lbl.charAt(0)+lbl.slice(1).toLowerCase()+' te alcanzó la cabeza.';}
+  document.getElementById('go-st').textContent=msg;
+  playAudio('rescate');
+  gameOver();
 }
 
 // ═══════════════════════════════════════════════════
@@ -471,6 +501,64 @@ const WAVE_DUR=480;
 const gc=document.getElementById('gc');
 const ctx=gc.getContext('2d');
 gc.width=W; gc.height=H;
+
+// ── Modo móvil ──────────────────────────────────────
+function isMobileMode(){
+  const coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
+  return innerWidth<=620||(coarse&&Math.min(innerWidth,innerHeight)<=900);
+}
+function applyMobileClass(){document.body.classList.toggle('mob',isMobileMode());}
+// Espacio disponible para el tablero en modo móvil (px CSS)
+function boardArea(){
+  const tb=document.getElementById('topbar').offsetHeight+document.getElementById('prog').offsetHeight;
+  const lay=getComputedStyle(document.getElementById('layout'));
+  const padX=parseFloat(lay.paddingLeft)+parseFloat(lay.paddingRight)+2;
+  const padY=parseFloat(lay.paddingTop)+parseFloat(lay.paddingBottom)+2;
+  return {w:Math.max(200,innerWidth-padX),h:Math.max(200,innerHeight-tb-padY)};
+}
+// Elige columnas/filas para que cada casilla mida ~20-26 px en el celular
+// (antes, el tablero de 26 columnas quedaba en casillas de ~14 px).
+// Se mantiene un número total de casillas parecido al de escritorio.
+function chooseBoard(){
+  applyMobileClass();
+  if(!document.body.classList.contains('mob')){COLS=26;ROWS=22;}
+  else{
+    const a=boardArea();
+    const cellCss=Math.max(18,Math.min(30,Math.min(a.w,a.h)/17));
+    COLS=Math.max(12,Math.min(34,Math.floor(a.w/cellCss)));
+    ROWS=Math.max(12,Math.min(34,Math.floor(a.h/cellCss)));
+  }
+  W=COLS*CELL;H=ROWS*CELL;
+  sizeCanvas();
+}
+// ── Nitidez: resolución física = tamaño en pantalla × densidad (con tope) ──
+// DPR_CAP empieza en 2 y baja solo si el celular no mantiene la fluidez.
+let DPR_CAP=2, renderScale=1;
+function sizeCanvas(){
+  const mob=document.body.classList.contains('mob');
+  let cssW;
+  if(mob){
+    const a=boardArea();
+    const k=Math.min(a.w/W,a.h/H);
+    cssW=Math.floor(W*k);
+    const cssH=Math.floor(H*k);
+    gc.style.width=cssW+'px';gc.style.height=cssH+'px';
+  }else{
+    gc.style.width='';gc.style.height='';
+    cssW=document.getElementById('game-wrap').clientWidth||W;
+  }
+  const dpr=Math.min(window.devicePixelRatio||1,DPR_CAP);
+  renderScale=Math.max(0.5,cssW*dpr/W);
+  gc.width=Math.round(W*renderScale);gc.height=Math.round(H*renderScale);
+  ctx.setTransform(renderScale,0,0,renderScale,0,0);
+}
+let resizeTmr;
+function onResize(){
+  clearTimeout(resizeTmr);
+  resizeTmr=setTimeout(()=>{applyMobileClass();sizeCanvas();},120);
+}
+addEventListener('resize',onResize);
+addEventListener('orientationchange',onResize);
 const ec=document.getElementById('ecg-cv');
 const ectx=ec.getContext('2d');
 ec.width=210; ec.height=68;
@@ -667,9 +755,9 @@ function winToast(msg){
   },4200);
 }
 function checkMilestone(){
-  if(!milestoneShown&&score>=1800){
+  if(!milestoneShown&&score>=WIN_SCORE-700){
     milestoneShown=true;
-    winToast('🏆 ¡Ganaste el juego! Ahora ve por tu récord.');
+    winToast('🔥 ¡Ya casi! Faltan '+(WIN_SCORE-score)+' puntos para la meta.');
   }
 }
 
@@ -682,14 +770,16 @@ function globo(txt,delay=0){/* no-op: bubble removed from HUD */}
 // ═══════════════════════════════════════════════════
 // CUENTA REGRESIVA 3-2-1
 // ═══════════════════════════════════════════════════
-function startCountdown(cb){
+function startCountdown(cb,n){
   phase='countdown';
-  countdownVal=3;
+  countdownVal=n||3;
   countdownCb=cb;
   const step=()=>{
+    if(countdownCb!==cb) return; // cancelada (pausa)
     countdownVal--;
     if(countdownVal<=0){
-      if(countdownCb) countdownCb();
+      countdownCb=null;
+      cb();
     }else{
       setTimeout(step,1000);
     }
@@ -847,13 +937,14 @@ function drawItem(it){
   // label inferior
   const info=INFO[dType]||INFO[it.type];
   const lbl=info.lbl;
+  if(!lbl) return;
   const textCol=it.dis?'#f59e0b':info.bad?'#ff7070':'#b0e2ff';
   ctx.save();
-  ctx.font='700 7px Nunito,sans-serif';ctx.textAlign='center';
-  const ly=it.row*CELL+CELL-1;
+  ctx.font='800 8.5px Nunito,sans-serif';ctx.textAlign='center';
+  const ly=it.row*CELL+CELL;
   const tw=ctx.measureText(lbl).width+5;
-  ctx.fillStyle='rgba(14,1,3,.7)';
-  ctx.fillRect(x-tw/2,ly-7,tw,8);
+  ctx.fillStyle='rgba(14,1,3,.75)';
+  ctx.fillRect(x-tw/2,ly-8,tw,10);
   ctx.fillStyle=textCol;
   ctx.fillText(lbl,x,ly);
   ctx.restore();
@@ -886,6 +977,11 @@ function drawSnake(){
     }
     const p=isHead?1:2;
     rrect(ctx,x+p,y+p,CELL-p*2,CELL-p*2,4);ctx.fill();
+    if(isHead&&shield>0){
+      ctx.save();ctx.globalAlpha=0.55+0.35*Math.sin(Date.now()/250);
+      ctx.strokeStyle='#7dd3fc';ctx.lineWidth=2.5;ctx.shadowColor='#7dd3fc';ctx.shadowBlur=12;
+      ctx.beginPath();ctx.arc(x+CELL/2,y+CELL/2,CELL*.68,0,Math.PI*2);ctx.stroke();ctx.restore();
+    }
     if(isHead){
       const ex=x+CELL/2+dir.dx*CELL*.28;
       const ey=y+CELL/2+dir.dy*CELL*.28;
@@ -909,8 +1005,8 @@ function rrect(ctx,x,y,w,h,r){
 function drawBullets(){
   bullets.forEach(b=>{
     ctx.save();ctx.shadowColor='#00d4ff';ctx.shadowBlur=12;
-    ctx.fillStyle='#00d4ff';ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(b.x-b.dx*6,b.y-b.dy*6,2.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#00d4ff';ctx.beginPath();ctx.arc(b.x,b.y,5,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(b.x-b.dx*1.5,b.y-b.dy*1.5,3.5,0,Math.PI*2);ctx.fill();
     ctx.restore();
   });
 }
@@ -944,10 +1040,58 @@ function drawRays(){
 // RENDER LOOP
 // ═══════════════════════════════════════════════════
 let lastECG=0;
+// Paso fijo: los efectos por cuadro (rayos, partículas, textos) avanzan a 60 pasos
+// por segundo reales aunque el celular dibuje a menos FPS o la pantalla sea de 120 Hz.
+// (La serpiente y las enfermedades ya se movían con temporizadores.)
+const STEP=1000/60, MAX_STEPS=5;
+let lastT=0, acc=0;
+function stepFx(){
+  if(phase==='playing'){tickBullets();tickRays();}
+  for(let i=cutSegs.length-1;i>=0;i--){
+    const s=cutSegs[i];s.alpha-=0.055;s.life--;
+    if(s.alpha<=0||s.life<=0) cutSegs.splice(i,1);
+  }
+  for(let i=cutParticles.length-1;i>=0;i--){
+    const p=cutParticles[i];
+    p.x+=p.vx;p.y+=p.vy;p.vx*=.92;p.vy*=.92; // fricción
+    p.alpha-=0.038;p.life--;
+    if(p.alpha<=0||p.life<=0) cutParticles.splice(i,1);
+  }
+  for(let i=floats.length-1;i>=0;i--){
+    const f=floats[i];f.y+=f.vy;f.alpha-=.014;f.life--;
+    if(f.life<=0||f.alpha<=0)floats.splice(i,1);
+  }
+  for(let i=eritFlashes.length-1;i>=0;i--){
+    const f=eritFlashes[i];
+    f.alpha-=0.11; // ~9 pasos = ~150ms
+    f.scale+=0.04; // se expande levemente al desaparecer
+    if(f.alpha<=0) eritFlashes.splice(i,1);
+  }
+  if(flashFrames>0) flashFrames--;
+}
+// Resolución adaptativa: si el juego no llega a ~50 FPS, baja la resolución
+let perfFrames=0, perfT0=0;
+function adaptResolution(ts){
+  if(phase!=='playing'||DPR_CAP<=1||(window.devicePixelRatio||1)<=1){perfFrames=0;return;}
+  if(perfFrames===0) perfT0=ts;
+  perfFrames++;
+  if(ts-perfT0>=1500){
+    const fps=perfFrames*1000/(ts-perfT0);
+    perfFrames=0;
+    if(fps<30){DPR_CAP=1;sizeCanvas();}
+    else if(fps<50){DPR_CAP=Math.max(1,DPR_CAP-0.5);sizeCanvas();}
+  }
+}
 function render(ts){
+  if(!lastT) lastT=ts;
+  let elapsed=ts-lastT;lastT=ts;
+  if(elapsed>250) elapsed=250; // pestaña en segundo plano: no intentar recuperar
   if(phase==='playing'||phase==='paused'){
-    // move bullets / rays every frame for smooth motion
-    if(phase==='playing'){tickBullets();tickRays();tickWave();}
+    acc+=elapsed;
+    let steps=0;
+    while(acc>=STEP&&steps<MAX_STEPS){stepFx();acc-=STEP;steps++;}
+    if(steps>=MAX_STEPS) acc=0;
+    if(phase==='playing') tickWave(); // la onda ya depende del reloj
     drawBG();
     items.forEach(drawItem);
     drawSnake();
@@ -955,55 +1099,41 @@ function render(ts){
     drawRays();
     drawWave();
     // ── Segmentos desprendidos (corte de cuerpo) ──────
-    for(let i=cutSegs.length-1;i>=0;i--){
-      const s=cutSegs[i];
-      ctx.save();ctx.globalAlpha=s.alpha;
+    cutSegs.forEach(s=>{
+      ctx.save();ctx.globalAlpha=Math.max(0,s.alpha);
       ctx.shadowColor='#ef4444';ctx.shadowBlur=10;
       ctx.fillStyle=`rgb(${Math.round(220*s.alpha+35)},${Math.round(60*s.alpha)},${Math.round(60*s.alpha)})`;
       rrect(ctx,s.x-CELL/2+2,s.y-CELL/2+2,CELL-4,CELL-4,4);ctx.fill();
       ctx.restore();
-      s.alpha-=0.055;s.life--;
-      if(s.alpha<=0||s.life<=0) cutSegs.splice(i,1);
-    }
+    });
     // ── Partículas del corte ──────────────────────────
-    for(let i=cutParticles.length-1;i>=0;i--){
-      const p=cutParticles[i];
-      ctx.save();ctx.globalAlpha=p.alpha;
+    cutParticles.forEach(p=>{
+      ctx.save();ctx.globalAlpha=Math.max(0,p.alpha);
       ctx.fillStyle=p.color||'#ff5555';ctx.shadowColor=p.glow||'#ff0000';ctx.shadowBlur=8;
       ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
       ctx.restore();
-      p.x+=p.vx;p.y+=p.vy;p.vx*=.92;p.vy*=.92; // fricción
-      p.alpha-=0.038;p.life--;
-      if(p.alpha<=0||p.life<=0) cutParticles.splice(i,1);
-    }
+    });
     // floating texts
-    for(let i=floats.length-1;i>=0;i--){
-      const f=floats[i];
-      ctx.save();ctx.globalAlpha=f.alpha;
-      ctx.font='bold 11px Nunito,sans-serif';ctx.fillStyle=f.color;
+    floats.forEach(f=>{
+      ctx.save();ctx.globalAlpha=Math.max(0,f.alpha);
+      ctx.font='bold 13px Nunito,sans-serif';ctx.fillStyle=f.color;
       ctx.textAlign='center';ctx.shadowColor=f.color;ctx.shadowBlur=6;
       ctx.fillText(f.txt,f.x,f.y);ctx.restore();
-      f.y+=f.vy;f.alpha-=.014;f.life--;
-      if(f.life<=0||f.alpha<=0)floats.splice(i,1);
-    }
+    });
     // Flashes de engullido del eritrocito (sprite que se expande y desvanece ~150ms)
-    for(let i=eritFlashes.length-1;i>=0;i--){
-      const f=eritFlashes[i];
+    eritFlashes.forEach(f=>{
       const dw=CELL*0.88*f.scale, dh=dw*(410/512);
       ctx.save();
-      ctx.globalAlpha=f.alpha;
+      ctx.globalAlpha=Math.max(0,f.alpha);
       ctx.shadowColor='#ff6666'; ctx.shadowBlur=24*f.alpha;
       if(eritSpriteOk) ctx.drawImage(eritSprite, f.x-dw/2, f.y-dh/2, dw, dh);
       else{ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(f.x,f.y,dw/2,0,Math.PI*2);ctx.fill();}
       ctx.restore();
-      f.alpha -= 0.11; // ~9 frames = ~150ms a 60fps
-      f.scale += 0.04; // se expande levemente al desaparecer
-      if(f.alpha<=0) eritFlashes.splice(i,1);
-    }
+    });
     // damage flash
     if(flashFrames>0){
       ctx.fillStyle=`rgba(255,0,0,${(flashFrames/22)*.28})`;
-      ctx.fillRect(0,0,W,H);flashFrames--;
+      ctx.fillRect(0,0,W,H);
     }
   }else if(phase==='countdown'){
     // Dibuja el estado del juego detrás para que el jugador se reubique
@@ -1022,7 +1152,7 @@ function render(ts){
     ctx.fillStyle='#00d4ff';
     ctx.fillText(countdownVal,W/2,H/2-10);
     // Subtexto
-    ctx.font='700 13px Nunito,sans-serif';
+    ctx.font='700 16px Nunito,sans-serif';
     ctx.shadowBlur=0;ctx.fillStyle='rgba(226,240,255,.75)';
     ctx.fillText('Prepárate...',W/2,H/2+52);
     ctx.restore();
@@ -1032,7 +1162,8 @@ function render(ts){
     ctx.font='bold 18px Nunito,sans-serif';ctx.fillStyle='#e2f0ff';
     ctx.textAlign='center';ctx.fillText('Listo para comenzar...',W/2,H/2);ctx.restore();
   }
-  if(ts-lastECG>28){tickECG();drawECG();lastECG=ts;}
+  adaptResolution(ts);
+  if(ts-lastECG>28&&!document.body.classList.contains('mob')){tickECG();drawECG();lastECG=ts;}
   // immune HUD (every frame for smooth countdown)
   if(typeof immuneEnd!=='undefined'){
     const rem=Math.max(0,immuneEnd-Date.now());
@@ -1048,15 +1179,87 @@ function render(ts){
       if(lbl) lbl.style.color='#00d4ff';
       if(mob){mob.style.opacity='1';mob.textContent='INMUNE\n'+s+'s';}
       if(hud) hud.textContent=s+'s';
+      if(hud&&isShooting()) hud.textContent='🛡️'+s+' 🔫'+Math.ceil((shootEnd-Date.now())/1000);
     }else{
       if(lbl){lbl.textContent='Sin activar';lbl.style.color='var(--muted)';}
       if(mob){mob.style.opacity='.4';mob.textContent='INMUNE\nOFF';}
-      if(hud) hud.textContent='—';
+      if(hud) hud.textContent=isShooting()?'🔫 '+Math.ceil((shootEnd-Date.now())/1000)+'s':'—';
     }
   }
+  {const hud=document.getElementById('h-immune');if(hud&&!isImmune()&&!isShooting()) hud.textContent=shield>0?'🛡️':'—';}
   requestAnimationFrame(render);
 }
 requestAnimationFrame(render);
+
+// ═══════════════════════════════════════════════════
+// PROGRESO GUARDADO (localStorage)
+// best: mejor puntaje · wins: victorias · plays: partidas · bestLen: serpiente más larga
+// (el sonido ya se guardaba aparte en 'snake_audio_muted')
+// ═══════════════════════════════════════════════════
+const SAVE_KEY='serpiente_sanguinea_v1';
+function loadSave(){
+  try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');return (d&&typeof d==='object')?d:{};}
+  catch(e){return {};}
+}
+function writeSave(patch){
+  const d=loadSave();
+  Object.assign(d,patch);
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));}catch(e){}
+  return d;
+}
+let maxLen=3;
+function saveRun(won){
+  const d=loadSave();
+  const patch={};
+  if((score||0)>(d.best||0)) patch.best=score;
+  if(maxLen>(d.bestLen||0)) patch.bestLen=maxLen;
+  if(won) patch.wins=(d.wins||0)+1;
+  const isNew=!!patch.best;
+  writeSave(patch);
+  _bestCache=null;
+  updateBestUI();
+  return isNew;
+}
+function updateBestUI(){
+  const d=loadSave();
+  const hb=document.getElementById('h-best');
+  if(hb) hb.textContent=Math.max(d.best||0,phase==='playing'?score:0);
+}
+function recordLine(){
+  const d=loadSave();
+  if(!d.plays) return '';
+  let t='🏆 Récord: <b>'+(d.best||0)+'</b> pts';
+  if(d.bestLen) t+=' · 🐍 Más larga: <b>'+d.bestLen+'</b>';
+  if(d.wins) t+=' · ⭐ Victorias: <b>'+d.wins+'</b>';
+  return t;
+}
+
+// ═══════════════════════════════════════════════════
+// PAUSA AUTOMÁTICA al salir de la app / cambiar de pestaña
+// (antes la serpiente seguía avanzando en segundo plano y chocaba)
+// ═══════════════════════════════════════════════════
+let pauseInfo=null;
+function pauseGame(){
+  if(phase!=='playing'&&phase!=='countdown') return;
+  if(!frozen) freezeClock(); // si ya venía de una pregunta, el reloj ya está detenido
+  pauseInfo=true;
+  countdownCb=null; // anula una cuenta regresiva en curso
+  phase='paused';
+  saveRun(false);
+  try{AUDIO.ambiente.pause();}catch(e){}
+  document.getElementById('ov-pause').classList.add('show');
+}
+function resumeFromPause(){
+  if(phase!=='paused'||!pauseInfo) return;
+  document.getElementById('ov-pause').classList.remove('show');
+  // el tiempo en pausa no consume la inmunidad, el escudo ni el disparo
+  thawClock(1500);
+  pauseInfo=null;
+  unlockAudio();startMusic();
+  startCountdown(()=>{phase='playing';restartTimers();});
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden) pauseGame();});
+addEventListener('pagehide',()=>{if(phase==='playing') saveRun(false);});
 
 // ═══════════════════════════════════════════════════
 // INIT
@@ -1066,7 +1269,8 @@ function initGame(){
   stats={eng:0,kil:0,los:0,sht:0};
   rays.length=0;cutSegs.length=0;cutParticles.length=0;hitInvulEnd=0;waveActive=false;
   BAD.forEach(d=>disAppearCounts[d]=0);
-  updateHUD();updateHPUI();
+  chooseBoard();
+  updateHUD();updateHPUI();updateBestUI();
   sina('Bienvenido al torrente sanguíneo. Tu misión: llegar a 2500 puntos.');
   globo('¡Wepa! ¡Prepárate pa defender este cuerpo, mi pana! ¡2500 puntos y ganamos!');
   showBrief();
@@ -1075,13 +1279,20 @@ function initGame(){
 function startGame(){
   lives=3;score=0;immuneEnd=0;wallChances=2;milestoneShown=false;
   stats={eng:0,kil:0,los:0,sht:0};
-  snake=[
-    {col:Math.floor(COLS/2)+1,row:Math.floor(ROWS/2)},
-    {col:Math.floor(COLS/2),  row:Math.floor(ROWS/2)},
-    {col:Math.floor(COLS/2)-1,row:Math.floor(ROWS/2)},
-  ];
-  dir={dx:1,dy:0};nextDir={dx:1,dy:0};
+  chooseBoard();
+  maxLen=3;
+  writeSave({plays:(loadSave().plays||0)+1});
+  const cx0=Math.floor(COLS/2),cy0=Math.floor(ROWS/2);
+  if(ROWS>COLS){
+    // tablero vertical (celular): arranca hacia arriba, por el lado largo
+    snake=[{col:cx0,row:cy0-1},{col:cx0,row:cy0},{col:cx0,row:cy0+1}];
+    dir={dx:0,dy:-1};nextDir={dx:0,dy:-1};
+  }else{
+    snake=[{col:cx0+1,row:cy0},{col:cx0,row:cy0},{col:cx0-1,row:cy0}];
+    dir={dx:1,dy:0};nextDir={dx:1,dy:0};
+  }
   items=[];floats=[];eritFlashes=[];flashFrames=0;
+  bullets.length=0;shootEnd=0;frozen=null;
   rays.length=0;cutSegs.length=0;cutParticles.length=0;hitInvulEnd=0;waveActive=false;
   BAD.forEach(d=>disAppearCounts[d]=0);
   spawnItem();
@@ -1162,10 +1373,7 @@ function spawnSecondDis(){
     serpDir:1,serpVDir:1,serpPhase:'h',serpVCount:0,
     spawnedAt:Date.now(),
   });
-  // Añadir píldora junto a la 2ª enfermedad
-  spawnPill();
   addFloat(p.col,p.row-1,'⚠️ 2ª ENFERMEDAD','#ff7070');
-  sina('¡Dos enfermedades activas! Hay una PÍLDORA en pantalla — úsala para limpiar el campo.',300);
 }
 // ── Coloca una píldora en una celda libre ────────────────
 function spawnPill(){
@@ -1256,11 +1464,6 @@ function spawnItem(force){
 
 function autoSpawn(){
   if(phase!=='playing') return;
-  if(!isImmune()&&!items.some(it=>it.type==='leucocito')){
-    spawnItem('leucocito');
-    sina('¡Sin inmunidad activa! Apareció un Leucocito — ¡engúllelo para activar tu poder!');
-    return;
-  }
   spawnItem();
 }
 
@@ -1363,9 +1566,9 @@ function tick(){
   const head=snake[0];
   const nh={col:head.col+dir.dx,row:head.row+dir.dy};
   // wall
-  if(nh.col<0||nh.col>=COLS||nh.row<0||nh.row>=ROWS){showQuestion('pared');return;}
+  if(nh.col<0||nh.col>=COLS||nh.row<0||nh.row>=ROWS){crash('pared');return;}
   // self
-  if(snake.some(s=>s.col===nh.col&&s.row===nh.row)){showQuestion('cola');return;}
+  if(snake.some(s=>s.col===nh.col&&s.row===nh.row)){crash('cola');return;}
   const hitIdx=items.findIndex(it=>it.col===nh.col&&it.row===nh.row);
   snake.unshift(nh);
   if(hitIdx!==-1){
@@ -1405,19 +1608,11 @@ function eatGood(it,idx){
   items.splice(idx,1);
   score+=info.pts;stats.eng++;
   checkMilestone();
-  it.type==='leucocito'?playAudio('leucocito'):playAudioPoly('bueno'); // bueno es polifónico (comer rápido)
+  playAudioPoly('bueno'); // bueno es polifónico (comer rápido)
   addFloat(it.col,it.row,`+${info.pts}`,'#22c55e');
   // Flash de engullido para eritrocito con sprite
   if(it.type==='eritrocito'){
     eritFlashes.push({x:it.col*CELL+CELL/2, y:it.row*CELL+CELL/2, alpha:1, scale:1});
-  }
-  if(it.type==='leucocito'){
-    immuneEnd=Date.now()+IMMUNE_DUR;
-    stats.sht++;
-    addFloat(it.col,it.row-1,'⚡ INMUNE 10s','#ffffff');
-    toast('🛡️ Leucocito → ¡Inmunidad activada! Engulle enfermedades','ac');
-    sina('Leucocito engullido — sistema inmune activado. Tienes 10 segundos para engullir enfermedades directamente.',200);
-    globo('¡WEPA! ¡Te pusiste blanco! ¡Cómete todas esas enfermedades ahora, bróder!',600);
   }
   setTimeout(()=>spawnItem(),1100);
   updateObjUI();updateHUD();
@@ -1615,7 +1810,7 @@ function damage(reason){
 }
 
 // ── Cabeza toca enfermedad o rayo → activa el rescate (pregunta) ──
-function headGameOver(src){ showQuestion(src); }
+function headGameOver(src){ crash(src); }
 
 // ── Cuerpo toca enfermedad o rayo → corte proporcional ──
 function cutSnake(hitIdx,src){
@@ -1670,12 +1865,15 @@ function checkDone(){
 // ═══════════════════════════════════════════════════
 function gameOver(sfxKey){
   clearInterval(tickTmr);clearInterval(disTmr);clearInterval(spawnTmr);
+  const isNew=saveRun(false);
   phase='gameover';
   stopMusic();
+  document.getElementById('go-rec').innerHTML=(isNew?'🎉 <b>¡Nuevo récord!</b> '+score+' pts<br>':score+' pts · ')+recordLine();
   setTimeout(()=>{
     document.getElementById('ov-gameover').classList.add('show');
+    const rb=document.getElementById('btn-retry');if(rb)rb.focus({preventScroll:true});
     playAudio(sfxKey || 'gameover'); // sincronizado con la aparición del overlay
-  },600);
+  },300);
   if (window.parent !== window) {
     window.parent.postMessage({
       tipo: 'resultado_juego',
@@ -1686,17 +1884,57 @@ function gameOver(sfxKey){
     }, '*');
   }
 }
+// Reinicio rápido: un toque lleva a la pregunta rápida (sin pasar por la portada)
 function retryLv(){
   document.getElementById('ov-gameover').classList.remove('show');
-  setTimeout(()=>showBrief(),300);
+  document.getElementById('ov-vic').classList.remove('show');
+  unlockAudio();startMusic();
+  showPreQuestion();
 }
+// ── Pregunta rápida antes de la partida ──────────────
+function showPreQuestion(){
+  phase='prequestion';
+  let q;
+  do{q=QUESTIONS[Math.floor(Math.random()*QUESTIONS.length)];}while(q===lastQ&&QUESTIONS.length>1);
+  lastQ=q;
+  document.getElementById('pre-q').textContent=q.q;
+  const fb=document.getElementById('pre-fb');fb.textContent='';
+  const el=document.getElementById('pre-opts');el.innerHTML='';
+  let done=false;
+  const go=(withShield)=>{
+    document.getElementById('ov-pre').classList.remove('show');
+    startGame();
+    shield=withShield?1:0;
+    updateHUD();
+  };
+  q.opts.forEach((opt,i)=>{
+    const b=document.createElement('button');
+    b.className='q-opt';b.textContent=opt;
+    b.onclick=()=>{
+      if(done) return;done=true;
+      const ok=i===q.ans;
+      el.querySelectorAll('.q-opt').forEach((x,k)=>{x.disabled=true;if(k===q.ans)x.classList.add('correct');else if(x===b&&!ok)x.classList.add('wrong');});
+      if(ok){playAudio('correcto');fb.style.color='var(--green)';fb.textContent='✓ ¡Correcto! Arrancas con 🛡️ escudo';}
+      else{playAudio('incorrecto');fb.style.color='var(--red)';fb.textContent='✗ Era: '+q.opts[q.ans];}
+      setTimeout(()=>go(ok),ok?700:1400);
+    };
+    el.appendChild(b);
+  });
+  document.getElementById('pre-skip').onclick=()=>{if(done)return;done=true;go(false);};
+  document.getElementById('ov-pre').classList.add('show');
+}
+document.addEventListener('keydown',e=>{
+  if((phase==='gameover'||phase==='levelend')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();retryLv();}
+});
 function goMenu(){
   document.getElementById('ov-gameover').classList.remove('show');
   setTimeout(()=>initGame(),300);
 }
 
 function victory(){
+  const isNew=saveRun(true);
   document.getElementById('v-pts').textContent=score+' pts';
+  document.getElementById('v-rec').innerHTML=(isNew?'🎉 <b>¡Nuevo récord!</b><br>':'')+recordLine();
   document.getElementById('ov-vic').classList.add('show');
   confetti();
   playAudio('victoria');
@@ -1720,13 +1958,14 @@ function showBrief(){
   const ol=document.getElementById('ov-objs');
   ol.innerHTML='<div style="font-size:.68rem;color:var(--muted);font-weight:800;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">Objetivo:</div>';
   BRIEF.objs.forEach(o=>{ol.innerHTML+=`<div class="ov-obj"><span style="color:var(--accent)">▸</span><span>${o}</span></div>`;});
+  document.getElementById('ov-rec').innerHTML=recordLine();
   const btn=document.getElementById('ov-go');
   btn.textContent='¡COMENZAR!';
   btn.onclick=()=>{
     unlockAudio();   // prima todos los elementos dentro del gesto
     startMusic();    // arranca música directamente en el gesto (sin setTimeout)
     document.getElementById('ov-brief').classList.remove('show');
-    setTimeout(()=>startGame(),300);
+    showPreQuestion();
   };
   document.getElementById('ov-brief').classList.add('show');
 }
@@ -1736,6 +1975,10 @@ function showBrief(){
 // ═══════════════════════════════════════════════════
 function updateHUD(){
   document.getElementById('h-score').textContent=score;
+  document.getElementById('prog-fill').style.width=Math.min(100,(score||0)/WIN_SCORE*100)+'%';
+  if(snake&&snake.length>maxLen) maxLen=snake.length;
+  const hb=document.getElementById('h-best');
+  if(hb){const b=loadSaveCached();if(score>b) hb.textContent=score;}
   const ch=document.getElementById('h-chances');
   if(ch) ch.textContent='🧠'.repeat(Math.max(0,wallChances))+'💀'.repeat(Math.max(0,2-wallChances));
   document.getElementById('s-eng').textContent=stats.eng;
@@ -1743,6 +1986,9 @@ function updateHUD(){
   document.getElementById('s-sht').textContent=stats.sht;
   if(snake) document.getElementById('s-len').textContent=snake.length;
 }
+// lectura del récord sin tocar localStorage en cada paso de la serpiente
+let _bestCache=null;
+function loadSaveCached(){if(_bestCache===null)_bestCache=loadSave().best||0;return _bestCache;}
 function updateHPUI(){ /* sistema de vidas removido — modo clásico (muerte instantánea) */ }
 function updateLvLabel(){
   document.getElementById('lv-lbl').textContent='MODO LIBRE';
