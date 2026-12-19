@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14030a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Serpiente Sanguínea · Prototipo</title>
-<meta name="claude:search" content="Juego de arcade para celular: una serpiente recorre un vaso sanguíneo comiendo nutrientes mientras virus, bacterias y parásitos la persiguen, un tipo por nivel, con un jefe al final. Se juega deslizando el dedo; cada enemigo tiene su defensa (anticuerpo, glóbulo blanco o eosinófilo) y el cuerpo de la serpiente sirve para encerrarlos. Estilo falso 3D en rojos y turquesa, parecido a snake mezclado con un juego de laberinto.">
+<title>Serpiente Sanguínea</title>
+<meta name="claude:search" content="Juego de arcade para celular: una serpiente recorre los órganos del cuerpo (corazón y vasos, pulmones) comiendo nutrientes mientras virus, bacterias y parásitos la persiguen, con un jefe por nivel y una serpiente rival de cáncer como superjefe. Se juega deslizando el dedo; cada enemigo tiene su defensa (anticuerpo, glóbulo blanco, eosinófilo, célula NK), hay un monitor de signos vitales y un perfil donde el cuerpo se arma con los órganos salvados. Estilo falso 3D, parecido a snake mezclado con un juego de laberinto.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;position:fixed;width:100%}
@@ -17,8 +17,8 @@ html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple
 .lbl{font-size:9px;letter-spacing:1.5px;font-weight:800;color:#ffb3bf;opacity:.8}
 .val{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 #score{color:#ffd479}
-#lives{display:flex;gap:4px;margin-left:2px}
-#lives svg{width:20px;height:18px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+#lives{display:flex;gap:3px;margin-left:0}
+#lives svg{width:18px;height:16px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
 #lives svg.off{filter:none;opacity:.9}
 .q{font-size:19px;font-weight:800;line-height:1.3;margin:4px 0 14px;color:#fff}
 .ans{display:block;width:100%;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:13px;margin-top:9px;font-weight:800;font-size:16px;line-height:1.2;font-family:inherit;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));box-shadow:0 4px 0 rgba(0,0,0,.35)}
@@ -31,9 +31,21 @@ html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple
 .fuse.stop b{animation-play-state:paused}.fuse.stop i{display:none}
 @keyframes burn{to{width:0}}
 @keyframes spark{from{transform:scale(.8) rotate(0)}to{transform:scale(1.25) rotate(40deg)}}
+.qbonus{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:6px;color:#ffd479;font-weight:900;font-size:13px;letter-spacing:1.5px}
+.qbonus b{font-size:34px;line-height:1;color:#ffe27a;text-shadow:0 0 14px rgba(255,212,121,.7)}
+.qbonus small{font-size:12px;letter-spacing:0;color:#cfe;font-weight:700}
 .qt{font-size:12px;letter-spacing:1.5px;font-weight:800;color:#ffd479}
 .sp{flex:1}
-.ib{pointer-events:auto;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));color:#fff;font-size:16px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-family:inherit}
+.sc{position:relative;overflow:hidden}
+#helmBar{position:absolute;left:0;bottom:0;height:4px;width:0;background:linear-gradient(90deg,#7fb2ff,#e8f2ff);box-shadow:0 0 6px #a9c4ea}
+/* monitor de signos vitales */
+.mon{display:flex;align-items:center;gap:6px;padding:4px 7px;min-width:0;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.35));border-color:rgba(120,255,200,.18)}
+#ecg{width:58px;height:30px;display:block;border-radius:5px;background:#03110c}
+.vit{display:flex;flex-direction:column;gap:1px;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
+.vit b{font-size:11px;font-weight:900;color:#4dff9a;transition:color .4s}
+.vit b.warn{color:#ffd23f}.vit b.bad{color:#ff4d5e}
+@media (max-width:370px){#ecg{width:44px}.box{padding:5px 8px;min-width:56px}}
+.ib{pointer-events:auto;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));color:#fff;font-size:16px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-family:inherit}
 .ib:active{transform:scale(.93)}
 .ib.off{opacity:.45}
 #bar{position:fixed;height:7px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;z-index:2;pointer-events:none}
@@ -63,14 +75,47 @@ h2{font-size:26px;font-weight:900;margin-bottom:6px}
 .stars{font-size:38px;letter-spacing:6px;margin:4px 0 6px;color:rgba(255,255,255,.15)}
 .stars b{color:#ffd479;text-shadow:0 0 12px rgba(255,212,121,.7)}
 .rec{font-size:13px;color:#8ff5e6;font-weight:800;margin-bottom:14px}
+.card{max-height:calc(100% - 8px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+/* cuerpo: mapa y perfil */
+.bodybox{margin:2px auto 8px;width:min(100%,190px,19vh)}.bodybox.sm{width:min(60%,120px,12vh)}
+.bodybox svg{width:100%;height:auto;display:block;overflow:visible}
+.org *{fill:rgba(255,255,255,.05);stroke:rgba(255,200,215,.35);stroke-width:1.2;stroke-dasharray:3 2.5}
+.org .ln{fill:none}
+.org.skin *{fill:rgba(255,255,255,.03)}
+.org.saved{filter:drop-shadow(0 0 3px var(--c))}
+.org.saved *{fill:var(--c);stroke:rgba(0,0,0,.35);stroke-dasharray:none}
+.org.saved .ln{fill:none;stroke:rgba(0,0,0,.35)}
+.org.skin.saved *{fill-opacity:.4}
+.org.open *{fill:#4a2a24;stroke:#ffd479;stroke-dasharray:none;stroke-width:1.6}
+.org.open .ln{fill:none}
+.org.open{animation:orgGlow 1.3s ease-in-out infinite}
+@keyframes orgGlow{50%{opacity:.5}}
+.org.beat,.org.breath,.org.fresh{transform-box:fill-box;transform-origin:center}
+.org.beat{animation:beat 1.1s infinite}.org.breath{animation:breath 3.2s ease-in-out infinite}
+.org.fresh{animation:fresh 1.4s cubic-bezier(.2,1.5,.4,1)}
+@keyframes beat{0%,100%{transform:scale(1)}14%{transform:scale(1.15)}28%{transform:scale(1)}42%{transform:scale(1.08)}}
+@keyframes breath{50%{transform:scale(1.06)}}
+@keyframes fresh{0%{transform:scale(2.4);opacity:0}60%{opacity:1}100%{transform:scale(1)}}
+.hit{fill:transparent;stroke:none;cursor:pointer}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:2px 0 4px}
+.chip{display:flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:9px 13px;background:rgba(255,255,255,.09);color:#fff;font:800 14px/1 system-ui,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.chip:active{transform:translateY(2px)}
+.chip i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 6px currentColor}
+.chip.lock{opacity:.45;box-shadow:none}
+.chip small{color:#ffd479;font-weight:900;font-size:12px}
+.lvb{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:15px;letter-spacing:.5px;padding:13px 16px}
+.lvb .st{color:#ffd479;letter-spacing:1px;flex:0 0 auto}
+.btn.lock{opacity:.4}
+.adbox{margin:8px 0 16px;padding:38px 12px;border:2px dashed rgba(255,255,255,.25);border-radius:14px;font-weight:800;font-size:18px;color:#ffe9ee}.adbox small{font-size:12px;opacity:.7;font-weight:700}
+.btn:disabled{opacity:.55}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="probe"></div>
 <div id="hud">
-  <div class="box"><div class="lbl">PUNTOS</div><div class="val" id="score">0</div></div>
-  <div class="box"><div class="lbl">RÉCORD</div><div class="val" id="best">0</div></div>
+  <div class="box sc"><div class="lbl">PUNTOS</div><div class="val" id="score">0</div><i id="helmBar"></i></div>
+  <div class="box mon" id="mon"><canvas id="ecg"></canvas><div class="vit"><b id="vHr">♥ 75</b><b id="v2">PA 120/80</b></div></div>
   <div id="lives"></div>
   <div class="sp"></div>
   <button class="ib" id="bMute" aria-label="Sonido">♪</button>
@@ -193,6 +238,340 @@ const MAP5=[
   ".............",
   "e...........e"
 ];
+/* ---- Pulmones ---- */
+const MAPL1=[ // dos bronquios arriba
+  "o...........o",
+  ".............",
+  ".............",
+  "...#.....#...",
+  "...#.....#...",
+  "...#.....#...",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  "......S......",
+  ".............",
+  ".............",
+  "o...........o"
+];
+const MAPL2=[
+  "o...........o",
+  ".............",
+  ".............",
+  ".............",
+  "........###..",
+  ".............",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  "..###........",
+  ".............",
+  "......S......",
+  ".............",
+  ".............",
+  "o...........o"
+];
+const MAPL3=[ // granulomas de 2x2
+  "o...........o",
+  ".............",
+  ".............",
+  "..##.........",
+  "..##.........",
+  ".............",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  ".........##..",
+  ".........##..",
+  "......S......",
+  ".............",
+  ".............",
+  "o...........o"
+];
+const MAPL4=[
+  "a...........w",
+  ".............",
+  ".............",
+  "...#.....#...",
+  "...#.....#...",
+  ".............",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  "...#.....#...",
+  "...#.....#...",
+  "......S......",
+  ".............",
+  ".............",
+  "w...........a"
+];
+const MAPC=[ // superjefe: la serpiente cáncer ('C'); pocos bloques: pelea cuerpo a cuerpo
+  ".............",
+  ".............",
+  "......C......",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  "...#.....#...",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  "......S......",
+  ".............",
+  ".............",
+  "............."
+];
+/* ---- Estómago e intestino ---- */
+const MAPE1=[
+  "o...........o",
+  ".............",
+  ".............",
+  ".............",
+  ".....###.....",
+  ".............",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  ".............",
+  ".#.........#.",
+  ".#...S.....#.",
+  ".............",
+  ".............",
+  "o...........o"
+];
+const MAPE2=[
+  "o...........o",
+  ".............",
+  ".............",
+  "..#.......#..",
+  "..#.......#..",
+  ".............",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  "......S......",
+  ".............",
+  ".............",
+  "o...........o"
+];
+const MAPE3=[ // pliegues del intestino: la ameba los atraviesa
+  "o...........o",
+  ".............",
+  "..####.####..",
+  ".............",
+  ".............",
+  "..#.......#..",
+  "..#.......#..",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  "..#.......#..",
+  "..#.......#..",
+  ".............",
+  "......S......",
+  "..####.####..",
+  ".............",
+  "o...........o"
+];
+const MAPE4=[
+  "a...........w",
+  ".............",
+  ".............",
+  "....##.##....",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  ".............",
+  "....##.##....",
+  "......S......",
+  ".............",
+  ".............",
+  "e...........e"
+];
+const MAPEC=[
+  ".............",
+  ".............",
+  "......C......",
+  ".............",
+  ".............",
+  ".............",
+  "......#......",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  "......#......",
+  ".............",
+  ".............",
+  "......S......",
+  ".............",
+  ".............",
+  "............."
+];
+/* ---- Hígado ---- */
+const MAPH1=[ // lobulillos: bloques pequeños repartidos
+  "o...........o",
+  ".............",
+  "..##.....##..",
+  ".............",
+  ".............",
+  "......#......",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  "......#......",
+  ".............",
+  "..##.S...##..",
+  ".............",
+  ".............",
+  "o...........o"
+];
+const MAPH2=[
+  "o...........o",
+  ".............",
+  ".............",
+  "...#.....#...",
+  "...#.....#...",
+  ".............",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  ".............",
+  "...#.....#...",
+  "...#..S..#...",
+  ".............",
+  ".............",
+  "o...........o"
+];
+const MAPH3=[ // quiste grande en el centro de arriba
+  "o...........o",
+  ".............",
+  ".............",
+  ".....###.....",
+  "....#...#....",
+  ".....###.....",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  ".##.......##.",
+  ".............",
+  "......S......",
+  ".............",
+  ".............",
+  "o...........o"
+];
+const MAPH4=[
+  "a...........e",
+  ".............",
+  "..#.......#..",
+  "..#.......#..",
+  ".............",
+  ".....###.....",
+  ".............",
+  ".............",
+  "....     ....",
+  "....  N  ....",
+  "....     ....",
+  ".............",
+  ".............",
+  ".....###.....",
+  ".............",
+  "..#...S...#..",
+  "..#.......#..",
+  ".............",
+  "e...........a"
+];
+const MAPHC=[
+  ".............",
+  ".............",
+  "......C......",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  "..#.......#..",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  ".............",
+  "......S......",
+  ".............",
+  ".............",
+  "............."
+];
+// hepatitis A: contamina la comida por donde pasa (comerla da ictericia) ·
+// hepatitis B: silenciosa, casi invisible de lejos · equinococo: deja quistes que revientan
+const HEPA={id:'virus',shape:'hepa',taint:true};
+const HEPB={id:'virus',shape:'hepb',silent:true};
+const EQUI={id:'para',shape:'equi',cyst:true};
+const EQUI_SMALL={id:'para',shape:'equi',ai:'chase',speed:0.34,small:true,corner:'tr',col:'#f0e0b0',dark:'#6a5420',light:'#fffaf0'};
+// rotavirus: si se te acerca te marea (controles al revés) · salmonella: rápida y en grupo · ameba: atraviesa paredes
+const ROTA={id:'virus',shape:'rota',nausea:true};
+const ROTA_SMALL={id:'virus',shape:'rota',nausea:true,ai:'chase',speed:0.33,small:true,corner:'tr',col:'#ff9a3d',dark:'#7a3a06',light:'#ffe0b8'};
+const SALM={id:'bact',shape:'salm'};
+const AMEBA={id:'para',ghost:true};
+// gripe: se divide en dos al comerla · neumococo: va en parejas · tuberculosis: lenta y con coraza
+const FLU={id:'virus',shape:'flu',split:true};
+const FLU_SMALL={id:'virus',shape:'flu',ai:'chase',speed:0.33,small:true,corner:'tr',col:'#ff6a4d',dark:'#7a1a08',light:'#ffd0c0'};
+const NEU={id:'bact',shape:'diplo'};
+const TBC={id:'bact',shape:'rod',armor:1};
 const STEP=0.2;              // segundos por casilla de la serpiente
 const FRIGHT=7;              // duración de la defensa (anticuerpo)
 const START_LEN=4;
@@ -208,8 +587,8 @@ const LEVELS=[
    pal:{o:'#5a3500',a:'#ffc94a',b:'#ffb020',h:'#fff1b8',s:'rgba(150,90,0,.5)',g0:'#fffbe6',g1:'#ffc94a',g2:'#b07a12'},
    enemies:[
     {id:'virus',ai:'chase', speed:0.285,corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
-    {id:'virus',ai:'ambush',speed:0.30, corner:'tl',release:25,col:'#ff8a2a',dark:'#7a3a06',light:'#ffd9b0'},
-    {id:'virus',ai:'shy',   speed:0.32, corner:'bl',release:50,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'}]},
+    {id:'virus',pat:'zig',ai:'ambush',speed:0.30, corner:'tl',release:25,col:'#ff8a2a',dark:'#7a3a06',light:'#ffd9b0'},
+    {id:'virus',axis:'h',ai:'shy',   speed:0.32, corner:'bl',release:50,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'}]},
   {n:2,name:'BACTERIAS',foe:'bacteria',foes:'bacterias',map:MAP2,power:'neutro',powerName:'glóbulo blanco',
    boss:'MEGABACTERIA',bossKind:'bact',bossHp:4,bossSpeed:0.40,merge:'¡LAS BACTERIAS SE UNEN!',bossDone:'¡Megabacteria derrotada!',
    bossMsg2:'Esquiva sus disparos: van hacia arriba y abajo',
@@ -217,15 +596,15 @@ const LEVELS=[
    enemies:[
     {id:'bact',ai:'chase', speed:0.27, corner:'tr',release:3, col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
     {id:'bact',ai:'ambush',speed:0.285,corner:'tl',release:22,col:'#3fd08a',dark:'#0f5a35',light:'#c8ffe2'},
-    {id:'bact',ai:'shy',   speed:0.30, corner:'bl',release:42,col:'#c6e04e',dark:'#5a6b12',light:'#f4ffc8'}]},
+    {id:'bact',pat:'spiral',ai:'shy',   speed:0.30, corner:'bl',release:42,col:'#c6e04e',dark:'#5a6b12',light:'#f4ffc8'}]},
   {n:3,name:'MEZCLA',foe:'mix',foes:'invasores',map:MAP3,power:'mix',powerName:'la defensa correcta',
    boss:'MEGAINFECCIÓN',bossKind:'mix',bossHp:4,bossSpeed:0.40,merge:'¡TODOS SE UNEN!',bossDone:'¡Megainfección derrotada!',
    bossMsg:'Cambia de forma: usa la defensa que le toque',bossMsg2:'Dispara de lado o hacia arriba según su forma',
    enemies:[
     {id:'virus',ai:'chase', speed:0.28, corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
-    {id:'bact', ai:'ambush',speed:0.28, corner:'tl',release:16,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
-    {id:'virus',ai:'shy',   speed:0.30, corner:'bl',release:30,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'},
-    {id:'bact', ai:'chase', speed:0.30, corner:'br',release:44,col:'#3fd08a',dark:'#0f5a35',light:'#c8ffe2'}]},
+    {id:'bact', pat:'zig',ai:'ambush',speed:0.28, corner:'tl',release:16,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
+    {id:'virus',axis:'v',ai:'shy',   speed:0.30, corner:'bl',release:30,col:'#ff3f8e',dark:'#7a0838',light:'#ffc0dc'},
+    {id:'bact', pat:'spiral',ai:'chase', speed:0.30, corner:'br',release:44,col:'#3fd08a',dark:'#0f5a35',light:'#c8ffe2'}]},
   // Nivel 4: solo parásitos (su defensa es el eosinófilo). El jefe suelta
   // virus y bacterias pequeños mientras pelea.
   {n:4,name:'PARÁSITOS',foe:'para',foes:'parásitos',map:MAP4,power:'eosino',powerName:'eosinófilo',
@@ -236,7 +615,7 @@ const LEVELS=[
     {id:'bact', ai:'chase',speed:0.34,small:true,corner:'bl',col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}],
    enemies:[
     {id:'para', ai:'chase', speed:0.29, corner:'tr',release:3, col:'#b46bff',dark:'#3d0f73',light:'#ecd6ff'},
-    {id:'para', ai:'ambush',speed:0.30, corner:'tl',release:25,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'},
+    {id:'para', pat:'spiral',ai:'ambush',speed:0.30, corner:'tl',release:25,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'},
     {id:'para', ai:'shy',   speed:0.31, corner:'bl',release:48,col:'#9b6bff',dark:'#2a0f73',light:'#dcd6ff'}]},
   // Nivel 5: los tres patógenos juntos. El jefe final cambia entre virus, bacteria y parásito.
   {n:5,name:'LOS TRES',foe:'mix',foes:'invasores',map:MAP5,power:'mix',powerName:'la defensa correcta',forms:['virus','bact','para'],
@@ -247,24 +626,301 @@ const LEVELS=[
     {id:'virus',ai:'chase',speed:0.34,small:true,corner:'tr',col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
     {id:'bact', ai:'chase',speed:0.34,small:true,corner:'bl',col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'}],
    enemies:[
-    {id:'virus',ai:'chase', speed:0.28, corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
-    {id:'bact', ai:'ambush',speed:0.28, corner:'tl',release:14,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
+    {id:'virus',axis:'h',ai:'chase', speed:0.28, corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
+    {id:'bact', pat:'zig',ai:'ambush',speed:0.28, corner:'tl',release:14,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
     {id:'para', ai:'chase', speed:0.29, corner:'bl',release:26,col:'#b46bff',dark:'#3d0f73',light:'#ecd6ff'},
-    {id:'para', ai:'shy',   speed:0.30, corner:'br',release:38,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'}]}
+    {id:'para', pat:'spiral',ai:'shy',   speed:0.30, corner:'br',release:38,col:'#e06bff',dark:'#5a0f73',light:'#f6d6ff'}]},
+  /* ============ PULMONES ============ */
+  {organ:'pulmones',n:1,name:'GRIPE',foe:'virus',foes:'virus de la gripe',map:MAPL1,power:'antibody',powerName:'anticuerpo',
+   boss:'MEGAGRIPE',bossKind:'virus',bossHp:3,bossSpeed:0.42,merge:'¡LA GRIPE SE UNE!',bossDone:'¡Megagripe derrotada!',
+   introSub2:'Al comerla se divide en dos',bossMsg2:'Suelta gripes pequeñas',
+   minions:[FLU_SMALL],
+   enemies:[
+    {...FLU,ai:'chase', speed:0.29,corner:'tr',release:3, col:'#ff6a4d',dark:'#7a1a08',light:'#ffd0c0'},
+    {...FLU,pat:'zig',ai:'ambush',speed:0.30,corner:'tl',release:22,col:'#ff9f40',dark:'#7a3a06',light:'#ffe0b8'},
+    {...FLU,axis:'v',ai:'shy',   speed:0.32,corner:'bl',release:42,col:'#ff4f7a',dark:'#7a0828',light:'#ffc8d6'}]},
+  {organ:'pulmones',n:2,name:'NEUMOCOCO',foe:'bact',foes:'neumococos',map:MAPL2,power:'neutro',powerName:'glóbulo blanco',
+   boss:'MEGANEUMOCOCO',bossKind:'bact',bossHp:4,bossSpeed:0.40,merge:'¡LOS NEUMOCOCOS SE UNEN!',bossDone:'¡Meganeumococo derrotado!',
+   introSub2:'Atacan en parejas',bossMsg2:'Esquiva sus disparos: van hacia arriba y abajo',
+   enemies:[
+    {...NEU,ai:'chase', speed:0.28,corner:'tr',release:3,   col:'#7fd858',dark:'#2a6410',light:'#e3ffc8'},
+    {...NEU,ai:'follow',lead:0,speed:0.27,corner:'tr',release:4.5,col:'#a8e04e',dark:'#4a6410',light:'#f0ffc8'},
+    {...NEU,pat:'zig',ai:'ambush',speed:0.29,corner:'bl',release:30,  col:'#4fd08a',dark:'#0f5a35',light:'#c8ffe2'},
+    {...NEU,ai:'follow',lead:2,speed:0.28,corner:'bl',release:31.5,col:'#7fe0b0',dark:'#1f6a45',light:'#d8fff0'}]},
+  {organ:'pulmones',n:3,name:'TUBERCULOSIS',foe:'bact',foes:'bacilos',map:MAPL3,power:'neutro',powerName:'glóbulo blanco',
+   boss:'MEGABACILO',bossKind:'bact',bossHp:4,bossSpeed:0.48,merge:'¡LOS BACILOS SE UNEN!',bossDone:'¡Megabacilo derrotado!',
+   introSub2:'Tienen coraza: muérdelos dos veces',bossMsg2:'Esquiva sus disparos: van hacia arriba y abajo',
+   enemies:[
+    {...TBC,ai:'chase', speed:0.40,corner:'tr',release:3, col:'#d8c25a',dark:'#5e4a10',light:'#fff4c8'},
+    {...TBC,ai:'ambush',speed:0.42,corner:'tl',release:14,col:'#e0a84e',dark:'#6a3e10',light:'#ffe6c0'},
+    {...TBC,pat:'spiral',ai:'shy',   speed:0.44,corner:'bl',release:26,col:'#c8d050',dark:'#565e10',light:'#f8ffc8'},
+    {...TBC,ai:'chase', speed:0.41,corner:'br',release:38,col:'#e0c87a',dark:'#6a5420',light:'#fff6d8'}]},
+  {organ:'pulmones',n:4,name:'NEUMONÍA',foe:'mix',foes:'invasores',map:MAPL4,power:'mix',powerName:'la defensa correcta',forms:['virus','bact'],
+   boss:'NEUMONÍA',bossKind:'mix',bossHp:5,bossSpeed:0.40,merge:'¡SE UNEN EN EL PULMÓN!',bossDone:'¡Neumonía derrotada!',
+   bossMsg:'Cambia de forma: usa la defensa que le toque',
+   enemies:[
+    {...FLU,ai:'chase', speed:0.29,corner:'tr',release:3,  col:'#ff6a4d',dark:'#7a1a08',light:'#ffd0c0'},
+    {...NEU,ai:'chase', speed:0.29,corner:'tl',release:14, col:'#7fd858',dark:'#2a6410',light:'#e3ffc8'},
+    {...NEU,ai:'follow',lead:1,speed:0.28,corner:'tl',release:15.5,col:'#a8e04e',dark:'#4a6410',light:'#f0ffc8'},
+    {...TBC,pat:'zig',ai:'ambush',speed:0.40,corner:'br',release:28, col:'#d8c25a',dark:'#5e4a10',light:'#fff4c8'}]},
+  {organ:'pulmones',n:5,name:'CÁNCER',cancer:true,foe:'cancer',foes:'el cáncer',map:MAPC,power:'nk',powerName:'célula NK',
+   boss:'CÁNCER DE PULMÓN',bossKind:'cancer',bossDone:'¡Cáncer de pulmón derrotado!',
+   introSub:'Tu defensa: célula NK',introSub2:'Haz que choque con tu cuerpo',enemies:[]},
+  /* ============ ESTÓMAGO E INTESTINO ============ */
+  {organ:'estomago',n:1,name:'ROTAVIRUS',foe:'virus',foes:'rotavirus',map:MAPE1,power:'antibody',powerName:'anticuerpo',
+   boss:'MEGAROTAVIRUS',bossKind:'virus',bossHp:3,bossSpeed:0.42,merge:'¡LOS ROTAVIRUS SE UNEN!',bossDone:'¡Megarotavirus derrotado!',
+   introSub2:'Si se acercan, te marean',bossMsg2:'Suelta rotavirus pequeños',
+   minions:[ROTA_SMALL],
+   enemies:[
+    {...ROTA,ai:'chase', speed:0.29,corner:'tr',release:3, col:'#ff9a3d',dark:'#7a3a06',light:'#ffe0b8'},
+    {...ROTA,pat:'spiral',ai:'ambush',speed:0.30,corner:'tl',release:22,col:'#ffc23d',dark:'#7a5206',light:'#fff0b8'},
+    {...ROTA,axis:'h',ai:'shy',speed:0.31,corner:'bl',release:40,col:'#ff6a3d',dark:'#7a2206',light:'#ffd0b8'}]},
+  {organ:'estomago',n:2,name:'SALMONELLA',foe:'bact',foes:'salmonellas',map:MAPE2,power:'neutro',powerName:'glóbulo blanco',
+   boss:'MEGASALMONELLA',bossKind:'bact',bossHp:4,bossSpeed:0.38,merge:'¡LAS SALMONELLAS SE UNEN!',bossDone:'¡Megasalmonella derrotada!',
+   introSub2:'Rápidas y en grupo',bossMsg2:'Esquiva sus disparos: van hacia arriba y abajo',
+   enemies:[
+    {...SALM,pat:'zig',ai:'chase', speed:0.25,corner:'tr',release:4,  col:'#e0d24e',dark:'#6a5a10',light:'#fffac8'},
+    {...SALM,ai:'follow',lead:0,speed:0.24,corner:'tr',release:4.8,col:'#e8b84e',dark:'#6a4a10',light:'#fff0c8'},
+    {...SALM,ai:'follow',lead:0,speed:0.24,corner:'tr',release:5.6,col:'#d0e04e',dark:'#5a6a10',light:'#f8ffc8'},
+    {...SALM,ai:'follow',lead:0,speed:0.24,corner:'tr',release:6.4,col:'#f0c870',dark:'#6a5020',light:'#fff4d8'}]},
+  {organ:'estomago',n:3,name:'AMEBA',foe:'para',foes:'amebas',map:MAPE3,power:'eosino',powerName:'eosinófilo',
+   boss:'MEGAAMEBA',bossKind:'para',bossHp:4,bossSpeed:0.42,merge:'¡LAS AMEBAS SE UNEN!',bossDone:'¡Megaameba derrotada!',
+   introSub2:'Atraviesan las paredes',bossMsg2:'¡Cuidado! Suelta virus y bacterias pequeños',
+   minions:[ROTA_SMALL,{id:'bact',shape:'salm',ai:'chase',speed:0.32,small:true,corner:'bl',col:'#e0d24e',dark:'#6a5a10',light:'#fffac8'}],
+   enemies:[
+    {...AMEBA,ai:'chase', speed:0.31,corner:'tr',release:3, col:'#8fd0c8',dark:'#1f5a54',light:'#e0fffa'},
+    {...AMEBA,ai:'ambush',speed:0.32,corner:'tl',release:22,col:'#a8c8e0',dark:'#2a4a6a',light:'#e8f4ff'},
+    {...AMEBA,ai:'shy',   speed:0.33,corner:'bl',release:40,col:'#b8e0a8',dark:'#3a5a2a',light:'#f0ffe8'}]},
+  {organ:'estomago',n:4,name:'GASTROENTERITIS',foe:'mix',foes:'invasores',map:MAPE4,power:'mix',powerName:'la defensa correcta',forms:['virus','bact','para'],
+   boss:'GASTROENTERITIS',bossKind:'mix',bossHp:5,bossSpeed:0.40,merge:'¡TODOS SE UNEN!',bossDone:'¡Gastroenteritis derrotada!',
+   introSub:'¡Los tres juntos!',introSub2:'Cada uno tiene su defensa',bossMsg:'Cambia de forma: usa la defensa que le toque',
+   enemies:[
+    {...ROTA,ai:'chase', speed:0.29,corner:'tr',release:3,  col:'#ff9a3d',dark:'#7a3a06',light:'#ffe0b8'},
+    {...SALM,pat:'zig',ai:'chase', speed:0.26,corner:'tl',release:14, col:'#e0d24e',dark:'#6a5a10',light:'#fffac8'},
+    {...SALM,ai:'follow',lead:1,speed:0.25,corner:'tl',release:14.8,col:'#e8b84e',dark:'#6a4a10',light:'#fff0c8'},
+    {...AMEBA,ai:'ambush',speed:0.31,corner:'br',release:28,col:'#8fd0c8',dark:'#1f5a54',light:'#e0fffa'}]},
+  {organ:'estomago',n:5,name:'CÁNCER',cancer:true,czStart:9,foe:'cancer',foes:'el cáncer',map:MAPEC,power:'nk',powerName:'célula NK',
+   boss:'CÁNCER DE COLON',bossKind:'cancer',bossDone:'¡Cáncer de colon derrotado!',
+   introSub:'Tu defensa: célula NK',introSub2:'Más largo: córtale el paso',enemies:[]},
+  /* ============ HÍGADO ============ */
+  {organ:'higado',n:1,name:'HEPATITIS A',foe:'virus',foes:'virus de la hepatitis A',map:MAPH1,power:'antibody',powerName:'anticuerpo',
+   boss:'MEGAHEPATITIS A',bossKind:'virus',bossHp:3,bossSpeed:0.42,merge:'¡LOS VIRUS SE UNEN!',bossDone:'¡Megahepatitis A derrotada!',
+   introSub2:'Ensucian la comida: no la comas',bossMsg2:'Dispara de lado',
+   enemies:[
+    {...HEPA,ai:'chase', speed:0.29,corner:'tr',release:3, col:'#d8d84a',dark:'#5e5a0a',light:'#fffcc8'},
+    {...HEPA,pat:'zig',ai:'ambush',speed:0.30,corner:'tl',release:22,col:'#e8c040',dark:'#6a4a08',light:'#fff0b8'},
+    {...HEPA,axis:'v',ai:'shy',speed:0.31,corner:'bl',release:40,col:'#c8e050',dark:'#4a5e0a',light:'#f4ffc8'}]},
+  {organ:'higado',n:2,name:'HEPATITIS B',foe:'virus',foes:'virus de la hepatitis B',map:MAPH2,power:'antibody',powerName:'anticuerpo',
+   boss:'MEGAHEPATITIS B',bossKind:'virus',bossHp:4,bossSpeed:0.40,merge:'¡LOS VIRUS SE UNEN!',bossDone:'¡Megahepatitis B derrotada!',
+   introSub2:'Silenciosos: casi no se ven',bossMsg2:'Dispara de lado',
+   enemies:[
+    {...HEPB,ai:'chase', speed:0.29,corner:'tr',release:3, col:'#b08cff',dark:'#3a1a7a',light:'#ece0ff'},
+    {...HEPB,ai:'ambush',speed:0.30,corner:'tl',release:20,col:'#8ca8ff',dark:'#1a2e7a',light:'#e0e8ff'},
+    {...HEPB,pat:'spiral',ai:'shy',speed:0.31,corner:'bl',release:36,col:'#c08cf0',dark:'#4a1a6a',light:'#f4e0ff'}]},
+  {organ:'higado',n:3,name:'EQUINOCOCO',foe:'para',foes:'equinococos',map:MAPH3,power:'eosino',powerName:'eosinófilo',
+   boss:'MEGAQUISTE',bossKind:'para',bossHp:4,bossSpeed:0.42,merge:'¡LOS GUSANOS SE UNEN!',bossDone:'¡Megaquiste derrotado!',
+   introSub2:'Dejan quistes: cómetelos',bossMsg2:'Suelta gusanitos',
+   minions:[EQUI_SMALL],
+   enemies:[
+    {...EQUI,ai:'chase', speed:0.31,corner:'tr',release:3, col:'#f0dca0',dark:'#6a5420',light:'#fffaf0'},
+    {...EQUI,pat:'zig',ai:'ambush',speed:0.32,corner:'tl',release:22,col:'#e8c890',dark:'#6a4420',light:'#fff4e0'},
+    {...EQUI,ai:'shy',   speed:0.33,corner:'bl',release:40,col:'#f8e8c0',dark:'#7a6430',light:'#fffcf4'}]},
+  {organ:'higado',n:4,name:'HEPATITIS',foe:'mix',foes:'invasores',map:MAPH4,power:'mix',powerName:'la defensa correcta',forms:['virus','para'],
+   boss:'HEPATITIS GRAVE',bossKind:'mix',bossHp:5,bossSpeed:0.40,merge:'¡TODOS SE UNEN!',bossDone:'¡Hepatitis grave derrotada!',
+   introSub:'Anticuerpo → virus · Eosinófilo → gusanos',introSub2:'Cada uno tiene su defensa',bossMsg:'Cambia de forma: usa la defensa que le toque',
+   minions:[EQUI_SMALL],
+   enemies:[
+    {...HEPA,ai:'chase', speed:0.29,corner:'tr',release:3,  col:'#d8d84a',dark:'#5e5a0a',light:'#fffcc8'},
+    {...HEPB,pat:'spiral',ai:'ambush',speed:0.30,corner:'tl',release:14, col:'#b08cff',dark:'#3a1a7a',light:'#ece0ff'},
+    {...EQUI,pat:'zig',ai:'chase',speed:0.31,corner:'bl',release:26,col:'#f0dca0',dark:'#6a5420',light:'#fffaf0'},
+    {...HEPB,axis:'h',ai:'shy',speed:0.31,corner:'br',release:38,col:'#8ca8ff',dark:'#1a2e7a',light:'#e0e8ff'}]},
+  {organ:'higado',n:5,name:'CÁNCER',cancer:true,czStart:8,foe:'cancer',foes:'el cáncer',map:MAPHC,power:'nk',powerName:'célula NK',
+   boss:'CÁNCER DE HÍGADO',bossKind:'cancer',bossDone:'¡Cáncer de hígado derrotado!',
+   introSub:'Tu defensa: célula NK',introSub2:'Encuéntralo entre los bloques',enemies:[]}
 ];
+LEVELS.forEach(L=>{if(!L.organ)L.organ='corazon';});
+/* ---------------- órganos ----------------
+   Cada órgano es un mundo con sus niveles. Al ganar el último nivel, el órgano
+   queda salvado y aparece en el perfil ("Mi cuerpo"). */
+const ORGANS=[
+  {id:'corazon', name:'Corazón y vasos',   the:'el corazón',   col:'#ff3d5a',vital:'pa'},
+  {id:'pulmones',name:'Pulmones',          the:'los pulmones', col:'#ff8fb0',vital:'spo2'},
+  {id:'cerebro', name:'Cerebro',           the:'el cerebro',   col:'#f4a6c8'},
+  {id:'higado',  name:'Hígado',            the:'el hígado',    col:'#a8323e',vital:'glu'},
+  {id:'estomago',name:'Estómago e intestino',the:'el estómago y el intestino',col:'#f2a65a',vital:'temp'},
+  {id:'rinones', name:'Riñones',           the:'los riñones',  col:'#c2483a'},
+  {id:'huesos',  name:'Huesos y médula',   the:'los huesos',   col:'#f3ead2'},
+  {id:'piel',    name:'Piel',              the:'la piel',      col:'#e8b48f'}
+];
+const ORG={};ORGANS.forEach(o=>{o.lv=LEVELS.map((L,i)=>L.organ===o.id?i:-1).filter(i=>i>=0);ORG[o.id]=o;});
+/* ---------------- preguntas por nivel ----------------
+   Cada nivel tiene 5 preguntas propias con 4 opciones (la primera es la correcta).
+   Se repiten dentro del nivel para aprenderlas: la que falles vuelve enseguida,
+   la que aciertes se va al final de la fila. */
+const LEVEL_INFO={
+ 'corazon-1':{cname:'DENGUE',q:[
+  ['¿Qué fabrica el sistema inmune para marcar y neutralizar a un virus?','Anticuerpos','Hemoglobina','Plaquetas','Fibrina'],
+  ['Un virus solo puede multiplicarse…','Dentro de una célula viva','Flotando en el plasma','En el agua limpia','Con la luz del sol'],
+  ['¿Cuál de estas enfermedades NO la causa un virus?','Tuberculosis','Dengue','Gripe','Varicela'],
+  ['El dengue se transmite por…','La picadura del mosquito Aedes','El agua del grifo','Darse la mano','Comer pollo crudo'],
+  ['¿Por qué los antibióticos no curan una infección por virus?','Atacan partes que los virus no tienen','Los virus son demasiado grandes','Los virus viven en los huesos','Sí la curan siempre']]},
+ 'corazon-2':{cname:'SEPSIS',q:[
+  ['¿Qué glóbulo blanco llega primero a una infección por bacterias?','El neutrófilo','El eosinófilo','El glóbulo rojo','La plaqueta'],
+  ['La sepsis ocurre cuando…','El cuerpo reacciona sin control a una infección','Se rompe un hueso','Baja el azúcar en la sangre','Hace mucho frío'],
+  ['¿Qué hace un neutrófilo con una bacteria?','La envuelve y la digiere','Le lleva oxígeno','La convierte en plaqueta','Le fabrica una vacuna'],
+  ['¿Cuál de estas frases es VERDADERA?','Algunas bacterias viven en tu intestino y te ayudan','Todas las bacterias causan enfermedades','Las bacterias son virus grandes','Las bacterias no tienen ADN'],
+  ['Usar antibióticos cuando no hacen falta puede provocar…','Bacterias resistentes','Más glóbulos rojos','Huesos más fuertes','Inmunidad para siempre']]},
+ 'corazon-3':{cname:'ENDOCARDITIS',q:[
+  ['La endocarditis es una infección de…','La capa interna del corazón y sus válvulas','La piel','Los pulmones','Los riñones'],
+  ['¿Para qué sirven las válvulas del corazón?','Impiden que la sangre se devuelva','Fabrican sangre nueva','Filtran el aire','Producen anticuerpos'],
+  ['¿Cuántas cavidades tiene el corazón humano?','Cuatro','Dos','Tres','Seis'],
+  ['¿Qué defensa usas contra un virus y cuál contra una bacteria?','Anticuerpo y neutrófilo','Neutrófilo y anticuerpo','Plaqueta y glóbulo rojo','Eosinófilo para los dos'],
+  ['¿Qué lado del corazón envía sangre con oxígeno a todo el cuerpo?','El izquierdo','El derecho','Los dos por igual','Ninguno']]},
+ 'corazon-4':{cname:'MALARIA',q:[
+  ['¿Qué causa la malaria?','Un parásito llamado Plasmodio','Un virus','Una bacteria','Un hongo'],
+  ['¿Qué célula invade el parásito de la malaria?','El glóbulo rojo','La neurona','La célula del hueso','La plaqueta'],
+  ['¿Qué glóbulo blanco aumenta cuando hay parásitos como los gusanos?','El eosinófilo','El neutrófilo','El glóbulo rojo','La plaqueta'],
+  ['¿Cuál de estos NO es un parásito?','El virus de la gripe','La lombriz intestinal','La ameba','El piojo'],
+  ['¿Cuál es la mejor forma de prevenir la malaria?','Evitar las picaduras del mosquito','Lavar bien la fruta','Tomar antibióticos','Usar guantes']]},
+ 'corazon-5':{cname:'SUPERINFECCIÓN',q:[
+  ['Ordena del más pequeño al más grande:','Virus, bacteria, glóbulo rojo','Bacteria, virus, glóbulo rojo','Glóbulo rojo, virus, bacteria','Virus, glóbulo rojo, bacteria'],
+  ['¿Dónde se fabrican las células de la sangre?','En la médula ósea','En el corazón','En los pulmones','En el estómago'],
+  ['¿Qué proteína del glóbulo rojo lleva el oxígeno?','Hemoglobina','Insulina','Queratina','Colágeno'],
+  ['¿Qué parte de la sangre ayuda a detener una hemorragia?','Las plaquetas','Los glóbulos rojos','Los linfocitos','El agua del plasma'],
+  ['Una vacuna funciona porque…','Enseña al sistema inmune a reconocer al microbio','Mata todos los microbios del cuerpo','Reemplaza a la sangre','Es un antibiótico muy fuerte']]},
+ 'pulmones-1':{cname:'GRIPE',q:[
+  ['¿Por qué hay que vacunarse contra la gripe cada año?','El virus cambia y salen versiones nuevas','La vacuna se gasta en una semana','Para fortalecer los huesos','No hace falta nunca'],
+  ['¿Cuál NO es un síntoma típico de la gripe?','Una fractura','Fiebre','Dolor de músculos','Tos'],
+  ['La gripe se contagia sobre todo por…','Gotitas al toser, estornudar o hablar','Picaduras de mosquito','Comer carne','Agua estancada'],
+  ['¿Qué ayuda más a frenar el contagio de la gripe?','Lavarse las manos y cubrirse al toser','Tomar antibióticos','Comer dulces','Cerrar todas las ventanas'],
+  ['¿Dónde se multiplica el virus de la gripe?','En las células de las vías respiratorias','En los huesos','En la piel de las manos','En la sangre del mosquito']]},
+ 'pulmones-2':{cname:'NEUMONÍA BACTERIANA',q:[
+  ['¿Dónde pasa el oxígeno del aire a la sangre?','En los alvéolos','En la tráquea','En la laringe','En la nariz'],
+  ['¿Cómo suele verse el neumococo al microscopio?','En parejas de dos cocos','En cadenas muy largas','En forma de espiral','Dentro de un virus'],
+  ['¿Qué protege al neumococo de los glóbulos blancos?','Una cápsula que lo recubre','Una coraza de hueso','Unas alas','Un veneno'],
+  ['¿Qué previene mejor la neumonía por neumococo?','La vacuna neumocócica','Comer menos sal','El jarabe para la tos','Usar sombrero'],
+  ['¿Qué tratamiento sirve contra el neumococo?','Antibióticos indicados por un médico','Antivirales de la gripe','Solo vitamina C','Ninguno']]},
+ 'pulmones-3':{cname:'TUBERCULOSIS',q:[
+  ['¿Qué tiene el bacilo de la tuberculosis que lo hace tan resistente?','Una capa cerosa','Una cápsula de azúcar','Escamas','Nada especial'],
+  ['¿Cómo se contagia la tuberculosis?','Por el aire, cuando tose una persona enferma','Por la picadura de un mosquito','Al tocar una mesa','Al comer pan'],
+  ['¿Cuánto dura el tratamiento de la tuberculosis?','Varios meses','Un día','Una semana','No tiene tratamiento'],
+  ['¿Qué forman las defensas alrededor del bacilo para encerrarlo?','Granulomas','Coágulos','Cálculos','Ampollas'],
+  ['¿Qué vacuna se pone a los bebés contra la tuberculosis grave?','La BCG','La del sarampión','La de la gripe','La del tétanos']]},
+ 'pulmones-4':{cname:'NEUMONÍA',q:[
+  ['¿Qué es la neumonía?','Una infección que llena de líquido los alvéolos','Una inflamación de la garganta','Un cáncer de piel','Una alergia al polen'],
+  ['¿Qué puede causar una neumonía?','Virus, bacterias u hongos','Solo el frío','Solo los virus','Tomar helado'],
+  ['¿Qué mide el oxímetro que se pone en el dedo?','El oxígeno en la sangre','La presión arterial','El azúcar','La temperatura'],
+  ['¿Qué saturación de oxígeno (SpO₂) es normal en una persona sana?','Entre 95 % y 100 %','Entre 50 % y 60 %','Cerca de 80 %','Más de 120 %'],
+  ['¿Qué músculo se contrae y baja cuando tomas aire?','El diafragma','El corazón','El estómago','El bíceps']]},
+ 'pulmones-5':{cname:'CÁNCER DE PULMÓN',q:[
+  ['¿Cuál es la principal causa del cáncer de pulmón?','Fumar tabaco','El aire de la montaña','Hacer ejercicio','Comer frutas'],
+  ['¿Qué es un cáncer?','Células propias que crecen sin control','Un virus muy grande','Una bacteria con coraza','Un parásito del agua'],
+  ['¿Qué célula de defensa destruye células cancerosas?','La célula NK','El glóbulo rojo','La plaqueta','El eosinófilo'],
+  ['Cuando un cáncer se extiende a otros órganos se llama…','Metástasis','Fagocitosis','Coagulación','Inmunidad'],
+  ['¿Qué aumenta la probabilidad de curar un cáncer?','Detectarlo temprano','Esperar a que duela','Ignorar los síntomas','Tomar antibióticos']]},
+ 'estomago-1':{cname:'DIARREA VIRAL',q:[
+  ['¿Cuál es el mayor peligro de una diarrea fuerte en un niño?','La deshidratación','La caída del cabello','La miopía','El dolor de rodilla'],
+  ['¿Qué se da para reponer el agua y las sales perdidas por diarrea?','Suero oral','Refresco con gas','Café','Antibióticos'],
+  ['¿Cómo se previene la diarrea por rotavirus en los bebés?','Con una vacuna que se toma por la boca','Con antibióticos','Con gafas de sol','Durmiendo más'],
+  ['El rotavirus se contagia sobre todo…','Por manos u objetos sucios que llegan a la boca','Por la picadura de un mosquito','Por el aire de la montaña','Por un corte en la piel'],
+  ['¿Por qué se llama "rota"virus?','Porque al microscopio parece una rueda','Porque rompe los huesos','Porque hace girar el estómago','Por su color rojo']]},
+ 'estomago-2':{cname:'SALMONELOSIS',q:[
+  ['¿Qué alimentos crudos o mal cocidos suelen transmitir la Salmonella?','Huevos y pollo','Lechuga bien lavada','Pan tostado','Agua hervida'],
+  ['¿Qué ayuda a evitar la salmonelosis?','Cocinar bien la comida y lavarse las manos','Comer más rápido','Dejar el pollo al sol','Usar menos jabón'],
+  ['¿Qué usa la Salmonella para moverse?','Flagelos','Aletas','Patas','Alas'],
+  ['¿Qué parte del aparato digestivo absorbe la mayoría de los nutrientes?','El intestino delgado','El estómago','El esófago','La boca'],
+  ['¿Qué ácido fabrica el estómago para digerir y matar microbios?','Ácido clorhídrico','Ácido cítrico','Ácido láctico','Vinagre']]},
+ 'estomago-3':{cname:'AMEBIASIS',q:[
+  ['¿Cómo se mueve una ameba?','Estirando su cuerpo en "falsos pies"','Con flagelos','Dando saltos','Con alas'],
+  ['La amebiasis se contagia sobre todo por…','Agua o alimentos contaminados','Un abrazo','La picadura de una abeja','Tomar el sol'],
+  ['¿Qué es lo mejor para evitar la amebiasis?','Beber agua potable o hervida','Comer más azúcar','Bañarse en un río sucio','Dormir poco'],
+  ['¿Qué glóbulo blanco se especializa en atacar parásitos?','El eosinófilo','El neutrófilo','La plaqueta','El glóbulo rojo'],
+  ['¿Qué parte del intestino absorbe el agua al final de la digestión?','El intestino grueso','El estómago','El hígado','La vesícula']]},
+ 'estomago-4':{cname:'GASTROENTERITIS',q:[
+  ['¿Qué es la gastroenteritis?','La inflamación del estómago y el intestino','Una infección de la piel','Un hueso roto','Una alergia al polen'],
+  ['¿Qué puede causar una gastroenteritis?','Virus, bacterias o parásitos','Solo el frío','Solo el estrés','Mirar pantallas'],
+  ['¿Cuál es una señal de alarma de deshidratación?','Boca seca y orinar muy poco','Tener hambre','Estornudar','Bostezar'],
+  ['¿En qué orden recorre la comida el aparato digestivo?','Boca, esófago, estómago, intestino delgado, intestino grueso','Boca, estómago, esófago, intestino grueso, intestino delgado','Esófago, boca, estómago, intestino grueso, intestino delgado','Boca, intestino delgado, estómago, esófago, intestino grueso'],
+  ['¿Cuál es la forma más sencilla de prevenir infecciones intestinales?','Lavarse las manos con agua y jabón','Tomar antibióticos cada semana','Comer de pie','No tomar agua']]},
+ 'higado-1':{cname:'HEPATITIS A',q:[
+  ['¿Cómo se contagia la hepatitis A?','Por agua o comida contaminada','Por la picadura de un mosquito','Por un corte con papel','Por tomar el sol'],
+  ['¿Por qué una persona con hepatitis se pone amarilla?','Se acumula bilirrubina en la sangre','Come mucho maíz','Le falta agua','Tiene frío'],
+  ['¿Cómo se llama el color amarillo de la piel y los ojos por la hepatitis?','Ictericia','Anemia','Cianosis','Palidez'],
+  ['¿Qué previene la hepatitis A?','La vacuna y lavarse las manos','Los antibióticos','Comer sin lavar la fruta','Dormir con la luz encendida'],
+  ['"Hepatitis" quiere decir…','Inflamación del hígado','Dolor de cabeza','Hueso roto','Infección del oído']]},
+ 'higado-2':{cname:'HEPATITIS B',q:[
+  ['¿Por qué se dice que la hepatitis B es "silenciosa"?','Puede no dar síntomas por años','Hace mucho ruido','Solo da de noche','Se cura sola en un día'],
+  ['¿Cómo se contagia la hepatitis B?','Por sangre y otros líquidos del cuerpo','Por darse la mano','Por el aire al hablar','Por comer verduras'],
+  ['¿Qué protege contra la hepatitis B desde que naces?','La vacuna','Un antibiótico','Una vitamina','El jarabe para la tos'],
+  ['¿Qué daño puede causar la hepatitis B si dura muchos años?','Cirrosis y cáncer de hígado','Caries','Miopía','Pie plano'],
+  ['¿Por qué no se deben compartir cepillos de dientes ni cuchillas?','Pueden llevar sangre con virus','Se gastan más rápido','Cambian de color','Es de mala suerte']]},
+ 'higado-3':{cname:'HIDATIDOSIS',q:[
+  ['¿Qué forma el equinococo dentro del hígado?','Quistes llenos de líquido','Piedras','Huesos','Pelos'],
+  ['¿De qué animal suele venir el equinococo a las personas?','Del perro','Del pez','De la mariposa','Del caracol de mar'],
+  ['¿Qué ayuda a prevenir la hidatidosis?','Desparasitar a los perros y lavarse las manos','Dormir con el perro','Comer carne cruda','No beber agua'],
+  ['¿Qué es el equinococo?','Un gusano parásito muy pequeño','Un virus','Una bacteria con coraza','Un hongo'],
+  ['¿Qué glóbulo blanco aumenta con los parásitos?','El eosinófilo','El glóbulo rojo','La plaqueta','La neurona']]},
+ 'higado-4':{cname:'HEPATITIS GRAVE',q:[
+  ['¿Cuál es el órgano interno más grande del cuerpo?','El hígado','El corazón','El estómago','El riñón'],
+  ['¿Qué líquido fabrica el hígado para digerir las grasas?','La bilis','La saliva','El sudor','La orina'],
+  ['¿Qué tiene de especial el hígado?','Puede regenerarse','Puede respirar','Fabrica huesos','Nunca se enferma'],
+  ['¿Qué hace el hígado con el azúcar que sobra?','La guarda como reserva','La convierte en hueso','La saca por los ojos','La olvida'],
+  ['¿Qué sustancia daña mucho el hígado?','El alcohol','El agua','La fruta','La fibra']]},
+ 'higado-5':{cname:'CÁNCER DE HÍGADO',q:[
+  ['¿Qué infección de larga duración puede causar cáncer de hígado?','La hepatitis B o C','La gripe','La varicela','Un resfriado'],
+  ['¿Qué vacuna ayuda a prevenir el cáncer de hígado?','La de la hepatitis B','La del sarampión','La de la gripe','La del tétanos'],
+  ['¿Qué célula de defensa destruye células cancerosas?','La célula NK','La plaqueta','El glóbulo rojo','El eosinófilo'],
+  ['La cirrosis es…','El hígado lleno de cicatrices','Un hígado más grande y sano','Un tipo de vitamina','Una bacteria'],
+  ['¿Qué ayuda a cuidar el hígado?','No tomar alcohol y vacunarse','Tomar medicinas sin receta','Comer mucha grasa','No dormir']]},
+ 'estomago-5':{cname:'CÁNCER DE COLON',q:[
+  ['¿Qué ayuda a prevenir el cáncer de colon?','Comer fibra y hacer ejercicio','Comer mucha carne procesada','Fumar','No moverse'],
+  ['¿Qué prueba permite ver el interior del colon y encontrar pólipos?','La colonoscopia','La radiografía de la mano','El oxímetro','El termómetro'],
+  ['Un pólipo en el colon es…','Un bultito que con los años puede volverse cáncer','Una vitamina','Un parásito','Un hueso pequeño'],
+  ['¿Qué célula de defensa destruye células cancerosas?','La célula NK','El glóbulo rojo','La plaqueta','La neurona'],
+  ['El colon es otra forma de llamar al…','Intestino grueso','Intestino delgado','Estómago','Esófago']]}
+};
+/* preguntas de cultura general (versión comercial): 5 por nivel, de más fáciles a más difíciles */
+const Q_CULTURA=[[["¿Cuál es el planeta más grande del sistema solar?", "Júpiter", "Saturno", "Neptuno", "La Tierra"], ["¿Cuántos continentes se suelen contar en el mundo?", "Siete", "Cinco", "Nueve", "Cuatro"], ["¿En qué país están las pirámides de Guiza?", "Egipto", "México", "Perú", "India"], ["¿Cuántas patas tiene una araña?", "Ocho", "Seis", "Diez", "Cuatro"], ["¿Cuál es el océano más grande del planeta?", "El Pacífico", "El Atlántico", "El Índico", "El Ártico"]], [["¿Quién pintó la Mona Lisa?", "Leonardo da Vinci", "Pablo Picasso", "Vincent van Gogh", "Miguel Ángel"], ["¿Cuál es el animal terrestre más rápido?", "El guepardo", "El león", "El caballo", "La gacela"], ["¿Cuántos lados tiene un hexágono?", "Seis", "Cinco", "Ocho", "Siete"], ["¿Qué gas necesitan las plantas para hacer la fotosíntesis?", "Dióxido de carbono", "Helio", "Nitrógeno", "Hidrógeno"], ["¿Cuál es el río más caudaloso del mundo?", "El Amazonas", "El Nilo", "El Misisipi", "El Danubio"]], [["¿En qué año llegó Cristóbal Colón a América?", "1492", "1592", "1392", "1500"], ["¿Cuál es la capital de Japón?", "Tokio", "Pekín", "Seúl", "Osaka"], ["¿Cuántos jugadores tiene un equipo de fútbol en el campo?", "Once", "Diez", "Nueve", "Doce"], ["¿Qué instrumento tiene teclas blancas y negras?", "El piano", "La guitarra", "El violín", "La flauta"], ["¿Cuál es el metal líquido a temperatura ambiente?", "El mercurio", "El hierro", "El oro", "El cobre"]], [["¿Quién escribió Don Quijote de la Mancha?", "Miguel de Cervantes", "Gabriel García Márquez", "Federico García Lorca", "Pablo Neruda"], ["¿Cuál es el país más grande del mundo por superficie?", "Rusia", "Canadá", "China", "Estados Unidos"], ["¿Cuántos minutos tiene un día completo?", "1440", "1200", "1000", "2400"], ["¿Qué animal es conocido como el rey de la selva?", "El león", "El tigre", "El elefante", "El gorila"], ["¿De qué color se forma al mezclar azul y amarillo?", "Verde", "Morado", "Naranja", "Marrón"]], [["¿Cuál es la montaña más alta del mundo?", "El Everest", "El Aconcagua", "El Kilimanjaro", "El Mont Blanc"], ["¿Qué científico formuló la teoría de la relatividad?", "Albert Einstein", "Isaac Newton", "Galileo Galilei", "Nikola Tesla"], ["¿Cuál es el idioma más hablado como lengua materna?", "El chino mandarín", "El inglés", "El español", "El hindi"], ["¿Cuántos años tiene un siglo?", "Cien", "Diez", "Mil", "Cincuenta"], ["¿Cuál es el símbolo químico del oro?", "Au", "Ag", "Or", "Go"]], [["¿Qué país regaló la Estatua de la Libertad a Estados Unidos?", "Francia", "Inglaterra", "España", "Italia"], ["¿Cuál es el desierto cálido más grande del mundo?", "El Sahara", "El Atacama", "El Gobi", "El de Sonora"], ["¿Cuántos huesos tiene aproximadamente un adulto?", "206", "106", "306", "156"], ["¿En qué continente está Kenia?", "África", "Asia", "Oceanía", "América"], ["¿Qué planeta es conocido como el planeta rojo?", "Marte", "Venus", "Mercurio", "Júpiter"]], [["¿Qué compositor siguió componiendo aunque se quedó sordo?", "Ludwig van Beethoven", "Wolfgang A. Mozart", "Johann S. Bach", "Frédéric Chopin"], ["¿Cuál es la capital de Australia?", "Canberra", "Sídney", "Melbourne", "Perth"], ["¿Cuánto es la raíz cuadrada de 144?", "12", "14", "11", "16"], ["¿Qué civilización construyó Machu Picchu?", "Los incas", "Los mayas", "Los aztecas", "Los olmecas"], ["¿Cuál es el mamífero más grande del mundo?", "La ballena azul", "El elefante africano", "La jirafa", "El tiburón ballena"]], [["¿Cada cuántos años se celebran los Juegos Olímpicos de verano?", "Cuatro", "Dos", "Cinco", "Tres"], ["¿Qué escritor creó a Macondo en Cien años de soledad?", "Gabriel García Márquez", "Mario Vargas Llosa", "Julio Cortázar", "Isabel Allende"], ["¿A qué temperatura hierve el agua al nivel del mar?", "100 °C", "90 °C", "120 °C", "80 °C"], ["¿Cuál es la moneda oficial de Japón?", "El yen", "El yuan", "El won", "La rupia"], ["¿Qué país tiene forma de bota en el mapa?", "Italia", "Grecia", "Portugal", "Chile"]], [["¿Quién fue el primer ser humano en pisar la Luna?", "Neil Armstrong", "Yuri Gagarin", "Buzz Aldrin", "Michael Collins"], ["¿Cuántos colores tiene el arcoíris tradicional?", "Siete", "Cinco", "Seis", "Ocho"], ["¿Cuál es el país con más habitantes del mundo?", "India", "China", "Estados Unidos", "Indonesia"], ["¿Qué número romano representa el 50?", "L", "C", "D", "X"], ["¿Qué cordillera recorre el oeste de América del Sur?", "Los Andes", "Los Alpes", "El Himalaya", "Los Urales"]], [["¿Qué inventó Johannes Gutenberg hacia 1450?", "La imprenta de tipos móviles", "El teléfono", "La brújula", "El telescopio"], ["¿Cuál es el elemento químico más abundante del universo?", "El hidrógeno", "El oxígeno", "El carbono", "El helio"], ["¿En qué ciudad está el Coliseo romano?", "Roma", "Atenas", "Madrid", "Estambul"], ["¿Cuántos grados suman los ángulos de un triángulo?", "180", "360", "90", "270"], ["¿Cuál es el lago navegable más alto del mundo?", "El Titicaca", "El Victoria", "El Baikal", "El Superior"]], [["¿Quién pintó La noche estrellada?", "Vincent van Gogh", "Claude Monet", "Salvador Dalí", "Rembrandt"], ["¿Cuál es la capital de Canadá?", "Ottawa", "Toronto", "Vancouver", "Montreal"], ["¿Qué partícula del átomo tiene carga negativa?", "El electrón", "El protón", "El neutrón", "El núcleo"], ["¿En qué año terminó la Segunda Guerra Mundial?", "1945", "1939", "1918", "1950"], ["¿Cuántos jugadores hay en un equipo de baloncesto en la cancha?", "Cinco", "Seis", "Siete", "Cuatro"]], [["¿Qué país tiene más pirámides antiguas en su territorio?", "Sudán", "Egipto", "México", "Perú"], ["¿Con qué órgano sentimos los olores?", "La nariz", "La lengua", "Los oídos", "La piel"], ["¿Cuál es el resultado de 7 × 8?", "56", "54", "64", "48"], ["¿Cómo se llama el satélite natural de la Tierra?", "La Luna", "Fobos", "Titán", "Europa"], ["¿Qué idioma se habla oficialmente en Brasil?", "Portugués", "Español", "Francés", "Brasileño"]], [["¿Quién propuso la teoría de la evolución por selección natural?", "Charles Darwin", "Gregor Mendel", "Louis Pasteur", "Isaac Newton"], ["¿Cuál es el país más pequeño del mundo?", "El Vaticano", "Mónaco", "San Marino", "Andorra"], ["¿Cuál es la velocidad de la luz aproximada?", "300 000 km por segundo", "300 km por segundo", "3000 km por hora", "30 000 km por hora"], ["¿Cuál es el continente más frío del planeta?", "La Antártida", "Europa", "Asia", "América del Norte"], ["¿Qué deporte practica un tenista?", "Tenis", "Golf", "Bádminton", "Squash"]], [["¿Cuántos planetas tiene el sistema solar?", "Ocho", "Nueve", "Siete", "Diez"], ["¿Quién escribió Romeo y Julieta?", "William Shakespeare", "Charles Dickens", "Lope de Vega", "Molière"], ["¿Qué gas forma la mayor parte del aire que respiramos?", "Nitrógeno", "Oxígeno", "Dióxido de carbono", "Argón"], ["¿Cuál es la capital de Argentina?", "Buenos Aires", "Córdoba", "Rosario", "Montevideo"], ["¿Cuál es el número primo más pequeño?", "2", "1", "3", "0"]], [["¿Qué muralla puede recorrerse por miles de kilómetros en Asia?", "La Gran Muralla China", "El Muro de Adriano", "El Muro de Berlín", "La Muralla de Ávila"], ["¿Cuál es el hueso más largo del cuerpo humano?", "El fémur", "La tibia", "El húmero", "La columna"], ["¿Qué país ganó la primera Copa del Mundo de fútbol en 1930?", "Uruguay", "Brasil", "Argentina", "Italia"], ["¿Cuántos centímetros tiene un metro?", "Cien", "Mil", "Diez", "Diez mil"], ["¿Cómo se llama el proceso del agua al pasar de líquido a gas?", "Evaporación", "Condensación", "Solidificación", "Fusión"]], [["¿Qué planeta tiene los anillos más visibles?", "Saturno", "Júpiter", "Urano", "Neptuno"], ["¿En qué país se originaron los Juegos Olímpicos antiguos?", "Grecia", "Italia", "Egipto", "China"], ["¿Cuál es el órgano más grande del cuerpo humano?", "La piel", "El hígado", "Los pulmones", "El intestino"], ["¿Cuál es la capital de Colombia?", "Bogotá", "Medellín", "Cali", "Cartagena"], ["¿Qué figura geométrica tiene todos sus puntos a la misma distancia del centro?", "El círculo", "El cuadrado", "El triángulo", "El rombo"]], [["¿Quién pintó el techo de la Capilla Sixtina?", "Miguel Ángel", "Rafael", "Botticelli", "Leonardo da Vinci"], ["¿Cuál es el país con más volcanes activos?", "Indonesia", "Italia", "Chile", "Islandia"], ["¿Qué vitamina produce tu piel cuando le da el sol?", "La vitamina D", "La vitamina C", "La vitamina A", "La vitamina B12"], ["¿Cuántos segundos tiene una hora?", "3600", "600", "6000", "360"], ["¿Qué científico descubrió la penicilina?", "Alexander Fleming", "Marie Curie", "Louis Pasteur", "Robert Koch"]], [["¿Cuál es la capital de Egipto?", "El Cairo", "Alejandría", "Luxor", "Casablanca"], ["¿Qué científica ganó dos premios Nobel en ciencias distintas?", "Marie Curie", "Rosalind Franklin", "Ada Lovelace", "Jane Goodall"], ["¿Qué tipo de animal es la ballena?", "Un mamífero", "Un pez", "Un reptil", "Un anfibio"], ["¿Cuál es el 10 % de 250?", "25", "2,5", "50", "15"], ["¿En qué continente está el río Nilo?", "África", "Asia", "Europa", "Oceanía"]], [["¿Cuál es el punto más profundo conocido del océano?", "La fosa de las Marianas", "La fosa de Puerto Rico", "El triángulo de las Bermudas", "El mar Muerto"], ["¿Qué invento se asocia con Alexander Graham Bell?", "El teléfono", "La bombilla", "La radio", "El avión"], ["¿Cuántos corazones tiene un pulpo?", "Tres", "Uno", "Dos", "Ocho"], ["¿Qué país tiene la mayor parte de la selva amazónica?", "Brasil", "Perú", "Colombia", "Venezuela"], ["¿Cuál es el resultado de 2 elevado a la 10?", "1024", "100", "512", "2048"]], [["¿Qué estrella es la más cercana a la Tierra?", "El Sol", "Próxima Centauri", "Sirio", "La Estrella Polar"], ["¿En qué año cayó el Muro de Berlín?", "1989", "1991", "1979", "1961"], ["¿Qué metal es el mejor conductor de electricidad?", "La plata", "El hierro", "El aluminio", "El plomo"], ["¿Qué pintor es famoso por el estilo cubista?", "Pablo Picasso", "Claude Monet", "Frida Kahlo", "Diego Rivera"], ["¿Cuántos milímetros tiene un centímetro?", "Diez", "Cien", "Mil", "Uno"]]];
+/* banco de preguntas: 'educativo' (sangre y órganos, para los colegios) o 'cultura' (cultura general,
+   para la versión de las tiendas). Se elige aquí o con ?cultura en la dirección. */
+let bancoPrueba=null;try{bancoPrueba=localStorage.getItem('serpiente_banco_prueba');}catch(e){}
+const BANCO_PREGUNTAS=/[?&]cultura/.test(location.search)||window.__CULTURA===true||((/[?&]prueba/.test(location.search)||window.__PRUEBA===true)&&bancoPrueba==='cultura')?'cultura':'educativo';
+LEVELS.forEach((L,k)=>{const i=LEVEL_INFO[L.organ+'-'+L.n]||{};L.cname=i.cname||L.boss;L.q=BANCO_PREGUNTAS==='cultura'?(Q_CULTURA[k%Q_CULTURA.length]):(i.q||[]);});
+// aspecto del tablero en cada órgano
+const THEMES={
+  higado:{bg:['#3a0e0e','#1c0606','#0a0202'],lob:'230,110,90',side:'#3a0c0c',rim:['#c0524a','#8a2a26','#5e1a18'],floor:['#5a1a18','#2c0a0a'],
+           wall:['#d8706a','#a03a36'],wallSide:['#6a1e1c','#3e0e0c'],wallShadow:'#4e1414',body:'#120404'},
+  estomago:{bg:['#3e2412','#1e1008','#0a0603'],vill:'255,170,110',side:'#3e1e0e',rim:['#eaa070','#b0603e','#7a3a22'],floor:['#5e3220','#2e160c'],
+           wall:['#f6bc90','#c87850'],wallSide:['#8a4a2a','#552612'],wallShadow:'#5e2e18',body:'#120804'},
+  corazon:{bg:['#4a0a18','#24040d','#0c0105'],vein:'255,80,110',side:'#3a0711',rim:['#c23b52','#8e1e33','#6a1426'],floor:['#5c1222','#2e0610'],
+           wall:['#ef6a7d','#b02a40'],wallSide:['#7d1a2c','#4a0a17'],wallShadow:'#5e0f1f',body:'#14030a'},
+  pulmones:{bg:['#3e1838','#1e0a1e','#0a0410'],alv:'255,170,210',side:'#3e1630',rim:['#e88aa8','#b0506e','#7a2f4a'],floor:['#6a2a4c','#33122a'],
+           wall:['#ffc0d2','#d0708e'],wallSide:['#a04a66','#5e2238'],wallShadow:'#6e2a44',body:'#140612'}
+};
 // valor en el tablero de cada defensa y el patógeno que vence
-const ANTIBODY=2,NEUTRO=3,EOSINO=4;
-const BEATS={2:'virus',3:'bact',4:'para'};
-const DEF={virus:ANTIBODY,bact:NEUTRO,para:EOSINO};
-const POWV={antibody:ANTIBODY,neutro:NEUTRO,eosino:EOSINO};
+const ANTIBODY=2,NEUTRO=3,EOSINO=4,NK=5;
+const BEATS={2:'virus',3:'bact',4:'para',5:'cancer'};
+const DEF={virus:ANTIBODY,bact:NEUTRO,para:EOSINO,cancer:NK};
+const POWV={antibody:ANTIBODY,neutro:NEUTRO,eosino:EOSINO,nk:NK};
 const PALS={2:{o:'#5a3500',a:'#ffc94a',b:'#ffb020',h:'#fff1b8',s:'rgba(150,90,0,.5)',g0:'#fffbe6',g1:'#ffc94a',g2:'#b07a12'},
             3:{o:'#4a3a6b',a:'#f4efff',b:'#ddd2f7',h:'#ffffff',s:'rgba(120,90,180,.45)',g0:'#ffffff',g1:'#e6dcff',g2:'#9d8bd6'},
-            4:{o:'#6b1a00',a:'#ff8a5c',b:'#ff6a3d',h:'#ffd2bf',s:'rgba(150,40,0,.45)',g0:'#fff0ea',g1:'#ff8a5c',g2:'#b5401c'}};
+            4:{o:'#6b1a00',a:'#ff8a5c',b:'#ff6a3d',h:'#ffd2bf',s:'rgba(150,40,0,.45)',g0:'#fff0ea',g1:'#ff8a5c',g2:'#b5401c'},
+            5:{o:'#2e4a00',a:'#c6ff4a',b:'#a6e81e',h:'#f2ffc8',s:'rgba(70,110,0,.5)',g0:'#faffe6',g1:'#c6ff4a',g2:'#6a9a00'}};
 let frightKind=ANTIBODY;
 // las defensas se suman: cada una tiene su propio tiempo y funcionan a la vez
-let FR={2:0,3:0,4:0};
+// cápsula congelante: aparece cada 3000 puntos y deja a todos los enemigos quietos
+// unos segundos; mientras están quietos te los puedes comer (helmetT = tiempo que queda)
+const HELMET=6,HELMET_EVERY=3000,STUN_TIME=3,HELMET_TIME=4,FIRE_EVERY=.5,PSHOT_SPEED=9;
+let invT=0;const INV_TIME=3,INV_CD=7;
+// hígado: comida contaminada (ictericia = vas más lento) y quistes del equinococo
+let jaunT=0,bad=new Uint8Array(1),cysts=[];const JAUN_TIME=3,JAUN_SLOW=1.45,BAD_MAX=16,CYST_T=8,CYST_DROP=7;
+// cápsula: la primera de cada nivel sale a los CAPS_FIRST s de juego; luego cada HELMET_EVERY puntos
+const CAPS_FIRST=45;let capsFirst=false;
+let helmetT=0,helmetNext=HELMET_EVERY,fireT=0,pshots=[];
+const FR0=()=>({2:0,3:0,4:0,5:0});
+let FR=FR0();
 const frOn=id=>FR[DEF[id]]>0;
-const frActive=()=>[ANTIBODY,NEUTRO,EOSINO].filter(k=>FR[k]>0);
+const frActive=()=>[ANTIBODY,NEUTRO,EOSINO,NK].filter(k=>FR[k]>0);
 let levelIdx=0,LV=LEVELS[0],ETYPES=LV.enemies,MAP=LV.map,introShow=false;
 const SAVE_KEY='serpiente_persecucion_v1';
 
@@ -272,16 +928,25 @@ const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let save={};try{save=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')||{}}catch(e){save={}}
 function store(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
+// progreso por órgano: niveles abiertos, estrellas por nivel y órganos salvados
+save.prog=save.prog||{};save.saved=save.saved||{};save.stars=save.stars||{};
+if(save.unlocked&&!save.prog.corazon)save.prog.corazon=Math.min(5,save.unlocked|0);
 
 /* ---------------- estado ---------------- */
-let COLS=13,ROWS=19,walls,dots,occ,distBuf,visit,visitStamp=0,Q;
+let COLS=13,ROWS=19,walls,dots,occ,cocc,distBuf,visit,visitStamp=0,Q;
 let nest=[],startCell,startDir,bodyOff,dotsTotal=0,dotsLeft=0;
 let snake=[],prev=[],dir,queue=[],grow=0,eatenCount=0;
 let enemies=[],combo=0;
-let qAsked=[],usedChance=false,qCur=null,qDone=false,qOk=false,qDoneAt=0;
-const Q_TIME=8;
+let qDeck=[],qAsked=[],usedChance=false,qCur=null,qDone=false,qOk=false,qDoneAt=0;
+const Q_TIME=10;
 let bossMerge=true,bossMode=false,boss=null,abT=0,shakeT=0,mdT=3,minionK=0;
-const BOSS_FLEE=0.5;
+const BOSS_FLEE=0.5,BOSS_POW_LIFE=6;
+// jefes: el jefe deja un rastro de ADN; al comerlo se crea su defensa, que también hay que comer.
+// Nunca hay dos rastros a la vez. Tras un golpe, el siguiente ADN sale a los DNA_FIRST s;
+// si desperdicias el ADN o la defensa, hay que esperar DNA_WASTE s.
+const DNA_FIRST=4,DNA_WASTE=6,DNA_LIFE=6;
+// jefes: se anticipan, se enfurecen con cada golpe y embisten cada cierto tiempo
+const BOSS_AHEAD=3,BOSS_FURY=.08,RAM_EVERY=8,RAM_WARN=.6,RAM_LEN=3,RAM_STEP=.1;
 // disparos de los jefes: el Megavirus dispara de lado y la Megabacteria hacia arriba y abajo
 const SHOT_SPEED=2.6,SHOT_EVERY=3,SHOT_FIRST=1.5,SHOT_CHARGE=.7;
 let shots=[];
@@ -305,9 +970,9 @@ function buildLevel(){
   if(land){const t=[];for(let x=0;x<rows[0].length;x++)t.push(rows.map(r=>r[x]));rows=t;}
   ROWS=rows.length;COLS=rows[0].length;
   const n=COLS*ROWS;
-  walls=new Uint8Array(n);dots=new Uint8Array(n);occ=new Int16Array(n);
+  walls=new Uint8Array(n);dots=new Uint8Array(n);bad=new Uint8Array(n);occ=new Int16Array(n);cocc=new Int16Array(n);czStart=null;
   distBuf=new Int16Array(n);visit=new Uint32Array(n);Q=new Int32Array(n);
-  nest=[];dotsTotal=0;
+  nest=[];dotsTotal=0;tumors=[];
   let nc=null;
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
     const ch=rows[y][x],i=idx(x,y);
@@ -317,21 +982,46 @@ function buildLevel(){
     else if(ch==='a')dots[i]=ANTIBODY;
     else if(ch==='e')dots[i]=EOSINO;
     else if(ch==='w')dots[i]=NEUTRO;
+    else if(ch==='k')dots[i]=NK;
+    else if(ch==='C'){czStart={x,y};dots[i]=0;}
     else if(ch==='N')nc={x,y};
     else if(ch==='S')startCell={x,y};
   }
   // nido: la casilla N y sus vecinas horizontales (o verticales si está girado)
-  nest=land?[{x:nc.x,y:nc.y-1},{x:nc.x,y:nc.y},{x:nc.x,y:nc.y+1},{x:nc.x-1,y:nc.y}]:[{x:nc.x-1,y:nc.y},{x:nc.x,y:nc.y},{x:nc.x+1,y:nc.y},{x:nc.x,y:nc.y-1}];
+  nest=!nc?[]:land?[{x:nc.x,y:nc.y-1},{x:nc.x,y:nc.y},{x:nc.x,y:nc.y+1},{x:nc.x-1,y:nc.y}]:[{x:nc.x-1,y:nc.y},{x:nc.x,y:nc.y},{x:nc.x+1,y:nc.y},{x:nc.x,y:nc.y-1}];
   startDir=land?{x:-1,y:0}:{x:0,y:-1};
   bodyOff={x:-startDir.x,y:-startDir.y}; // el cuerpo queda detrás de la cabeza
   for(let k=0;k<START_LEN;k++)dots[idx(startCell.x+bodyOff.x*k,startCell.y+bodyOff.y*k)]=0;
+  scatterPowers();
   for(let i=0;i<n;i++)if(dots[i]===1)dotsTotal++;
   dotsLeft=dotsTotal;
+}
+// las defensas del mapa salen cada partida en un sitio distinto: una por cuadrante,
+// lejos de tu inicio y del nido, para que cada partida se sienta diferente
+const POW_MIN=2;
+function scatterPowers(){
+  let pw=[];for(let i=0;i<dots.length;i++)if(dots[i]>=2){pw.push(dots[i]);dots[i]=1;}
+  if(!pw.length)return;
+  // menos poderes: una defensa por tipo y como mínimo POW_MIN
+  {const u=[...new Set(pw)];while(u.length<Math.min(POW_MIN,pw.length))u.push(u[u.length%Math.max(1,new Set(pw).size)]);pw=u;}
+  const quads=[0,1,2,3].sort(()=>Math.random()-.5),mx=COLS/2,my=ROWS/2,used=[];
+  pw.sort(()=>Math.random()-.5).forEach((v,k)=>{
+    const q=quads[k%4],c=[];
+    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+      if(((x<mx)?0:1)+((y<my)?0:2)!==q)continue;const i=idx(x,y);
+      if(dots[i]!==1)continue;
+      if(Math.abs(x-startCell.x)+Math.abs(y-startCell.y)<5)continue;
+      if(nest.some(n=>Math.abs(n.x-x)+Math.abs(n.y-y)<2))continue;
+      if(czStart&&Math.abs(czStart.x-x)+Math.abs(czStart.y-y)<3)continue;
+      if(used.some(u=>Math.abs(u.x-x)+Math.abs(u.y-y)<5))continue;
+      c.push({x,y,i});}
+    if(!c.length)return;
+    const p=c[(Math.random()*c.length)|0];dots[p.i]=v;used.push(p);});
 }
 function resetActors(){
   snake=[];for(let k=0;k<START_LEN;k++)snake.push({x:startCell.x+bodyOff.x*k,y:startCell.y+bodyOff.y*k});
   prev=snake.map(s=>({x:s.x,y:s.y}));
-  dir={...startDir};queue=[];grow=0;acc=0;FR={2:0,3:0,4:0};
+  dir={...startDir};queue=[];grow=0;acc=0;FR=FR0();
   rebuildOcc();
   // los enemigos salen de uno en uno; tras perder una vida, los que ya habían
   // salido vuelven a salir escalonados y los demás mantienen su turno
@@ -339,17 +1029,18 @@ function resetActors(){
   enemies=ETYPES.map((tp,i)=>{const c=nest[i],o=old[i];
     if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
     const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
-    return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0}});
-  shots=[];boostT=0;rushT=0;
-  if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=2;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
+    return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0,armor:tp.armor|0}});
+  shots=[];pshots=[];helmetT=0;invT=0;jaunT=0;cysts=[];boostT=0;rushT=0;spendT=0;
+  if(LV.cancer)czReset();
+  if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=DNA_FIRST;boss.dna=null;boss.armed=false;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
 }
 function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i].x,snake[i].y)]=i+1;}
 
 /* ---------------- partida ---------------- */
 function newGame(li,keepScore){
-  levelIdx=li|0;LV=LEVELS[levelIdx];ETYPES=LV.enemies;MAP=LV.map;introShow=true;
+  levelIdx=li|0;LV=LEVELS[levelIdx];ETYPES=LV.enemies;MAP=LV.map;introShow=true;cz=null;bonusDone=false;
   buildLevel();layout();
-  lives=3;usedChance=false;qAsked=[];if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
+  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
   resetActors();
   setPhase('ready');updHud();updMusic();
 }
@@ -362,22 +1053,33 @@ function stepPlayer(){
   if(!inB(nx,ny)||walls[idx(nx,ny)]){bump(nx,ny);return die();}
   const growing=grow>0,o=occ[idx(nx,ny)];
   if(o&&!(o===snake.length&&!growing)){return die();}
+  if(cz&&cz.alive){const c=cocc[idx(nx,ny)];
+    if(c){
+      if(FR[NK]>0){czBite(2,nx,ny);updHud();return;}        // con la célula NK: cada mordida le quita dos (te quedas en el sitio)
+      bump(nx,ny);return die();                              // sin la célula NK, tocar el cáncer (también la cola) te cuesta una vida
+    }}
   snake.unshift({x:nx,y:ny});
   if(growing)grow--;else snake.pop();
   rebuildOcc();
   const i=idx(nx,ny);
+  if(dots[i]===1&&bad[i]){bad[i]=0;if(!(FR[ANTIBODY]>0)&&helmetT<=0){jaunT=JAUN_TIME;floatText(nx,ny-1,'¡ICTERICIA!','#ffe04a');try{navigator.vibrate&&navigator.vibrate([30,30,30])}catch(err){}}}
   if(dots[i]===1){dots[i]=0;dotsLeft--;score+=10;eatenCount++;if(eatenCount%DOTS_PER_GROW===0)grow++;sfx('dot');sparkle(nx,ny,'#ffd479',4);}
+  else if(dots[i]===HELMET){dots[i]=0;score+=50;freezeAll();floatText(nx,ny,'¡TODOS QUIETOS!','#d8e6ff');sparkle(nx,ny,'#d8e6ff',16);sfx('power');}
   else if(dots[i]>=2){const k=dots[i];dots[i]=0;score+=50;grow+=2;startFright(k);sparkle(nx,ny,'#ffffff',14);}
-  for(const e of enemies)if(e.state==='active'&&e.x===nx&&e.y===ny){if(e.fright)eatEnemy(e);else return die();}
+  {const q=cysts.findIndex(c=>c.x===nx&&c.y===ny);if(q>=0){cysts.splice(q,1);score+=100;floatText(nx,ny-1,'¡QUISTE! +100','#fff4c8');sparkle(nx,ny,'#fff4c8',12);sfx('pop');}}
+  for(const e of enemies)if(e.state==='active'&&e.x===nx&&e.y===ny){if(e.fright||e.tp.weak)hitEnemy(e);else return die();}
+  if(bossMode&&boss&&boss.dna&&boss.dna.i===i)eatDNA(nx,ny);
+  {const q=spores.findIndex(o=>o.x===nx&&o.y===ny);if(q>=0){spores.splice(q,1);score+=20;sparkle(nx,ny,'#ffffff',10);sfx('dot');}}
   if(bossMode&&boss&&boss.state==='active')bossTouch();
   updHud();
-  if(dotsLeft<=0&&!bossMode&&phase==='playing')startBoss();
+  if(dotsLeft<=0&&!bossMode&&!LV.cancer&&phase==='playing')startBoss();
 }
 function bump(x,y){const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C;for(let k=0;k<8;k++)particles.push({x:cx,y:cy,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,life:.5,max:.5,c:'#ff8a9a',s:3});}
 function startFright(kind){
   const k=kind||ANTIBODY;frightKind=k;
   if(!frActive().length)combo=0;
-  FR[k]=FR[k]>0?Math.min(FRIGHT*2,FR[k]+FRIGHT):FRIGHT; // otra igual suma tiempo (máx. 14 s)
+  FR[k]=FR[k]>0?Math.min(FRIGHT*2,FR[k]+FRIGHT):FRIGHT;
+  if(k===ANTIBODY){invT=0;jaunT=0;bad.fill(0);} // el anticuerpo también limpia la comida contaminada; // el anticuerpo te protege del mareo del rotavirus // otra igual suma tiempo (máx. 14 s)
   sfx('power');
   for(const e of enemies){if(e.state!=='active')continue;const m=frOn(e.tp.id);if(m&&!e.fright)e.dir={x:-e.dir.x,y:-e.dir.y};e.fright=m;}
 }
@@ -385,6 +1087,39 @@ function eatEnemy(e){
   combo++;const pts=200*Math.pow(2,combo-1);score+=pts;grow++;
   floatText(e.x,e.y,'+'+pts,'#8ff5e6');burst(e.x,e.y,['#bcd4ff','#ffffff','#8fb8ff']);
   e.state='dead';e.respawnAt=Infinity;e.fright=false;sfx('eat');updHud();
+  if(e.tp.split&&!e.tp.small)splitEnemy(e);
+}
+// la gripe se divide en dos gripes pequeñas que hay que comer también
+function splitEnemy(e){
+  const h=snake[0],kid={...e.tp,split:false,small:true,ai:'chase',speed:e.tp.speed*.92};
+  const c=[];
+  for(let y=e.y-2;y<=e.y+2;y++)for(let x=e.x-2;x<=e.x+2;x++){
+    if(!inB(x,y))continue;const i=idx(x,y);if(walls[i]||occ[i])continue;
+    if(Math.abs(x-h.x)+Math.abs(y-h.y)<2)continue;
+    if(enemies.some(o=>o.state==='active'&&o.x===x&&o.y===y))continue;
+    c.push({x,y,d:Math.abs(x-h.x)+Math.abs(y-h.y)});}
+  c.sort((a,b)=>b.d-a.d);
+  // una mitad solo se mueve en horizontal y la otra solo en vertical
+  for(let k=0;k<2&&k<c.length;k++){const p=c[k],ax=k?'v':'h',tp={...kid,axis:ax};
+    const d=ax==='h'?{x:(p.x>=h.x?1:-1),y:0}:{x:0,y:(p.y>=h.y?1:-1)};
+    enemies.push({tp,x:p.x,y:p.y,px:e.x,py:e.y,dir:d,state:'active',releaseAt:0,acc:0,
+      fright:frOn(kid.id),trapT:0,respawnAt:Infinity,born:T,armor:0});}
+  if(c.length)floatText(e.x,e.y-1,'¡SE DIVIDE!','#ffb38f');
+}
+// la tuberculosis tiene coraza: el primer mordisco la rompe y la empuja
+function hitEnemy(e){
+  if(e.armor>0){
+    e.armor--;const h=snake[0];let best=null,bd=-1;
+    for(const d of D4){const x=e.x+d.x,y=e.y+d.y;if(!inB(x,y))continue;const i=idx(x,y);
+      if(walls[i]||occ[i]||(x===h.x&&y===h.y))continue;
+      if(enemies.some(o=>o!==e&&o.state==='active'&&o.x===x&&o.y===y))continue;
+      const dd=Math.abs(x-h.x)+Math.abs(y-h.y);if(dd>bd){bd=dd;best={x,y,d};}}
+    if(best){e.px=e.x;e.py=e.y;e.x=best.x;e.y=best.y;e.dir=best.d;e.acc=-.35;
+      floatText(e.x,e.y,'¡CORAZA ROTA!','#ffe08a');sparkle(e.x,e.y,'#ffe08a',14);sfx('pop');
+      try{navigator.vibrate&&navigator.vibrate(40)}catch(err){}
+      return;}
+  }
+  eatEnemy(e);
 }
 function killTrapped(e){
   score+=500;floatText(e.x,e.y,'¡ENCERRADO! +500','#ffd479');burst(e.x,e.y,[colorOf(e),'#ffffff','#ffd479']);
@@ -405,15 +1140,26 @@ function endGame(won){
   updHud();
   const stars=won?Math.max(1,lives):0;
   if(!won)sfx('over');
+  const o=ORG[LV.organ];
   if(won){
     let st='';for(let i=0;i<3;i++)st+=i<stars?'<b>★</b>':'★';
-    const more=levelIdx<LEVELS.length-1;
-    if(more){save.unlocked=Math.max(save.unlocked|0,levelIdx+2);store();}
-    showCard(`<div class="tag">NIVEL ${LV.n} · ${LV.name}</div><h2>${LV.bossDone}</h2><div class="stars">${st}</div><div class="big">${score}</div><div class="rec">${rec?'¡Nuevo récord!':'Récord: '+best}</div>`+
-      (more?`<button class="btn" data-act="next">SIGUIENTE NIVEL</button><button class="btn sec" data-act="play">REPETIR NIVEL ${LV.n}</button>`
-           :`<button class="btn" data-act="menu">MENÚ</button><div class="hint">Completaste todos los niveles del prototipo.</div>`));
+    const pos=o.lv.indexOf(levelIdx),key=o.id+'-'+LV.n,more=pos<o.lv.length-1;
+    save.stars[key]=Math.max(save.stars[key]|0,stars);
+    if(more)save.prog[o.id]=Math.max(save.prog[o.id]|0,pos+2);
+    else save.saved[o.id]=true;
+    store();
+    if(more)showCard(`<div class="tag">${o.name.toUpperCase()} · NIVEL ${LV.n}</div><h2>${LV.bossDone}</h2><div class="stars">${st}</div><div class="big">${score}</div><div class="rec">${rec?'¡Nuevo récord!':'Récord: '+best}</div>
+      <button class="btn" data-act="next">SIGUIENTE NIVEL</button><button class="btn sec" data-act="play">REPETIR NIVEL ${LV.n}</button><button class="btn sec" data-act="map">MAPA</button>`);
+    else{
+      // el órgano queda salvado y se suma al cuerpo
+      showCard(`<div class="tag">${o.name.toUpperCase()} SALVADO</div><h2>¡Salvaste ${o.the}!</h2>
+        <div class="bodybox sm">${bodySVG({fresh:o.id})}</div>
+        <div class="stars">${st}</div><div class="rec">${savedCount()}/${ORGANS.length} órganos · ${score} puntos${rec?' · ¡récord!':''}</div>
+        <button class="btn" data-act="profile">MI CUERPO</button><button class="btn sec" data-act="map">MAPA</button>`);
+    }
   }else{
-    showCard(`<h2>Fin de la partida</h2><div class="sub">${LV.foe==='virus'?'Los virus':LV.foe==='bact'||LV.foe==='bacteria'?'Las bacterias':LV.foe==='para'?'Los parásitos':'Los invasores'} te alcanzaron</div><div class="big">${score}</div><div class="rec">${rec?'¡Nuevo récord!':'Récord: '+best}</div><button class="btn" data-act="play">OTRA VEZ</button>`);
+    const who={virus:'Los virus',bact:'Las bacterias',bacteria:'Las bacterias',para:'Los parásitos',cancer:'El cáncer'}[LV.foe]||'Los invasores';
+    showCard(`<h2>Fin de la partida</h2><div class="sub">${orgLost?'El cáncer dañó '+ORG[LV.organ].the+' por completo':who+' '+(LV.foe==='cancer'?'te ganó':'te alcanzaron')}</div><div class="big">${score}</div><div class="rec">${rec?'¡Nuevo récord!':'Récord: '+best}</div><button class="btn" data-act="play">OTRA VEZ</button><button class="btn sec" data-act="map">MAPA</button>`);
   }
   setPhase('over');
 }
@@ -441,12 +1187,91 @@ function enemyTarget(e){
   const scatter=((T%24)<5);
   if(scatter)return cornerOf(e.tp.corner);
   if(e.tp.ai==='chase')return h;
+  if(e.tp.ai==='follow'){const L=enemies[e.tp.lead];return L&&L.state==='active'?{x:L.x,y:L.y}:h;}
   if(e.tp.ai==='ambush'){let x=h.x+dir.x*4,y=h.y+dir.y*4;x=Math.max(0,Math.min(COLS-1,x));y=Math.max(0,Math.min(ROWS-1,y));if(walls[idx(x,y)])return h;return{x,y};}
   const md=Math.abs(e.x-h.x)+Math.abs(e.y-h.y);
   return md>6?h:cornerOf(e.tp.corner);
 }
+/* patrones geométricos:
+   zig    = avanza en horizontal subiendo y bajando entre filas (onda en zigzag);
+            al chocar con el borde da la vuelta y se acerca una fila hacia ti
+   spiral = espiral cuadrada que crece (1,1,2,2,3,3...); al llegar a 6 o chocar
+            vuelve a empezar desde donde está, saliendo hacia ti */
+function patFree(e,x,y){return inB(x,y)&&!walls[idx(x,y)]&&!(occ[idx(x,y)]>1)&&!enemies.some(o=>o!==e&&o.state==='active'&&o.x===x&&o.y===y);}
+function towardDir(e){const h=snake[0];let best=0,bv=1e9;
+  for(let k=0;k<4;k++){const d=D4[k],nx=e.x+d.x,ny=e.y+d.y;if(!patFree(e,nx,ny))continue;
+    const v=Math.abs(nx-h.x)+Math.abs(ny-h.y)+Math.random()*1.5;if(v<bv){bv=v;best=k;}}
+  return best;}
+function patStep(e){
+  const h=snake[0];
+  if(e.tp.pat==='zig'){
+    const p=e.pt||(e.pt={m:h.x>=e.x?1:-1,s:h.y>=e.y?1:-1,k:0});
+    const SEQ=[0,1,0,1,0,-1,0,-1]; // 0 = avanza, ±1 = sube/baja
+    const q=SEQ[p.k%8];
+    if(q===0){
+      if(patFree(e,e.x+p.m,e.y)){e.x+=p.m;e.dir={x:p.m,y:0};p.k++;return true;}
+      p.m=-p.m; // borde u obstáculo: media vuelta y una fila hacia ti
+      const t=Math.sign(h.y-e.y)||p.s;
+      for(const sy of[t,-t])if(patFree(e,e.x,e.y+sy)){e.y+=sy;e.dir={x:0,y:sy};return true;}
+      if(patFree(e,e.x+p.m,e.y)){e.x+=p.m;e.dir={x:p.m,y:0};return true;}
+      return false;
+    }
+    let sy=q*p.s;
+    if(!patFree(e,e.x,e.y+sy)){p.s=-p.s;sy=-sy;if(!patFree(e,e.x,e.y+sy)){p.k++;return patFree(e,e.x+p.m,e.y)?(e.x+=p.m,e.dir={x:p.m,y:0},true):false;}}
+    e.y+=sy;e.dir={x:0,y:sy};p.k++;return true;
+  }
+  if(e.tp.pat==='spiral'){
+    let p=e.pt;
+    if(!p){const d=towardDir(e);p=e.pt={d,leg:1,left:1,turns:0};}
+    for(let tries=0;tries<2;tries++){
+      const d=D4[p.d];
+      if(patFree(e,e.x+d.x,e.y+d.y)){
+        e.x+=d.x;e.y+=d.y;e.dir=d;
+        if(--p.left<=0){p.d=(p.d+3)%4;p.turns++;if(p.turns%2===0)p.leg++;
+          if(p.leg>6){p.leg=1;p.turns=0;p.d=towardDir(e);}
+          p.left=p.leg;}
+        return true;
+      }
+      p.leg=1;p.turns=0;p.left=1;p.d=towardDir(e); // chocó: espiral nueva
+    }
+    return false;
+  }
+  return false;
+}
 function stepEnemy(e){
   e.px=e.x;e.py=e.y;
+  if(e.tp.axis){
+    // barrendero: recorre su fila (o columna) y al llegar al final o a un obstáculo
+    // se pasa a la siguiente fila hacia donde estás tú, y da la vuelta
+    const free=(x,y)=>inB(x,y)&&!walls[idx(x,y)]&&!(occ[idx(x,y)]>1)&&!enemies.some(o=>o!==e&&o.state==='active'&&o.x===x&&o.y===y);
+    const H=e.tp.axis==='h',h0=snake[0];
+    if(H&&e.dir.x===0)e.dir={x:h0.x>=e.x?1:-1,y:0};
+    if(!H&&e.dir.y===0)e.dir={x:0,y:h0.y>=e.y?1:-1};
+    if(free(e.x+e.dir.x,e.y+e.dir.y)){e.x+=e.dir.x;e.y+=e.dir.y;}
+    else{
+      const toward=H?(Math.sign(h0.y-e.y)||(Math.random()<.5?1:-1)):(Math.sign(h0.x-e.x)||(Math.random()<.5?1:-1));
+      const shifts=[toward,-toward].map(s=>H?{x:0,y:s}:{x:s,y:0});
+      let moved=false;
+      for(const sh of shifts)if(free(e.x+sh.x,e.y+sh.y)){e.x+=sh.x;e.y+=sh.y;e.dir={x:-e.dir.x,y:-e.dir.y};moved=true;break;}
+      if(!moved){const back={x:-e.dir.x,y:-e.dir.y};if(free(e.x+back.x,e.y+back.y)){e.dir=back;e.x+=back.x;e.y+=back.y;}else return;}
+    }
+    const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.fright||e.tp.weak)hitEnemy(e);else die();}
+    return;
+  }
+  if(e.tp.pat&&!e.fright&&patStep(e)){const h=snake[0];if(e.x===h.x&&e.y===h.y){if(e.tp.weak)hitEnemy(e);else die();}return;}
+  if(e.tp.ghost){
+    // ameba: cambia de forma y se cuela por las paredes; va en línea recta hacia su objetivo
+    const h=snake[0],tg=e.fright?null:enemyTarget(e);let pick=null,bv=1e9;
+    for(const d of D4){const nx=e.x+d.x,ny=e.y+d.y;if(!inB(nx,ny))continue;const i=idx(nx,ny);
+      if(occ[i]>1)continue;if(enemies.some(o=>o!==e&&o.state==='active'&&o.x===nx&&o.y===ny))continue;
+      let v=e.fright?-Math.hypot(nx-h.x,ny-h.y):Math.hypot(nx-tg.x,ny-tg.y);
+      if(d.x===-e.dir.x&&d.y===-e.dir.y)v+=.8;v+=Math.random()*.4;
+      if(v<bv){bv=v;pick={x:nx,y:ny,d};}}
+    if(!pick)return;
+    e.dir=pick.d;e.x=pick.x;e.y=pick.y;
+    if(e.x===h.x&&e.y===h.y){if(e.fright||e.tp.weak)hitEnemy(e);else die();}
+    return;
+  }
   let opts=[];
   for(const d of [{x:0,y:-1},{x:-1,y:0},{x:0,y:1},{x:1,y:0}]){
     const nx=e.x+d.x,ny=e.y+d.y;if(!inB(nx,ny))continue;const i=idx(nx,ny);
@@ -468,7 +1293,7 @@ function stepEnemy(e){
   }
   e.dir=pick.d;e.x=pick.x;e.y=pick.y;
   const h=snake[0];
-  if(e.x===h.x&&e.y===h.y){if(e.fright)eatEnemy(e);else die();}
+  if(e.x===h.x&&e.y===h.y){if(e.fright||e.tp.weak)hitEnemy(e);else die();}
 }
 function colorOf(e){return e.tp.col;}
 
@@ -493,13 +1318,20 @@ function placeBoss(){
 function startBoss(){
   bossMode=true;bossMerge=enemies.some(e=>e.state!=='dead');
   for(const e of enemies){if(e.state!=='dead')burst(e.x,e.y,[colorOf(e),'#ffffff']);e.state='dead';e.respawnAt=Infinity;}
-  FR={2:0,3:0,4:0};boss=null;placeBoss();boss.inv=0;abT=2.5;
+  FR=FR0();boss=null;cysts=[];spores=[];for(let i=0;i<dots.length;i++)if(dots[i]>=2&&dots[i]!==HELMET)dots[i]=0;placeBoss();boss.inv=0;abT=DNA_FIRST;boss.dna=null;boss.armed=false;
   shakeT=.6;sfx('boss');setPhase('bossIntro');updHud();
   try{navigator.vibrate&&navigator.vibrate([60,60,120])}catch(e){}
 }
 function stepBoss(){
   boss.px=boss.x;boss.py=boss.y;
-  const h=snake[0],dm=bfs(h.x,h.y),flee=bossWeak()||boss.inv>0;
+  // embestida: en línea recta (horizontal o vertical), nunca en diagonal
+  if(boss.dash>0&&boss.ramDir){const d=boss.ramDir;
+    if(bossFree(boss.x+d.x,boss.y+d.y,false)){boss.dir=d;boss.x+=d.x;boss.y+=d.y;bossTouch();}else boss.dash=1;return;}
+  const h=snake[0],flee=bossWeak()||boss.inv>0;
+  // se anticipa: apunta unas casillas delante de tu cabeza (si estás cerca, a ti)
+  let tx=h.x,ty=h.y;
+  if(!flee&&Math.abs(boss.x+.5-h.x)+Math.abs(boss.y+.5-h.y)>4)for(let k=BOSS_AHEAD;k>0;k--){const ax=h.x+dir.x*k,ay=h.y+dir.y*k;if(inB(ax,ay)&&!walls[idx(ax,ay)]){tx=ax;ty=ay;break;}}
+  const dm=bfs(tx,ty);
   let best=null,bv=flee?-1e9:1e9;
   for(const d of D4){const nx=boss.x+d.x,ny=boss.y+d.y;if(!bossFree(nx,ny,false))continue;
     let v=1e9;for(const[cx,cy]of bossCells(nx,ny)){const q=dm[idx(cx,cy)];if(q>=0&&q<v)v=q;}if(v===1e9)v=60;
@@ -513,20 +1345,51 @@ function stepBoss(){
 function bossForm(){return LV.bossKind==='mix'?boss.form:LV.bossKind;}
 function bossWeak(){return frOn(bossForm());}
 function bossTouch(){
-  const h=snake[0];if(!bossHas(h.x,h.y)||boss.inv>0)return;
-  if(bossWeak())hitBoss();else die();
+  const h=snake[0];if(!bossHas(h.x,h.y)||boss.inv>0||boss.grace)return;
+  if(bossWeak())hitBoss();else die(); // paralizado sigue siendo peligroso: hace falta la defensa
+}
+// tras un golpe, el jefe sale empujado y no te hace daño mientras sigas tocándolo
+function pushBoss(){
+  const h=snake[0];
+  for(let k=0;k<2;k++){let best=null,bv=-1;
+    for(const d of D4){const nx=boss.x+d.x,ny=boss.y+d.y;if(!bossFree(nx,ny,true)&&!(bossFree(nx,ny,false)&&k===0))continue;
+      const v=Math.abs(nx+.5-h.x)+Math.abs(ny+.5-h.y);if(v>bv){bv=v;best=d;}}
+    if(!best)break;boss.px=boss.x;boss.py=boss.y;boss.x+=best.x;boss.y+=best.y;boss.dir=best;}
+  boss.acc=0;boss.grace=true;
 }
 function hitBoss(){
-  boss.hp--;boss.inv=2.2;FR[DEF[bossForm()]]=0.001;shakeT=.45;
+  boss.hp--;boss.inv=2.2;boss.frz=0;boss.armed=false;abT=DNA_FIRST;FR[DEF[bossForm()]]=0.001;shakeT=.45;pushBoss();
   const cx=boss.x+.5,cy=boss.y+.5;burst(cx,cy,['#ff3f8e','#ffffff','#ffd479']);burst(cx,cy,['#ff3f8e','#ffd479']);
   try{navigator.vibrate&&navigator.vibrate(90)}catch(e){}
-  if(boss.hp<=0){
+  if(boss.hp<=0.001)bossDefeat(cx,cy);
+  else{score+=300;floatText(cx,cy,'¡GOLPE! +300','#8ff5e6');sfx('eat');updHud();if(LV.minions)dropMinion();bossEmerge();}
+}
+// tras un golpe el jefe desaparece y reaparece en el punto libre más lejano a ti
+function bossEmerge(){
+  const h=snake[0],dm=bfs(h.x,h.y);let best=null,bv=-1;
+  for(let y=0;y<ROWS-1;y++)for(let x=0;x<COLS-1;x++){if(!bossFree(x,y,true))continue;
+    if(enemies.some(e=>e.state==='active'&&e.x>=x&&e.x<=x+1&&e.y>=y&&e.y<=y+1))continue;
+    let v=1e9;for(const[cx,cy]of bossCells(x,y)){const q=dm[idx(cx,cy)];v=Math.min(v,q<0?Math.abs(cx-h.x)+Math.abs(cy-h.y):q);}
+    if(v>bv){bv=v;best={x,y};}}
+  if(!best)return;
+  burst(boss.x+.5,boss.y+.5,['#ffffff','#ffd479']);boss.x=boss.px=best.x;boss.y=boss.py=best.y;boss.acc=0;boss.grace=false;boss.hole={t:0};boss.charge=0;boss.rw=0;boss.dash=0;boss.ramT=RAM_EVERY;
+  setTimeout(()=>{if(boss&&boss.state==='active')burst(boss.x+.5,boss.y+.5,['#ffffff','#ff8ac0','#ffd479']);},500);
+}
+// un disparo del casco le quita media vida al jefe
+function shotBoss(){
+  if(boss.inv>0||boss.sInv>0)return;
+  boss.hp-=.5;boss.sInv=.6;const cx=boss.x+.5,cy=boss.y+.5;
+  sparkle(cx,cy,'#d8e6ff',12);score+=100;sfx('pop');
+  if(boss.hp<=0.001)bossDefeat(cx,cy);else updHud();
+}
+function bossDefeat(cx,cy){
+  {
     for(const e of enemies)if(e.state==='active'){burst(e.x,e.y,[colorOf(e),'#ffffff']);e.state='dead';e.respawnAt=Infinity;}
     for(const b of shots)burst(b.x,b.y,[b.col,'#ffffff']);shots=[];
     boss.state='dead';score+=2000;floatText(cx,cy,'¡'+LV.boss+' DERROTADO! +2000','#ffd479');sfx('trap');
     for(let k=0;k<3;k++)burst(cx+(Math.random()-.5)*2,cy+(Math.random()-.5)*2,['#ff3f8e','#ff8a2a','#ffffff','#ffd479']);
     updHud();win();
-  }else{score+=300;floatText(cx,cy,'¡GOLPE! +300','#8ff5e6');sfx('eat');updHud();if(LV.minions)dropMinion();}
+  }
 }
 // el Megaparásito lleva virus y bacterias pequeños dentro y los va soltando (máx. 2 a la vez)
 function dropMinion(){
@@ -539,11 +1402,14 @@ function dropMinion(){
     if(Math.abs(x-h.x)+Math.abs(y-h.y)<3)continue;
     if(enemies.some(o=>o.state==='active'&&o.x===x&&o.y===y))continue;c.push({x,y});}
   if(!c.length)return;
-  const p=c[(Math.random()*c.length)|0],tp=LV.minions[minionK++%LV.minions.length];
+  const p=c[(Math.random()*c.length)|0];let tp=LV.minions[minionK++%LV.minions.length];
+  if(tp.id==='virus')tp={...tp,axis:minionK%2?'h':'v'}; // los minivirus barren el tablero
   enemies.push({tp,x:p.x,y:p.y,px:boss.x+.5,py:boss.y+.5,dir:{x:Math.sign(p.x-boss.x-.5)||1,y:0},state:'active',releaseAt:0,acc:0,
     fright:frOn(tp.id),trapT:0,respawnAt:Infinity,born:T});
   burst(p.x,p.y,[tp.col,'#ffffff']);sfx('pop');
 }
+// dispara un solo tiro, hacia el lado donde estás
+function shotSide(ax){const h=snake[0];const d=ax==='h'?h.x-(boss.x+.5):h.y-(boss.y+.5);return d<0?-1:1;}
 function shotAxis(){const f=bossForm();return f==='virus'?'h':f==='bact'?'v':null;}
 function updateShots(dt){
   const ax=shotAxis();
@@ -567,9 +1433,9 @@ function updateShots(dt){
 function fireShots(ax){
   const h=snake[0],bk=bossForm()==='bact',col=bk?'#8be04e':'#ff3f8e',kind=bk?'bact':'virus';
   if(ax==='h'){const y=Math.abs(h.y-boss.y)<=Math.abs(h.y-boss.y-1)?boss.y:boss.y+1;
-    shots.push({x:boss.x-.6,y,vx:-SHOT_SPEED,vy:0,col,kind,t:0},{x:boss.x+1.6,y,vx:SHOT_SPEED,vy:0,col,kind,t:0});}
+    const sd=shotSide('h');shots.push({x:sd<0?boss.x-.6:boss.x+1.6,y,vx:sd*SHOT_SPEED,vy:0,col,kind,t:0});}
   else{const x=Math.abs(h.x-boss.x)<=Math.abs(h.x-boss.x-1)?boss.x:boss.x+1;
-    shots.push({x,y:boss.y-.6,vx:0,vy:-SHOT_SPEED,col,kind,t:0},{x,y:boss.y+1.6,vx:0,vy:SHOT_SPEED,col,kind,t:0});}
+    const sd=shotSide('v');shots.push({x,y:sd<0?boss.y-.6:boss.y+1.6,vx:0,vy:sd*SHOT_SPEED,col,kind,t:0});}
   sfx('shot');
 }
 function drawShots(t){
@@ -597,22 +1463,118 @@ function boardHas(k){for(let i=0;i<dots.length;i++)if(dots[i]===k)return true;re
 function bossPowers(){return LV.power==='mix'?(LV.forms||['virus','bact']).map(f=>DEF[f]):[POWV[LV.power]||ANTIBODY];}
 function spawnAntibody(kinds){
   const h=snake[0],c=[];
-  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const i=idx(x,y);if(walls[i]||occ[i]||dots[i]||bossHas(x,y))continue;if(Math.abs(x-h.x)+Math.abs(y-h.y)<5)continue;c.push(i);}
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const i=idx(x,y);if(walls[i]||occ[i]||cocc[i]||dots[i]||bossHas(x,y))continue;if(Math.abs(x-h.x)+Math.abs(y-h.y)<5)continue;c.push(i);}
   if(!c.length)return;
   kinds=kinds||bossPowers();
   for(const k of kinds){if(!c.length)break;const j=(Math.random()*c.length)|0,i=c.splice(j,1)[0];dots[i]=k;sparkle(i%COLS,(i/COLS)|0,'#ffd479',12);}sfx('pop');
 }
+/* esporas de mutación (jefes mezcla): si el jefe pasa por una, toma esa forma.
+   Las ves venir y puedes comértelas para impedirlo. Con tu defensa puesta no muta. */
+const SPORE_COL={virus:'#ff3f8e',bact:'#8be04e',para:'#c48bff'},SPORE_MAX=3,SPORE_EVERY=8;
+let spores=[];
+function addSpore(){
+  const F=LV.forms||['virus','bact'],h=snake[0],c=[];
+  let fs=F.filter(f=>f!==boss.form&&!spores.some(q=>q.f===f));if(!fs.length)fs=F.filter(f=>f!==boss.form);if(!fs.length)return;
+  const f=fs[(Math.random()*fs.length)|0];
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const i=idx(x,y);if(walls[i]||occ[i]||cocc[i]||dots[i]>=2||bossHas(x,y))continue;
+    if(Math.abs(x-h.x)+Math.abs(y-h.y)<4||Math.abs(x-boss.x)+Math.abs(y-boss.y)<4)continue;
+    if(spores.some(q=>Math.abs(q.x-x)+Math.abs(q.y-y)<4))continue;if(boss.dna&&boss.dna.i===i)continue;c.push({x,y});}
+  if(!c.length)return;const p=c[(Math.random()*c.length)|0];spores.push({x:p.x,y:p.y,f,t:0});sparkle(p.x,p.y,SPORE_COL[f],10);
+}
+function mutate(f){
+  if(boss.form===f)return;const old=DEF[boss.form];boss.form=f;boss.morph=.5;
+  if(f==='para')boss.dropT=1.5;
+  // el ADN y la defensa que estén en el mapa ya no sirven: se deshacen y hay que esperar un ADN nuevo
+  let lost=false;
+  if(boss.dna){const i=boss.dna.i;boss.dna=null;lost=true;sparkle(i%COLS,(i/COLS)|0,'#888888',10);floatText(i%COLS,(i/COLS)-1,'¡YA NO SIRVE!','#b0b0b0');}
+  for(let i=0;i<dots.length;i++)if(dots[i]===old){dots[i]=0;lost=true;sparkle(i%COLS,(i/COLS)|0,'#888888',10);floatText(i%COLS,(i/COLS)-1,'¡YA NO SIRVE!','#b0b0b0');}
+  if(lost){boss.pwT=null;abT=DNA_FIRST;}
+  sfx('pop');burst(boss.x+.5,boss.y+.5,[SPORE_COL[f],'#ffffff']);floatText(boss.x+.5,boss.y-.6,'¡MUTA!',SPORE_COL[f]);
+}
+function updSpores(dt){
+  for(const q of spores)q.t+=dt;
+  boss.spT=(boss.spT==null?1:boss.spT)-dt;if(boss.spT<=0){boss.spT=SPORE_EVERY;if(spores.length<SPORE_MAX)addSpore();}
+  if(bossWeak()||boss.inv>0||boss.hole)return; // con tu defensa puesta no muta
+  const k=spores.findIndex(q=>bossHas(q.x,q.y));
+  if(k>=0){const q=spores.splice(k,1)[0];mutate(q.f);}
+}
+function sporeNear(){let b=null,bd=99;for(const q of spores){const d=Math.abs(q.x-(boss.x+.5))+Math.abs(q.y-(boss.y+.5));if(d<bd){bd=d;b=q;}}return bd<=3.2?b:null;}
+function drawSpores(t){
+  for(const q of spores){const cx=ox+(q.x+.5)*C,cy=oy+(q.y+.5)*C-C*.08+Math.sin(t*4+q.x)*C*.05,k=Math.min(1,q.t/.4),r=C*.24*k;
+    glowAt(q.x,q.y,t,SPORE_COL[q.f]+'88');
+    ctx.fillStyle=SPORE_COL[q.f];ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=Math.max(1,C*.05);
+    for(let a=0;a<6;a++){const an=a*1.047+t*1.5;ctx.beginPath();ctx.moveTo(cx+Math.cos(an)*r,cy+Math.sin(an)*r);ctx.lineTo(cx+Math.cos(an)*r*1.5,cy+Math.sin(an)*r*1.5);ctx.stroke();}
+    ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.arc(cx-r*.3,cy-r*.3,r*.3,0,7);ctx.fill();}
+}
+function dropDNA(){
+  const h=snake[0],bx=boss.x+.5,by=boss.y+.5,bd=boss.dir||{x:0,y:-1};let best=null,bv=1e9;
+  for(let y=boss.y-3;y<=boss.y+4;y++)for(let x=boss.x-3;x<=boss.x+4;x++){
+    if(!inB(x,y))continue;const i=idx(x,y);if(walls[i]||occ[i]||cocc[i]||dots[i]>=2||bossHas(x,y))continue;
+    if(Math.abs(x-h.x)+Math.abs(y-h.y)<3)continue;
+    // detrás del jefe: el lado contrario a donde va
+    const v=Math.abs(x+.5-(bx-bd.x*2.6))+Math.abs(y+.5-(by-bd.y*2.6))+Math.random()*.4;
+    if(v<bv){bv=v;best=i;}}
+  if(best==null){abT=1;return;}
+  boss.dna={i:best,k:DEF[bossForm()]||ANTIBODY,t:DNA_LIFE};
+  sparkle(best%COLS,(best/COLS)|0,'#8ff5e6',10);sfx('pop');
+}
+function eatDNA(x,y){
+  const k=boss.dna.k;boss.dna=null;score+=50;
+  floatText(x,y-1,'¡ADN! DEFENSA CREADA','#8ff5e6');sparkle(x,y,'#8ff5e6',14);sfx('dot');
+  // la defensa se forma cerca del ADN (2-3 casillas), hacia donde vas
+  const c=[];
+  for(let yy=y-3;yy<=y+3;yy++)for(let xx=x-3;xx<=x+3;xx++){const m=Math.abs(xx-x)+Math.abs(yy-y);
+    if(m<2||m>3||!inB(xx,yy))continue;const j=idx(xx,yy);if(walls[j]||occ[j]||cocc[j]||dots[j]>=2||bossHas(xx,yy))continue;
+    c.push({j,v:-((xx-x)*dir.x+(yy-y)*dir.y)+Math.random()*1.5});}
+  if(!c.length)return spawnAntibody([k]);
+  c.sort((a,b)=>a.v-b.v);const j=c[0].j;dots[j]=k;sparkle(j%COLS,(j/COLS)|0,'#ffd479',14);
+}
+// brillo bajo el ADN y la defensa del jefe para que se vean bien
+function glowAt(x,y,t,col){
+  const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C,r=C*(1.05+Math.sin(t*6)*.12);
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.restore();
+}
+function drawDNA(t){
+  const d=boss&&boss.dna;if(!d)return;
+  if(d.t<2&&((t*8|0)%2))return; // parpadea antes de desaparecer
+  const x=d.i%COLS,y=(d.i/COLS)|0,cx=ox+(x+.5)*C,cy=oy+(y+.5)*C-C*.1+Math.sin(t*3)*C*.05;
+  glowAt(x,y,t,'rgba(143,245,230,.55)');
+  ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx,cy+C*.45,C*.28,C*.1,0,0,7);ctx.fill();
+  const H=C*.46,W=C*.26,n=14;ctx.lineCap='round';
+  for(let k=0;k<=n;k+=2){const u=k/n,yy=cy-H+u*2*H,a=u*Math.PI*2+t*3;
+    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=Math.max(1,C*.05);ctx.beginPath();ctx.moveTo(cx+Math.sin(a)*W,yy);ctx.lineTo(cx-Math.sin(a)*W,yy);ctx.stroke();}
+  for(const[ph,col]of[[0,'#ff5fa2'],[Math.PI,'#4fd8ff']]){ctx.strokeStyle=col;ctx.lineWidth=Math.max(2,C*.11);ctx.beginPath();
+    for(let k=0;k<=n;k++){const u=k/n,yy=cy-H+u*2*H,xx=cx+Math.sin(u*Math.PI*2+t*3+ph)*W;k?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.stroke();}
+  ctx.restore();
+}
 function updateBoss(dt){
   if(!boss||boss.state!=='active')return;
-  boss.inv=Math.max(0,boss.inv-dt);
-  if(LV.bossKind==='mix'){boss.formT-=dt;if(boss.formT<=0){const F=LV.forms||['virus','bact'];boss.formT=7;boss.form=F[(F.indexOf(boss.form)+1)%F.length];if(boss.form==='para')boss.dropT=1.5;boss.morph=.5;sfx('pop');burst(boss.x+.5,boss.y+.5,['#ff3f8e','#8be04e','#c48bff','#ffffff']);}}
+  if(boss.grace&&!bossHas(snake[0].x,snake[0].y))boss.grace=false;
+  if(boss.hole){boss.hole.t+=dt;if(boss.hole.t>.9)boss.hole=null;else return;} // reaparece: un instante quieto
+  boss.inv=Math.max(0,boss.inv-dt);boss.sInv=Math.max(0,(boss.sInv||0)-dt);
+  if(boss.frz>0){boss.frz-=dt;return;} // congelado: ni se mueve ni dispara
+  if(LV.bossKind==='mix')updSpores(dt);
   boss.morph=Math.max(0,(boss.morph||0)-dt);
   updateShots(dt);
-  const st=(bossWeak()||boss.inv>0)?BOSS_FLEE:LV.bossSpeed;
+  const fl=bossWeak()||boss.inv>0;
+  // embestida: cada RAM_EVERY s avisa parpadeando y corre RAM_LEN casillas hacia ti
+  if(fl){boss.ramT=RAM_EVERY;boss.rw=0;boss.dash=0;}
+  else if(!(boss.rw>0)&&!(boss.dash>0)){boss.ramT=(boss.ramT==null?RAM_EVERY:boss.ramT)-dt;if(boss.ramT<=0){boss.rw=RAM_WARN;sfx('bad');}}
+  if(boss.rw>0){boss.rw-=dt;if(boss.rw<=0){boss.rw=0;boss.dash=RAM_LEN;boss.acc=0;
+    {const h=snake[0],dx=h.x-(boss.x+.5),dy=h.y-(boss.y+.5);boss.ramDir=Math.abs(dx)>=Math.abs(dy)?{x:Math.sign(dx)||1,y:0}:{x:0,y:Math.sign(dy)||1};}}else{boss.acc=0;return;}}
+  const fury=1-BOSS_FURY*Math.max(0,LV.bossHp-boss.hp);
+  const st=fl?BOSS_FLEE:boss.dash>0?RAM_STEP:LV.bossSpeed*fury;
   boss.acc+=dt;
-  while(boss.acc>=st&&phase==='playing'&&boss.state==='active'){boss.acc-=st;stepBoss();}
+  while(boss.acc>=st&&phase==='playing'&&boss.state==='active'){boss.acc-=st;stepBoss();if(boss.dash>0&&--boss.dash===0)boss.ramT=RAM_EVERY;}
   const has=bossPowers().some(boardHas);
-  if(has||bossPowers().some(k=>FR[k]>0))abT=2.5;else{abT-=dt;if(abT<=0)spawnAntibody();}
+  // la defensa del jefe desaparece si no la tomas a tiempo
+  if(boss.dna){boss.dna.t-=dt;if(boss.dna.t<=0){const i=boss.dna.i;sparkle(i%COLS,(i/COLS)|0,'#ffffff',8);boss.dna=null;abT=DNA_WASTE;}}
+  else if(has){boss.pwT=(boss.pwT==null?BOSS_POW_LIFE:boss.pwT)-dt;
+    if(boss.pwT<=0){boss.pwT=null;abT=DNA_WASTE;for(let i=0;i<dots.length;i++)if(bossPowers().includes(dots[i])){dots[i]=0;sparkle(i%COLS,(i/COLS)|0,'#ffffff',8);}}}
+  else if(bossPowers().some(k=>FR[k]>0)){boss.pwT=null;boss.armed=true;}
+  else{boss.pwT=null;if(boss.armed){boss.armed=false;abT=DNA_WASTE;}abT-=dt;if(abT<=0)dropDNA();}
   if(LV.minions){
     boss.dropT-=dt;if(boss.dropT<=0){boss.dropT=9;dropMinion();}
     // defensa para los pequeños que estén sueltos
@@ -621,11 +1583,365 @@ function updateBoss(dt){
   }
 }
 
+/* ---------------- superjefe: la serpiente cáncer ----------------
+   Una serpiente rival roja y necrosada que también come y crece (más lento que tú).
+   · Si su cabeza choca con tu cuerpo, revienta en restos que puedes comer. Si tú chocas con el suyo, pierdes.
+   · Decide su giro una casilla antes: si le cortas el paso, no siempre alcanza a esquivar.
+   · Morder la punta de su cola la achica. Con la célula NK, cada mordida le quita dos.
+   · Si la encierras con tu cuerpo, se queda sin salida.
+   · Turbo: acelerar en este nivel gasta longitud (lo que sueltas queda como comida). */
+/* salud del órgano en el nivel del cáncer: cada bocado del cáncer la baja.
+   Si llega a 0, el paciente muere: es el tiempo para ganar el nivel. */
+let orgHP=100,orgWarn=false,orgLost=false;const ORG_DRAIN=100/180;
+const NK_FIRST=14,NK_AGAIN=10; // la célula NK no sale enseguida
+const CZ_STEP=0.27,CZ_FLEE=0.36,CZ_RUN=0.07,CZ_HUNTSTEP=0.27,CZ_GROW=6,CZ_START=7,CZ_MAX=24,CZ_SWERVE=0.35,SPEND_EVERY=0.45;
+let cz=null,czStart=null,czMax=CZ_START,czDeadT=0,spendT=0,czFoodT=0,bonusDone=false;
+function czRebuild(){cocc.fill(0);if(cz&&cz.alive)for(let i=0;i<cz.body.length;i++)cocc[idx(cz.body[i].x,cz.body[i].y)]=i+1;}
+function czLay(len){
+  const s=czStart,b=[{x:s.x,y:s.y}],used=new Set([idx(s.x,s.y)]);let d={x:-1,y:0};
+  if(COLS>ROWS)d={x:0,y:-1}; // en horizontal el mapa va girado
+  while(b.length<len){const c=b[b.length-1];let ok=null;
+    for(const dd of [d,{x:0,y:1},{x:1,y:0},{x:0,y:-1},{x:-1,y:0}]){const x=c.x+dd.x,y=c.y+dd.y;
+      if(!inB(x,y)||walls[idx(x,y)]||used.has(idx(x,y))||occ[idx(x,y)])continue;ok={x,y};d=dd;break;}
+    if(!ok)break;b.push(ok);used.add(idx(ok.x,ok.y));}
+  return b;
+}
+function czSpawn(len,hp){
+  const body=czLay(len);
+  cz={body,prev:body.map(s=>({...s})),dir:{x:body[0].x-(body[1]?body[1].x:body[0].x-1),y:body[0].y-(body[1]?body[1].y:body[0].y)},
+      acc:0,grow:0,eaten:0,alive:true,trapT:0,next:null,inv:1,hp:hp||CZ_HP,hitT:0};
+  czRebuild();cz.next=czChoose();
+}
+function czReset(){
+  if(!cz){const n0=LV.czStart||CZ_START;czMax=n0;czDeadT=0;czFoodT=0;abT=NK_FIRST;czHuntOn=false;tumors=[];czSpawn(n0);return;}
+  if(!cz.alive){czRebuild();return;}
+  // si quedó cerca de donde reapareces, vuelve a su sitio con el mismo largo
+  const near=cz.body.some(s=>Math.abs(s.x-startCell.x)+Math.abs(s.y-startCell.y)<5);
+  const len=cz.body.length;if(near)czSpawn(len,cz.hp);else{cz.prev=cz.body.map(s=>({...s}));cz.acc=0;czRebuild();cz.next=czChoose();}
+}
+function czBlocked(x,y){
+  if(!inB(x,y))return true;const i=idx(x,y);if(walls[i]||occ[i])return true;
+  const c=cocc[i];return c&&!(c===cz.body.length&&!cz.grow);
+}
+// recorrido sin pisar paredes, tu cuerpo ni el suyo
+function czBfs(tx,ty){
+  const d=distBuf;d.fill(-1);let h=0,t=0;const s=idx(tx,ty);d[s]=0;Q[t++]=s;
+  while(h<t){const c=Q[h++],cx=c%COLS,cy=(c/COLS)|0;
+    for(let k=0;k<4;k++){const nx=cx+(k===0)-(k===1),ny=cy+(k===2)-(k===3);
+      if(!inB(nx,ny))continue;const ni=idx(nx,ny);
+      if(d[ni]!==-1||walls[ni]||occ[ni]||cocc[ni])continue;d[ni]=d[c]+1;Q[t++]=ni;}}
+  return d;
+}
+function czRegion(sx,sy,limit){
+  visitStamp++;let h=0,t=0;const s=idx(sx,sy);visit[s]=visitStamp;Q[t++]=s;
+  while(h<t){const c=Q[h++],cx=c%COLS,cy=(c/COLS)|0;
+    for(let k=0;k<4;k++){const nx=cx+(k===0)-(k===1),ny=cy+(k===2)-(k===3);
+      if(!inB(nx,ny))continue;const ni=idx(nx,ny);
+      if(visit[ni]===visitStamp||walls[ni]||occ[ni]||cocc[ni])continue;visit[ni]=visitStamp;Q[t++]=ni;if(t>limit)return t;}}
+  return t;
+}
+// a ratos el cáncer intenta rodearte: da vueltas a tu alrededor para encerrarte con su cuerpo
+const CZ_HUNT_EVERY=16,CZ_HUNT_TIME=9;
+// tras un golpe huye muy rápido hasta quedar lejos; luego vuelve a su ritmo
+function czSpeed(){return cz.scared?CZ_RUN:FR[NK]>0?CZ_FLEE:czHunting()?CZ_HUNTSTEP:CZ_STEP;}
+// la primera cacería empieza a los pocos segundos y, una vez empezada, ya no para
+// (solo se interrumpe mientras huye de un golpe o tienes la célula NK)
+let czHuntOn=false;
+function czHunting(){
+  if(!cz||cz.scared||cz.calmT>0||FR[NK]>0)return false;
+  if(!czHuntOn&&cz.body.length>=6&&(T%CZ_HUNT_EVERY)>=CZ_HUNT_EVERY-CZ_HUNT_TIME)czHuntOn=true;
+  return czHuntOn;
+}
+function czTarget(){
+  const h=snake[0],b=cz.body,hd=b[0];
+  // si tiene una célula NK cerca, va a por ella para quitártela
+  if(boardHas(NK)){const d=czBfs(hd.x,hd.y);let bi=-1,bv=8;for(let i=0;i<dots.length;i++)if(dots[i]===NK&&d[i]>0&&d[i]<bv){bv=d[i];bi=i;}
+    if(bi>=0)return{x:bi%COLS,y:(bi/COLS)|0};}
+  if(czHunting()){
+    if(!cz.hunt){cz.hunt=true;
+      // gira en el sentido que ya lleva, para seguir de largo alrededor de ti
+      const rx=hd.x-h.x,ry=hd.y-h.y;cz.spin=(rx*cz.dir.y-ry*cz.dir.x)>=0?1:-1;
+      floatText(hd.x,hd.y-1,'¡TE RODEA!','#ff6b81');}
+    // se anticipa: apunta a donde vas a estar, no a donde estás
+    const dist0=Math.abs(hd.x-h.x)+Math.abs(hd.y-h.y),fury=CZ_HP-cz.hp,lead=Math.max(1,Math.min(5+fury*2,Math.round(dist0/(2.5-fury*.6))));
+    let fx=h.x,fy=h.y;
+    for(let k=1;k<=lead;k++){const x=h.x+dir.x*k,y=h.y+dir.y*k;if(!inB(x,y)||walls[idx(x,y)])break;fx=x;fy=y;}
+    const R=Math.max(2,Math.min(3,b.length/5));
+    const a0=Math.atan2(hd.y-fy,hd.x-fx),dist=Math.hypot(hd.x-fx,hd.y-fy);
+    if(dist>R+2){ // lejos: va a cortarte el paso delante de ti, entrando por un costado
+      const px=-dir.y*cz.spin,py=dir.x*cz.spin;
+      const x=Math.max(0,Math.min(COLS-1,fx+px*2)),y=Math.max(0,Math.min(ROWS-1,fy+py*2));
+      if(!walls[idx(x,y)]&&!occ[idx(x,y)])return{x,y};
+      return{x:fx,y:fy};
+    }
+    // cerca: da la vuelta alrededor de ti para cerrarte el círculo
+    for(const k of[1,.7,1.5,.4]){const a=a0+cz.spin*1.2*k;
+      const x=Math.round(fx+Math.cos(a)*R),y=Math.round(fy+Math.sin(a)*R);
+      if(inB(x,y)&&!walls[idx(x,y)]&&!occ[idx(x,y)])return{x,y};}
+  }else cz.hunt=false;
+  // si no, va por la comida más cercana
+  const d=czBfs(hd.x,hd.y);let best=null,bv=1e9;
+  for(let i=0;i<dots.length;i++)if(dots[i]===1&&d[i]>0&&d[i]<bv){bv=d[i];best=i;}
+  return best===null?h:{x:best%COLS,y:(best/COLS)|0};
+}
+function czChoose(){
+  const b=cz.body,hd=b[0],opts=[];
+  for(const d of D4){if(d.x===-cz.dir.x&&d.y===-cz.dir.y)continue;
+    const x=hd.x+d.x,y=hd.y+d.y;if(czBlocked(x,y))continue;opts.push({d,x,y});}
+  if(!opts.length)return cz.dir; // sin salida
+  const run=cz.scared&&cz.fleeTo,flee=(FR[NK]>0||cz.scared)&&!run,h=snake[0];
+  let dm=null;if(run)dm=czBfs(cz.fleeTo.x,cz.fleeTo.y);else if(!flee){const tg=czTarget();dm=czBfs(tg.x,tg.y);}
+  let best=null,bv=1e9;
+  for(const o of opts){
+    let v;
+    if(flee)v=-(Math.abs(o.x-h.x)+Math.abs(o.y-h.y))*2;
+    else{const q=dm[idx(o.x,o.y)];v=q<0?40+Math.hypot(o.x-h.x,o.y-h.y):q;}
+    const rs=czRegion(o.x,o.y,b.length+4);if(rs<b.length+2)v+=200-rs; // evita meterse en un callejón
+    v+=Math.random()*.6;
+    if(v<bv){bv=v;best=o;}
+  }
+  if(!czHunting()&&!cz.scared&&Math.random()<.06)best=opts[(Math.random()*opts.length)|0]; // cazando no se distrae
+  return best.d;
+}
+function czStep(){
+  const b=cz.body;cz.prev=b.map(s=>({...s}));
+  let d=cz.next||cz.dir;
+  let x=b[0].x+d.x,y=b[0].y+d.y;
+  if(czBlocked(x,y)&&!(snake[0].x===x&&snake[0].y===y)&&Math.random()<CZ_SWERVE){d=czChoose();x=b[0].x+d.x;y=b[0].y+d.y;}
+  if(!inB(x,y)||walls[idx(x,y)])return czCrash('¡SE ESTRELLÓ!');
+  const i=idx(x,y);
+  if(occ[i]){
+    if(occ[i]===1&&FR[NK]<=0&&helmetT<=0){cz.dir=d;return die();}      // choque de frente: pierdes tú
+    return czCrash('¡CHOCÓ CONTIGO!');                       // su cabeza contra tu cuerpo: revienta
+  }
+  const c=cocc[i];if(c&&!(c===b.length&&!cz.grow))return czCrash('¡SE MORDIÓ!');
+  b.unshift({x,y});if(cz.grow>0)cz.grow--;else b.pop();
+  cz.dir=d;
+  if(dots[i]===1){dots[i]=0;dotsLeft--;cz.eaten++;organBite();if(cz.eaten%CZ_GROW===0&&b.length<CZ_MAX)cz.grow++;}
+  else if(dots[i]>=2){if(dots[i]===NK){floatText(x,y-1,'¡SE COMIÓ LA NK!','#ff6b81');abT=NK_AGAIN;sfx('bad');}dots[i]=0;sparkle(x,y,'#8a0f1c',8);} // destruye la defensa que pisa
+  czRebuild();
+  czMax=Math.max(czMax,b.length+cz.grow);
+  cz.next=czChoose();
+  updHud();
+}
+function czCut(c,x,y){ // morder la cola: se corta desde ese segmento
+  const n=cz.body.length-(c-1);cz.body.length=c-1;cz.prev.length=Math.min(cz.prev.length,c-1);
+  score+=150*n;grow++;floatText(x,y,'+'+150*n,'#ff9aa8');burst(x,y,['#8a0f1c','#2a0006','#ff6b81']);sfx('eat');
+  czRebuild();if(!czHit('¡MORDIDA!')&&cz.body.length<=2)czDie('¡CÁNCER DESTRUIDO!');updHud();
+}
+function czBite(k,x,y){ // con la célula NK: cada mordida quita dos segmentos de la cola
+  if(cz.hitT>0)return;
+  score+=400;grow++;burst(x,y,['#c6ff4a','#8a0f1c','#ffffff']);sfx('eat');
+  shakeT=Math.max(shakeT,.15);try{navigator.vibrate&&navigator.vibrate(30)}catch(err){}
+  czHit('¡MORDIDA!');
+}
+/* el superjefe muere con 3 golpes: morderlo con la célula NK,
+   que choque contra ti o contra algo. Encerrarlo lo mata de una vez. Tras cada golpe tiene 1 s de respiro. */
+const CZ_HP=3;
+// la casilla libre más lejana a tu cabeza: allí corre a esconderse tras un golpe
+function czFarthest(){
+  const h=snake[0],d=czBfs(h.x,h.y);let best=-1,bv=-1;
+  for(let i=0;i<d.length;i++)if(d[i]>bv){bv=d[i];best=i;}
+  if(best<0){const hd=cz.body[0];return{x:COLS-1-h.x,y:ROWS-1-h.y,hd};}
+  return{x:best%COLS,y:(best/COLS)|0};
+}
+function czHit(msg){
+  if(!cz||!cz.alive||cz.hitT>0)return false;
+  cz.hp--;cz.hitT=1;shakeT=Math.max(shakeT,.3);updHud();
+  if(cz.hp<=0){czDie('¡CÁNCER DESTRUIDO!');return true;}
+  const hd=cz.body[0];floatText(hd.x,hd.y-1,msg+' '+cz.hp+'/'+CZ_HP,'#ffd479');
+  try{navigator.vibrate&&navigator.vibrate([40,30,60])}catch(err){}
+  czEmerge(Math.max(3,cz.body.length-2),cz.hp);
+  return false;
+}
+/* tras un golpe desaparece y vuelve a salir por un agujero en el punto más lejano
+   a ti, más corto: primero se abre el agujero, luego asoma la cabeza y el cuerpo va saliendo */
+const HOLE_WAIT=.9;
+/* metástasis: al recibir un golpe suelta células cancerosas pequeñas que te persiguen.
+   Te las puedes comer siempre, pero si las dejas vivas le roban salud al órgano. */
+const META={id:'cancer',shape:'meta',weak:true,small:true,ai:'chase',speed:0.36,corner:'tr',col:'#d0283c',dark:'#4a0610',light:'#ff9aa8'};
+const META_DRAIN_T=2.5,META_DRAIN=1.6;
+function metastasis(cells,n){
+  const h=snake[0];let k=0;
+  for(const c of shuffle(cells.slice())){if(k>=n)break;
+    if(!inB(c.x,c.y)||walls[idx(c.x,c.y)]||occ[idx(c.x,c.y)])continue;if(Math.abs(c.x-h.x)+Math.abs(c.y-h.y)<3)continue;
+    if(enemies.some(o=>o.state==='active'&&o.x===c.x&&o.y===c.y))continue;
+    enemies.push({tp:META,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'active',releaseAt:0,acc:-.6,fright:frOn('cancer'),trapT:0,respawnAt:Infinity,born:T,stunT:helmetT>0?helmetT:0});
+    burst(c.x,c.y,['#d0283c','#ff9aa8']);k++;}
+  if(k)floatText(h.x,h.y-1,'¡METÁSTASIS!','#ff6b81');
+}
+/* tumores: cada cierto tiempo deja un bulto que funciona como pared; el tablero se va cerrando */
+const TUMOR_EVERY=12,TUMOR_MAX=6;let tumors=[];
+function dropTumor(){
+  if(tumors.length>=TUMOR_MAX)return;
+  const h=snake[0],hd=cz.body[0],c=[];
+  for(let y=hd.y-3;y<=hd.y+3;y++)for(let x=hd.x-3;x<=hd.x+3;x++){
+    if(!inB(x,y))continue;const i=idx(x,y);if(walls[i]||occ[i]||cocc[i]||dots[i]>=2)continue;
+    if(Math.abs(x-h.x)+Math.abs(y-h.y)<4)continue;
+    if(enemies.some(o=>o.state==='active'&&o.x===x&&o.y===y))continue;c.push(i);}
+  shuffle(c);
+  for(const i of c){walls[i]=1;
+    if(regionSize(h.x,h.y,60)<60){walls[i]=0;continue;} // nunca te deja sin espacio
+    if(dots[i]===1){dots[i]=0;dotsLeft--;}
+    tumors.push({i,t:0});burst(i%COLS,(i/COLS)|0,['#8a0f1c','#d0283c']);sfx('pop');return;}
+}
+function czEmerge(len,hp){
+  for(const s of cz.body)burst(s.x,s.y,['#8a0f1c','#2a0006','#ff6b81']);sfx('pop');
+  const eaten=cz.eaten,old=cz.body.slice(),tumT0=cz.tumT||TUMOR_EVERY;cz.body=[];czRebuild();
+  metastasis(old,CZ_HP-hp);
+  const p=czFarthest();
+  cz={body:[{x:p.x,y:p.y}],prev:[{x:p.x,y:p.y}],dir:{x:0,y:-1},acc:0,grow:len-1,eaten,alive:true,trapT:0,next:null,
+      inv:HOLE_WAIT,hp,hitT:HOLE_WAIT+.6,calmT:Math.max(.8,3-(CZ_HP-hp)*1.1),hole:{x:p.x,y:p.y,t:0},tumT:tumT0};
+  // que salga hacia el lado más abierto
+  let bd=null,bv=-1;for(const d of D4){const x=p.x+d.x,y=p.y+d.y;if(!inB(x,y)||walls[idx(x,y)]||occ[idx(x,y)])continue;const v=czRegion(x,y,40);if(v>bv){bv=v;bd=d;}}
+  if(bd)cz.dir=bd;
+  czRebuild();cz.next=czChoose();
+}
+// chocar o quedar encerrado cuenta como golpe; si sigue vivo, reaparece en otro sitio
+function czCrash(msg){
+  if(cz.hitT>0){cz.next=czChoose();cz.acc=0;return;} // durante el respiro no le pasa nada
+  czHit(msg);
+}
+function organBite(){organDamage(ORG_DRAIN);}
+function organDamage(n){
+  if(!LV.cancer||phase!=='playing')return;
+  orgHP=Math.max(0,orgHP-n);
+  updHud();
+  if(!orgWarn&&orgHP<=30){orgWarn=true;const h=snake[0];floatText(h.x,h.y-1,'¡SALUD CRÍTICA!','#ff6b81');sfx('bad');try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(err){}}
+  if(orgHP<=0){orgLost=true;setPhase('organLost');shakeT=.8;sfx('die');try{navigator.vibrate&&navigator.vibrate(300)}catch(err){}}
+}
+function czDie(msg){
+  if(!cz||!cz.alive)return;
+  cz.alive=false;
+  // revienta en restos que te puedes comer para crecer
+  for(const s of cz.body){const i=idx(s.x,s.y);if(inB(s.x,s.y)&&!walls[i]&&!occ[i]&&!dots[i]){dots[i]=1;dotsLeft++;}
+    burst(s.x,s.y,['#8a0f1c','#2a0006','#ff6b81','#ffd479']);}
+  const hd=cz.body[0];score+=3000;floatText(hd.x,hd.y,msg+' +3000','#ffd479');
+  shakeT=.6;sfx('trap');try{navigator.vibrate&&navigator.vibrate([80,40,160])}catch(err){}
+  for(const e of enemies)if(e.state==='active'){burst(e.x,e.y,[colorOf(e),'#ffffff']);e.state='dead';e.respawnAt=Infinity;}
+  czDeadT=0;czRebuild();updHud();if(phase==='playing')setPhase('czDead'); // el juego se detiene al instante
+}
+function updateCancer(dt){
+  if(!cz)return;
+  if(!cz.alive){czDeadT+=dt;if(czDeadT>3.5)win();return;}
+  cz.inv=Math.max(0,cz.inv-dt);cz.hitT=Math.max(0,(cz.hitT||0)-dt);
+  cz.tumT=(cz.tumT==null?TUMOR_EVERY:cz.tumT)-dt;if(cz.tumT<=0&&!cz.hole){cz.tumT=TUMOR_EVERY;dropTumor();}
+  for(const q of tumors)q.t+=dt;
+  if(cz.hole){cz.hole.t+=dt;if(cz.hole.t>2.4)cz.hole=null;}
+  if(cz.scared){cz.scaredT+=dt;const hd=cz.body[0],h=snake[0];const f=cz.fleeTo;if((f&&Math.abs(hd.x-f.x)+Math.abs(hd.y-f.y)<=1)||cz.scaredT>5){cz.scared=false;cz.calmT=4;}}
+  if(cz.calmT>0)cz.calmT-=dt; // ya lejos: unos segundos a su ritmo antes de volver a cazar
+  if(cz.frz>0)cz.frz-=dt;
+  else if(cz.inv<=0){
+    const st=czSpeed();cz.acc+=dt;
+    while(cz.acc>=st&&phase==='playing'&&cz.alive){cz.acc-=st;czStep();}
+  }
+  if(!cz.alive||phase!=='playing')return;
+  // encerrada: si se queda sin espacio, se deshace
+  const hd=cz.body[0],rs=czRegion(hd.x,hd.y,12);
+  if(rs<=8){cz.trapT+=dt;if(cz.trapT>1.6)return czDie('¡ENCERRADO!');}else cz.trapT=Math.max(0,cz.trapT-dt*2);
+  // la comida vuelve a salir poco a poco
+  czFoodT-=dt;
+  if(czFoodT<=0){czFoodT=1.1;let n=0;for(let i=0;i<dots.length;i++)if(dots[i]===1)n++;
+    if(n<dotsTotal*.35){const h=snake[0],c=[];for(let i=0;i<dots.length;i++){const x=i%COLS,y=(i/COLS)|0;if(walls[i]||occ[i]||cocc[i]||dots[i])continue;if(Math.abs(x-h.x)+Math.abs(y-h.y)<3)continue;c.push(i);}
+      if(c.length){const i=c[(Math.random()*c.length)|0];dots[i]=1;dotsLeft++;sparkle(i%COLS,(i/COLS)|0,'#ffd479',5);}}}
+  // célula NK: cuando no queda ninguna, aparece otra
+  if(boardHas(NK)||FR[NK]>0)abT=NK_AGAIN;else{abT-=dt;if(abT<=0){abT=NK_AGAIN;spawnAntibody([NK]);}}
+}
+
+/* ---------------- cápsula congelante ---------------- */
+function freezeAll(){
+  helmetT=HELMET_TIME;
+  for(const e of enemies)if(e.state==='active'){e.stunT=HELMET_TIME;sparkle(e.x,e.y,'#d8e6ff',10);}
+  if(boss&&boss.state==='active')boss.frz=HELMET_TIME;
+  if(cz&&cz.alive)cz.frz=HELMET_TIME;
+  shakeT=Math.max(shakeT,.2);
+}
+function updHelmet(dt){
+  if(helmetT>0)helmetT=Math.max(0,helmetT-dt);
+  for(let i=pshots.length-1;i>=0;i--){const b=pshots[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.t+=dt;
+    const cx=Math.round(b.x),cy=Math.round(b.y);
+    if(!inB(cx,cy)||walls[idx(cx,cy)]){if(inB(cx,cy))sparkle(cx,cy,'#d8e6ff',6);pshots.splice(i,1);continue;}
+    let hit=false;
+    for(const e of enemies){if(e.state!=='active'||e.x!==cx||e.y!==cy)continue;hit=true;
+      // el disparo paraliza: mientras está quieto te lo puedes comer
+      if(e.armor>0){e.armor--;floatText(e.x,e.y,'¡CORAZA ROTA!','#ffe08a');}
+      if(!(e.stunT>0))floatText(e.x,e.y,'¡PARALIZADO!','#d8e6ff');
+      e.stunT=STUN_TIME;sparkle(e.x,e.y,'#d8e6ff',10);sfx('pop');
+      break;}
+    if(!hit&&boss&&boss.state==='active'&&bossHas(cx,cy)){hit=true;shotBoss();}
+    if(!hit&&cz&&cz.alive&&cocc[idx(cx,cy)]){hit=true;
+      if(cz.body.length>3){cz.body.length--;cz.prev.length=Math.min(cz.prev.length,cz.body.length);score+=50;sparkle(cx,cy,'#d8e6ff',10);sfx('pop');czRebuild();}
+      else czDie('¡CÁNCER DESTRUIDO!');}
+    if(hit){pshots.splice(i,1);updHud();if(phase!=='playing')return;}
+  }
+}
+function drawPShots(){
+  for(const b of pshots){const x=ox+(b.x+.5)*C,y=oy+(b.y+.5)*C-C*.12,r=C*.16;
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(b.vy,b.vx));
+    const g=ctx.createRadialGradient(0,0,r*.2,0,0,r*3);g.addColorStop(0,'rgba(190,220,255,.7)');g.addColorStop(1,'rgba(190,220,255,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r*3,0,7);ctx.fill();
+    ctx.fillStyle='#ffffff';rr(ctx,-r*1.6,-r*.55,r*3.2,r*1.1,[r*.55,r*.55,r*.55,r*.55]);ctx.fill();
+    ctx.fillStyle='#7fb2ff';rr(ctx,-r*2.6,-r*.3,r*1.2,r*.6,[r*.3,r*.3,r*.3,r*.3]);ctx.fill();
+    ctx.restore();}
+}
+function drawHelmetItem(x,y,t){
+  // cápsula (pastilla) de dos colores que da el casco
+  const r=C*.36,bob=Math.sin(t*3+x)*C*.05;
+  const g0=ctx.createRadialGradient(x,y,r*.2,x,y,r*2.2);g0.addColorStop(0,'rgba(190,220,255,.55)');g0.addColorStop(1,'rgba(190,220,255,0)');
+  ctx.fillStyle=g0;ctx.beginPath();ctx.arc(x,y,r*2.2,0,7);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x+r*.15,y+r*.9,r*.9,r*.3,0,0,7);ctx.fill();
+  ctx.save();ctx.translate(x,y-C*.12+bob);ctx.rotate(-.6+Math.sin(t*1.5)*.15);
+  const L=r*1.15,R=r*.48;
+  ctx.save();ctx.beginPath();rr(ctx,-L,-R,L*2,R*2,[R,R,R,R]);ctx.clip();
+  let g=ctx.createLinearGradient(0,-R,0,R);g.addColorStop(0,'#cfe0ff');g.addColorStop(.45,'#5a8be0');g.addColorStop(1,'#24407a');
+  ctx.fillStyle=g;ctx.fillRect(-L,-R,L,R*2);
+  g=ctx.createLinearGradient(0,-R,0,R);g.addColorStop(0,'#ffffff');g.addColorStop(.5,'#e8eef8');g.addColorStop(1,'#9aa8c0');
+  ctx.fillStyle=g;ctx.fillRect(0,-R,L,R*2);
+  ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(-L*.8,-R*.62,L*1.6,R*.22);
+  ctx.restore();
+  ctx.strokeStyle='#1c2c4c';ctx.lineWidth=Math.max(1.2,C*.045);rr(ctx,-L,-R,L*2,R*2,[R,R,R,R]);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,-R);ctx.lineTo(0,R);ctx.stroke();
+  ctx.restore();
+}
+function drawHelmetOn(hx,hy,hr,dx,dy,t){
+  if(helmetT<2&&((t*8|0)%2))return;
+  hr*=1.3;
+  const a=Math.atan2(dy,dx);ctx.save();ctx.translate(hx,hy);ctx.rotate(a);
+  ctx.fillStyle='#2a3a5a';rr(ctx,hr*.6,-hr*.18,hr*.75,hr*.36,[hr*.1,hr*.1,hr*.1,hr*.1]);ctx.fill();
+  ctx.fillStyle='#d8e6ff';ctx.fillRect(hr*1.25,-hr*.12,hr*.1,hr*.24);
+  const g=ctx.createRadialGradient(-hr*.3,-hr*.3,hr*.1,0,0,hr*1.15);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.5,'rgba(169,196,234,.9)');g.addColorStop(1,'rgba(63,90,134,.95)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(-hr*.05,0,hr*1.02,Math.PI*.55,Math.PI*1.45);ctx.lineTo(hr*.25,-hr*.95);ctx.quadraticCurveTo(hr*.55,0,hr*.25,hr*.95);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#26344e';ctx.lineWidth=Math.max(1.5,C*.05);ctx.stroke();
+  // visera brillante y cresta
+  ctx.fillStyle=`rgba(120,230,255,${.75+.2*Math.sin(t*6)})`;ctx.beginPath();ctx.ellipse(hr*.18,0,hr*.22,hr*.7,0,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.ellipse(hr*.12,-hr*.35,hr*.06,hr*.18,0,0,7);ctx.fill();
+  ctx.fillStyle='#ffd479';ctx.beginPath();ctx.moveTo(-hr*.9,-hr*.15);ctx.lineTo(-hr*.3,0);ctx.lineTo(-hr*.9,hr*.15);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+function drawLabel(x,y,txt,col){
+  ctx.save();ctx.font=`900 ${Math.round(Math.max(9,C*.36))}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  const w=ctx.measureText(txt).width+C*.4,h=Math.max(14,C*.52);
+  ctx.fillStyle='rgba(20,3,10,.78)';rr(ctx,x-w/2,y-h/2,w,h,[h/2,h/2,h/2,h/2]);ctx.fill();
+  ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.stroke();
+  ctx.fillStyle=col;ctx.fillText(txt,x,y+.5);ctx.restore();
+}
+function drawHpBar(x,y,w,frac,n){
+  const h=Math.max(5,C*.17);
+  ctx.save();ctx.fillStyle='rgba(20,3,10,.85)';rr(ctx,x-w/2-2,y-2,w+4,h+4,[(h+4)/2,(h+4)/2,(h+4)/2,(h+4)/2]);ctx.fill();
+  const g=ctx.createLinearGradient(x-w/2,0,x+w/2,0);g.addColorStop(0,'#ff3f5e');g.addColorStop(1,'#ffb347');
+  ctx.fillStyle=g;if(frac>0){rr(ctx,x-w/2,y,w*frac,h,[h/2,h/2,h/2,h/2]);ctx.fill();}
+  ctx.strokeStyle='rgba(20,3,10,.9)';ctx.lineWidth=1.5;
+  for(let k=1;k<n;k++){const xx=x-w/2+w*k/n;ctx.beginPath();ctx.moveTo(xx,y);ctx.lineTo(xx,y+h);ctx.stroke();}
+  ctx.restore();
+}
+
 /* ---------------- bucle ---------------- */
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   update(dt);render(now/1000);
+  {const hb=$('helmBar'),w=helmetT>0?Math.round(helmetT/HELMET_TIME*100):0;if(hb._w!==w){hb._w=w;hb.style.width=w+'%';}}
+  if(!paused)updVitals(dt);drawECG();
   requestAnimationFrame(frame);
 }
 function update(dt){
@@ -633,36 +1949,67 @@ function update(dt){
   for(const d of drift){d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.x<-60)d.x=W+60;if(d.x>W+60)d.x=-60;if(d.y<-60)d.y=H+60;if(d.y>H+60)d.y=-60;}
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;else{p.vx*=.92;p.vy*=.92;}}
   for(let i=texts.length-1;i>=0;i--){const t=texts[i];t.life-=dt;t.y-=28*dt;if(t.life<=0)texts.splice(i,1);}
-  if(phase==='ready'){if(phaseT>(introShow?2.6:1.5)){introShow=false;setPhase('playing');}return;}
-  if(phase==='dying'){if(phaseT>1.4){lives--;updHud();if(lives<=0)askQuestion();else{resetActors();setPhase('ready');}}return;}
+  if(phase==='ready'){if(phaseT>(introShow?2.6:1.5)){introShow=false;setPhase('playing');if(jumpBoss){jumpBoss=false;startBoss();}}return;}
+  if(phase==='dying'){if(phaseT>1.4){lives--;updHud();if(lives<=0){if(!usedChance)askQuestion();else outOfLives();}else{resetActors();setPhase('ready');}}return;}
   if(phase==='question'){if(!qDone&&phaseT>=Q_TIME)answer(-1);if(qDone&&phaseT>=qDoneAt)finishQuestion();return;}
-  if(phase==='won'){if(phaseT>1.6)endGame(true);return;}
+  if(phase==='czDead'){if(phaseT>1.8)win();return;}
+  if(phase==='organLost'){if(phaseT>2)maybeAd(()=>endGame(false));return;}
+  if(phase==='won'){if(phaseT>1.6){if(!bonusDone&&qPool().length){bonusDone=true;askQuestion(true);}else endGame(true);}return;}
   if(phase==='bossIntro'){shakeT=Math.max(shakeT,.05);if(phaseT>2.4)setPhase('ready');return;}
   if(phase!=='playing')return;
   T+=dt;
   for(const k of frActive()){FR[k]-=dt;if(FR[k]<=0){FR[k]=0;for(const e of enemies)if(DEF[e.tp.id]===k)e.fright=false;}}
-  boostT=Math.max(0,boostT-dt);rushT=Math.max(0,rushT-dt);
+  boostT=Math.max(0,boostT-dt);rushT=Math.max(0,rushT-dt);invT=Math.max(0,invT-dt);jaunT=Math.max(0,jaunT-dt);
   let hk=false;for(const d of held.values())if(d.x===dir.x&&d.y===dir.y){hk=true;break;}
   const fast=(boostT>0||hk)&&!queue.length;
   curStep=rushT>0?STEP*RUSH:fast?STEP*BOOST:STEP;
+  if(jaunT>0&&!(FR[ANTIBODY]>0)&&helmetT<=0)curStep*=JAUN_SLOW; // ictericia: más lenta
   if((fast||rushT>0)&&Math.random()<dt*25){const h=snake[0];particles.push({x:ox+(h.x+.5)*C-dir.x*C*.4,y:oy+(h.y+.5)*C-dir.y*C*.4-C*.12,vx:-dir.x*120+(Math.random()-.5)*40,vy:-dir.y*120+(Math.random()-.5)*40,life:.3,max:.3,c:rushT>0?'#ff8ac0':'#bffcf3',s:Math.max(1.5,C*.07)});}
+  // en el nivel del cáncer, el turbo gasta longitud: lo que sueltas queda como comida
+  if(LV.cancer&&fast&&snake.length>START_LEN){spendT+=dt;if(spendT>=SPEND_EVERY){spendT=0;const tl=snake.pop();prev.pop();rebuildOcc();
+      const i=idx(tl.x,tl.y);if(!dots[i]&&!cocc[i]){dots[i]=1;dotsLeft++;}sparkle(tl.x,tl.y,'#8ff5e6',5);}}
+  else spendT=Math.max(0,spendT-dt);
   acc+=dt;
   while(acc>=curStep&&phase==='playing'){acc-=curStep;stepPlayer();}
   if(phase!=='playing')return;
+  if(!capsFirst&&T>=CAPS_FIRST){capsFirst=true;helmetNext=Math.max(helmetNext,score+HELMET_EVERY);spawnAntibody([HELMET]);}
+  updHelmet(dt);if(phase!=='playing')return;
+  if(LV.cancer){updateCancer(dt);if(phase==='playing')updEnemies(dt);return;}
+  updCysts(dt);
   if(bossMode){updateBoss(dt);if(phase==='playing')updEnemies(dt);return;}
   // eliminar a los 3 virus también hace aparecer al jefe
   if(enemies.length&&enemies.every(e=>e.state==='dead')){startBoss();return;}
   updEnemies(dt);
 }
+function badCount(){let n=0;for(let i=0;i<bad.length;i++)if(bad[i]&&dots[i]===1)n++;return n;}
+// quistes del equinococo: si no te los comes a tiempo, revientan y sale un gusanito
+function updCysts(dt){
+  for(let i=cysts.length-1;i>=0;i--){const c=cysts[i];c.t+=dt;if(c.t<CYST_T)continue;
+    const ci=idx(c.x,c.y);if(occ[ci]||enemies.some(o=>o.state==='active'&&o.x===c.x&&o.y===c.y))continue;
+    cysts.splice(i,1);burst(c.x,c.y,['#fff4c8','#e8c890']);sfx('pop');
+    if(enemies.filter(e=>e.state==='active'&&e.tp.small).length>=3)continue;
+    const tp=EQUI_SMALL;
+    enemies.push({tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'active',releaseAt:0,acc:0,fright:frOn(tp.id),stunT:helmetT>0?helmetT:0,trapT:0,respawnAt:Infinity,born:T});
+    floatText(c.x,c.y-1,'¡REVENTÓ!','#ffb0a0');}
+}
 function updEnemies(dt){
   for(const e of enemies){
-    if(e.state==='nest'){if(T>=e.releaseAt&&!occ[idx(e.x,e.y)]){e.state='active';e.born=T;e.acc=0;sfx('pop');sparkle(e.x,e.y,colorOf(e),10);}continue;}
+    if(e.state==='nest'){if(T>=e.releaseAt&&!occ[idx(e.x,e.y)]){e.state='active';e.born=T;e.acc=0;e.fright=frOn(e.tp.id);if(helmetT>0)e.stunT=helmetT;sfx('pop');sparkle(e.x,e.y,colorOf(e),10);}continue;}
     if(e.state==='dead'){if(T>=e.respawnAt){const c=nest[ETYPES.indexOf(e.tp)];if(!occ[idx(c.x,c.y)]){e.x=e.px=c.x;e.y=e.py=c.y;e.state='nest';e.releaseAt=T+1;}}continue;}
     const st=e.tp.speed*(e.fright?1.6:1);
-    e.acc+=dt;
-    while(e.acc>=st&&phase==='playing'&&e.state==='active'){e.acc-=st;stepEnemy(e);}
+    if(e.tp.nausea){e.ncd=Math.max(0,(e.ncd||0)-dt);const h=snake[0];
+      if(!frOn(e.tp.id)&&helmetT<=0&&e.ncd<=0&&Math.abs(e.x-h.x)+Math.abs(e.y-h.y)<=2){invT=INV_TIME;e.ncd=INV_CD;floatText(h.x,h.y-1,'¡MAREO!','#c6ff4a');sfx('pop');
+        try{navigator.vibrate&&navigator.vibrate([30,30,30])}catch(err){}}}
+    if(e.stunT>0){e.stunT-=dt;e.acc=0;}
+    else{e.acc+=dt;
+    while(e.acc>=st&&phase==='playing'&&e.state==='active'){e.acc-=st;stepEnemy(e);}}
     if(e.state!=='active')continue;
+    if(e.tp.weak){e.dr=(e.dr||0)+dt;if(e.dr>=META_DRAIN_T){e.dr=0;organDamage(META_DRAIN);sparkle(e.x,e.y,'#ff6b81',6);}}
+    if(e.tp.taint&&!e.fright&&e.tx!==e.x+e.y*COLS){e.tx=e.x+e.y*COLS;const i=idx(e.x,e.y);if(dots[i]===1&&!bad[i]&&Math.random()<.4&&badCount()<BAD_MAX)bad[i]=1;} // hepatitis A: ensucia parte de la comida
+    if(e.tp.cyst&&!e.tp.small&&!e.fright&&!(e.stunT>0)){e.cyT=(e.cyT==null?4:e.cyT)-dt;
+      if(e.cyT<=0){e.cyT=CYST_DROP;if(cysts.length<3&&!cysts.some(c=>c.x===e.x&&c.y===e.y)){cysts.push({x:e.x,y:e.y,t:0});sparkle(e.x,e.y,'#fff4c8',6);}}}
     // ¿encerrado por la cola?
+    if(e.tp.ghost&&walls[idx(e.x,e.y)]){e.trapT=0;continue;} // dentro de la pared no se puede encerrar
     const rs=regionSize(e.x,e.y,TRAP_MAX);
     if(rs<=TRAP_MAX){e.trapT+=dt;if(e.trapT>=TRAP_TIME)killTrapped(e);}
     else e.trapT=Math.max(0,e.trapT-dt*2);
@@ -695,13 +2042,26 @@ function layout(){
 function prerender(){
   // fondo
   bgCv.width=cv.width;bgCv.height=cv.height;let c=bgCv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  const TH=THEMES[LV.organ]||THEMES.corazon;document.body.style.background=TH.body;
   let g=c.createRadialGradient(W/2,H*.45,10,W/2,H/2,Math.max(W,H)*.8);
-  g.addColorStop(0,'#4a0a18');g.addColorStop(.6,'#24040d');g.addColorStop(1,'#0c0105');
+  g.addColorStop(0,TH.bg[0]);g.addColorStop(.6,TH.bg[1]);g.addColorStop(1,TH.bg[2]);
   c.fillStyle=g;c.fillRect(0,0,W,H);
   const rnd=seeded(7);
   c.lineCap='round';
-  for(let k=0;k<14;k++){
-    c.strokeStyle=`rgba(255,80,110,${.03+rnd()*.05})`;c.lineWidth=2+rnd()*8;
+  if(TH.vill){ // intestino: vellosidades como dedos
+    for(let k=0;k<70;k++){const x=rnd()*W,y=rnd()*H,l=18+rnd()*30,w=7+rnd()*6,a=-Math.PI/2+(rnd()-.5)*.6;
+      c.save();c.translate(x,y);c.rotate(a);c.fillStyle=`rgba(${TH.vill},${.03+rnd()*.05})`;
+      c.beginPath();c.moveTo(-w/2,0);c.lineTo(-w/2,-l+w/2);c.arc(0,-l+w/2,w/2,Math.PI,0);c.lineTo(w/2,0);c.closePath();c.fill();c.restore();}
+  }else if(TH.lob){ // hígado: lobulillos hexagonales con su vena central
+    const R=C*1.6;for(let k=0;k<40;k++){const x=rnd()*W,y=rnd()*H;c.strokeStyle=`rgba(${TH.lob},${.04+rnd()*.05})`;c.lineWidth=1.5;c.beginPath();
+      for(let j=0;j<=6;j++){const a=j/6*Math.PI*2;j?c.lineTo(x+Math.cos(a)*R,y+Math.sin(a)*R):c.moveTo(x+Math.cos(a)*R,y+Math.sin(a)*R);}c.stroke();
+      c.fillStyle=`rgba(${TH.lob},.06)`;c.beginPath();c.arc(x,y,R*.18,0,7);c.fill();}
+  }else if(TH.alv){ // pulmones: racimos de alvéolos
+    for(let k=0;k<22;k++){const x=rnd()*W,y=rnd()*H,R=14+rnd()*30;
+      for(let j=0;j<6;j++){const a=j/6*Math.PI*2+rnd(),d=R*.9;c.fillStyle=`rgba(${TH.alv},${.025+rnd()*.04})`;c.beginPath();c.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,R*.55,0,7);c.fill();
+        c.strokeStyle=`rgba(${TH.alv},.06)`;c.lineWidth=1.5;c.stroke();}}
+  }else for(let k=0;k<14;k++){
+    c.strokeStyle=`rgba(${TH.vein},${.03+rnd()*.05})`;c.lineWidth=2+rnd()*8;
     c.beginPath();let x=rnd()*W,y=rnd()*H;c.moveTo(x,y);
     for(let j=0;j<3;j++){c.bezierCurveTo(x+(rnd()-.5)*300,y+(rnd()-.5)*300,x+(rnd()-.5)*300,y+(rnd()-.5)*300,x=x+(rnd()-.5)*400,y=y+(rnd()-.5)*400);}
     c.stroke();
@@ -711,13 +2071,13 @@ function prerender(){
   const BW=C*COLS,BH=C*ROWS,rim=Math.round(C*.35),R=C*.6;
   // grosor del borde (cara lateral)
   c.save();c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=C*1.2;c.shadowOffsetY=C*.5;
-  c.fillStyle='#3a0711';rr(c,ox-rim,oy-rim+D,BW+rim*2,BH+rim*2,[R,R,R,R]);c.fill();c.restore();
-  g=c.createLinearGradient(0,oy-rim,0,oy+BH+rim);g.addColorStop(0,'#c23b52');g.addColorStop(.5,'#8e1e33');g.addColorStop(1,'#6a1426');
+  c.fillStyle=TH.side;rr(c,ox-rim,oy-rim+D,BW+rim*2,BH+rim*2,[R,R,R,R]);c.fill();c.restore();
+  g=c.createLinearGradient(0,oy-rim,0,oy+BH+rim);g.addColorStop(0,TH.rim[0]);g.addColorStop(.5,TH.rim[1]);g.addColorStop(1,TH.rim[2]);
   c.fillStyle=g;rr(c,ox-rim,oy-rim,BW+rim*2,BH+rim*2,[R,R,R,R]);c.fill();
   c.strokeStyle='rgba(255,200,210,.35)';c.lineWidth=1.5;rr(c,ox-rim+1,oy-rim+1,BW+rim*2-2,BH+rim*2-2,[R,R,R,R]);c.stroke();
   // suelo
   g=c.createRadialGradient(ox+BW/2,oy+BH*.4,C,ox+BW/2,oy+BH/2,Math.max(BW,BH)*.75);
-  g.addColorStop(0,'#5c1222');g.addColorStop(1,'#2e0610');
+  g.addColorStop(0,TH.floor[0]);g.addColorStop(1,TH.floor[1]);
   c.fillStyle=g;rr(c,ox,oy,BW,BH,[R*.6,R*.6,R*.6,R*.6]);c.fill();
   c.save();rr(c,ox,oy,BW,BH,[R*.6,R*.6,R*.6,R*.6]);c.clip();
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if((x+y)&1){c.fillStyle='rgba(255,255,255,.025)';c.fillRect(ox+x*C,oy+y*C,C,C);}
@@ -737,11 +2097,11 @@ function prerender(){
       if(pass===0){
         if(d)continue;
         c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=C*.35;c.shadowOffsetX=C*.1;c.shadowOffsetY=C*.22;
-        c.fillStyle='#5e0f1f';rr(c,px+ex[0],py-D+C*.5,C-ex[0]+ex[1],C*.5+D,[0,0,rad[2],rad[3]]);c.fill();c.restore();
-        g=c.createLinearGradient(0,py+C-D,0,py+C);g.addColorStop(0,'#7d1a2c');g.addColorStop(1,'#4a0a17');
+        c.fillStyle=TH.wallShadow;rr(c,px+ex[0],py-D+C*.5,C-ex[0]+ex[1],C*.5+D,[0,0,rad[2],rad[3]]);c.fill();c.restore();
+        g=c.createLinearGradient(0,py+C-D,0,py+C);g.addColorStop(0,TH.wallSide[0]);g.addColorStop(1,TH.wallSide[1]);
         c.fillStyle=g;rr(c,px+ex[0],py+C-D-rc,C-ex[0]+ex[1],D+rc,[0,0,rad[2],rad[3]]);c.fill();
       }else{
-        g=c.createLinearGradient(0,py-D,0,py-D+C);g.addColorStop(0,'#ef6a7d');g.addColorStop(1,'#b02a40');
+        g=c.createLinearGradient(0,py-D,0,py-D+C);g.addColorStop(0,TH.wall[0]);g.addColorStop(1,TH.wall[1]);
         c.fillStyle=g;rr(c,px+ex[0],py-D+ex[2],C-ex[0]+ex[1],C-ex[2]+ex[3],rad);c.fill();
         const rnd2=seeded(x*31+y*17+3);
         for(let k=0;k<3;k++){c.fillStyle=`rgba(255,${190+rnd2()*40|0},200,${.12+rnd2()*.12})`;c.beginPath();c.arc(px+C*(.2+rnd2()*.6),py-D+C*(.2+rnd2()*.6),C*(.06+rnd2()*.08),0,7);c.fill();}
@@ -751,10 +2111,12 @@ function prerender(){
   }
   // nido (membrana)
   const ns=nest.slice(0,Math.max(3,ETYPES.length));
+  if(ns.length){
   const mnx=Math.min(...ns.map(c=>c.x)),mxx=Math.max(...ns.map(c=>c.x)),mny=Math.min(...ns.map(c=>c.y)),mxy=Math.max(...ns.map(c=>c.y));
   const nx0=ox+mnx*C-C*.15,ny0=oy+mny*C-C*.15,nw=(mxx-mnx+1)*C+C*.3,nh=(mxy-mny+1)*C+C*.3;
   c.fillStyle='rgba(180,107,255,.07)';rr(c,nx0,ny0,nw,nh,[C*.5,C*.5,C*.5,C*.5]);c.fill();
   c.setLineDash([C*.18,C*.14]);c.strokeStyle='rgba(210,170,255,.28)';c.lineWidth=Math.max(1,C*.05);c.stroke();c.setLineDash([]);
+  }
   // sprite de nutriente
   const s=Math.ceil(C*dpr);dotCv.width=s;dotCv.height=s;c=dotCv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
   const r=C*.12;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(C/2+r*.4,C/2+r*1.1,r*1.1,r*.6,0,0,7);c.fill();
@@ -775,20 +2137,48 @@ function render(t){
   // nutrientes y anticuerpos
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
     const v=dots[idx(x,y)];if(!v)continue;
-    if(v===1)ctx.drawImage(dotCv,ox+x*C,oy+y*C,C,C);
+    if(v===1){ctx.drawImage(dotCv,ox+x*C,oy+y*C,C,C);
+      if(bad[idx(x,y)]){const px=ox+(x+.5)*C,py=oy+(y+.5)*C-C*.04;ctx.fillStyle='rgba(140,190,30,.85)';ctx.beginPath();ctx.arc(px,py,C*.14,0,7);ctx.fill();
+        ctx.strokeStyle='rgba(170,220,60,.55)';ctx.lineWidth=Math.max(1,C*.04);ctx.beginPath();for(let j=0;j<=6;j++){const yy=py-C*.2-j*C*.035,xx=px+Math.sin(t*6+j+x)*C*.06;j?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.stroke();}}
     else drawPower(ox+(x+.5)*C,oy+(y+.5)*C,t,v);
   }
   const pt=phase==='playing'?Math.min(1,acc/curStep):(phase==='ready'?0:1);
+  for(const q of cysts){const k=Math.min(1,q.t/CYST_T),px=ox+(q.x+.5)*C,py=oy+(q.y+.5)*C-C*.08,wob=k>.7?Math.sin(t*30)*C*.03*k:0,rq=C*(.2+.18*k);
+    ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(px+C*.06,py+C*.22,rq*.9,rq*.35,0,0,7);ctx.fill();
+    const g=ctx.createRadialGradient(px-rq*.4,py-rq*.4,rq*.1,px,py,rq);g.addColorStop(0,'rgba(255,252,236,.95)');g.addColorStop(.7,'rgba(240,220,170,.75)');g.addColorStop(1,'rgba(160,120,60,.9)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(px+wob,py,rq,0,7);ctx.fill();
+    ctx.fillStyle='rgba(120,80,30,.55)';for(let j=0;j<3+((k*4)|0);j++){const a=j*2.4,d=rq*.5;ctx.beginPath();ctx.arc(px+wob+Math.cos(a)*d,py+Math.sin(a)*d,rq*.12,0,7);ctx.fill();}
+    if(k>.7){ctx.strokeStyle=`rgba(255,120,100,${.5+.5*Math.sin(t*16)})`;ctx.lineWidth=Math.max(1.5,C*.05);ctx.beginPath();ctx.arc(px+wob,py,rq+C*.05,0,7);ctx.stroke();}}
   // enemigos en el nido (debajo)
   for(const e of enemies)if(e.state==='nest')drawEnemy(e,t,1);
+  for(const q of tumors){const x=q.i%COLS,y=(q.i/COLS)|0,k=Math.min(1,q.t/.5),px=ox+(x+.5)*C,py=oy+(y+.5)*C;
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(px+C*.06,py+C*.3,C*.42*k,C*.16*k,0,0,7);ctx.fill();
+    for(const[dx,dy,rr2]of[[-.15,.05,.3],[.17,.08,.28],[0,-.15,.34]]){const g=ctx.createRadialGradient(px+dx*C-C*.08,py+dy*C-C*.2,1,px+dx*C,py+dy*C-C*.1,rr2*C*k+1);g.addColorStop(0,'#e2475a');g.addColorStop(.6,'#9a1424');g.addColorStop(1,'#3a0008');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(px+dx*C,py+dy*C-C*.1,rr2*C*k*(1+.04*Math.sin(t*3+q.i)),0,7);ctx.fill();}
+    ctx.fillStyle='rgba(30,0,6,.5)';ctx.beginPath();ctx.arc(px+C*.05,py-C*.15,C*.07*k,0,7);ctx.fill();}
+  if(cz&&cz.alive&&cz.hole){const q=cz.hole,px=ox+(q.x+.5)*C,py=oy+(q.y+.5)*C,k=Math.min(1,q.t/.3),fade=q.t>1.7?Math.max(0,1-(q.t-1.7)/.7):1,rx=C*.62*k,ry=C*.36*k;
+    ctx.globalAlpha=fade;ctx.fillStyle='#5a0a14';ctx.beginPath();ctx.ellipse(px,py,rx+C*.08,ry+C*.06,0,0,7);ctx.fill();
+    const g=ctx.createRadialGradient(px,py-ry*.3,1,px,py,rx);g.addColorStop(0,'#000');g.addColorStop(.7,'#12000a');g.addColorStop(1,'#3a0610');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(px,py,rx,ry,0,0,7);ctx.fill();
+    if(cz.inv>0)for(let j=0;j<4;j++){const a=t*7+j*1.6;ctx.fillStyle='rgba(255,90,110,.7)';ctx.beginPath();ctx.arc(px+Math.cos(a)*rx*.5,py+Math.sin(a)*ry*.4-C*.05,C*.05,0,7);ctx.fill();}
+    ctx.globalAlpha=1;}
+  if(cz&&cz.alive&&!(cz.hole&&cz.inv>0))drawCancer(phase==='playing'&&cz.inv<=0&&!(cz.frz>0)?Math.min(1,cz.acc/czSpeed()):(phase==='ready'?0:1),t);
   drawSnake(pt,t);
   for(const e of enemies)if(e.state==='active')drawEnemy(e,t,phase==='playing'?Math.min(1,e.acc/(e.tp.speed*(e.fright?1.6:1))):1);
   if(boss&&boss.state==='active'){
     const st=(bossWeak()||boss.inv>0)?BOSS_FLEE:LV.bossSpeed;
-    drawBoss(t,phase==='playing'?Math.min(1,boss.acc/st):1,phase==='bossIntro'?Math.min(1,phaseT/1.6):1);
+    drawDNA(t);drawSpores(t);
+    if(!(boss.hole&&boss.hole.t<.5))drawBoss(t,phase==='playing'?Math.min(1,boss.acc/st):1,boss.hole?Math.min(1,(boss.hole.t-.5)/.4):phase==='bossIntro'?Math.min(1,phaseT/1.6):1);
   }
-  drawShots(t);
+  drawShots(t);drawPShots();
   drawParticles();
+  if(LV.cancer){const by=oy-C*.35-11,low=orgHP<=30&&((t*4|0)%2===0);
+    ctx.font=`900 ${Math.round(Math.max(10,C*.32))}px system-ui,sans-serif`;ctx.textAlign='left';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle='rgba(20,3,10,.85)';
+    const lb=('SALUD DE '+ORG[LV.organ].the.toUpperCase()).replace('DE EL ','DEL ')+' · '+Math.ceil(orgHP)+'%';
+    ctx.strokeText(lb,ox,by-3);ctx.fillStyle=low?'#ff6b81':'#ffe9ee';ctx.fillText(lb,ox,by-3);ctx.textBaseline='alphabetic';}
+  if(phase==='organLost'){ctx.fillStyle=`rgba(40,0,6,${Math.min(.6,phaseT*.5)})`;ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';ctx.font=`900 ${Math.round(C*.8)}px system-ui,sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='rgba(20,3,10,.9)';
+    const m1='¡EL CÁNCER SE EXTENDIÓ!';ctx.strokeText(m1,ox+C*COLS/2,oy+C*ROWS/2);ctx.fillStyle='#ff6b81';ctx.fillText(m1,ox+C*COLS/2,oy+C*ROWS/2);
+    ctx.font=`800 ${Math.round(C*.42)}px system-ui,sans-serif`;const m2='Hay que detenerlo a tiempo';ctx.strokeText(m2,ox+C*COLS/2,oy+C*ROWS/2+C*.8);ctx.fillStyle='#ffe9ee';ctx.fillText(m2,ox+C*COLS/2,oy+C*ROWS/2+C*.8);}
   for(const tx of texts){ctx.globalAlpha=Math.min(1,tx.life*2);ctx.font=`900 ${Math.round(C*.55)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(20,3,10,.85)';ctx.strokeText(tx.s,tx.x,tx.y);ctx.fillStyle=tx.c;ctx.fillText(tx.s,tx.x,tx.y);ctx.globalAlpha=1;}
   if(phase==='bossIntro'){
     const k=Math.min(1,phaseT*3),sc=.7+.3*k+Math.sin(phaseT*10)*.04;
@@ -806,7 +2196,11 @@ function render(t){
   if(phase==='ready'&&introShow){
     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';const cx=ox+C*COLS/2,cy=oy+C*ROWS/2;
     ctx.font=`900 ${Math.round(C*.75)}px system-ui,sans-serif`;ctx.lineWidth=7;ctx.strokeStyle='rgba(20,3,10,.9)';
-    const ttl=`NIVEL ${LV.n} · ${LV.name}`;ctx.strokeText(ttl,cx,cy-C*1.5);ctx.fillStyle='#fff';ctx.fillText(ttl,cx,cy-C*1.5);
+    const ttl=LV.cancer?LV.boss:`NIVEL ${LV.n} · ${LV.name}`;
+    ctx.font=`900 ${Math.round(Math.min(C*.75,C*COLS*.95/ttl.length*1.7))}px system-ui,sans-serif`;
+    ctx.strokeText(ttl,cx,cy-C*1.5);ctx.fillStyle=LV.cancer?'#ff6b81':'#fff';ctx.fillText(ttl,cx,cy-C*1.5);
+    const up=LV.cancer?'SUPERJEFE':(ORG[LV.organ]||ORG.corazon).name.toUpperCase();
+    ctx.font=`900 ${Math.round(C*.42)}px system-ui,sans-serif`;ctx.lineWidth=5;ctx.strokeText(up,cx,cy-C*2.35);ctx.fillStyle='#8ff5e6';ctx.fillText(up,cx,cy-C*2.35);
     ctx.font=`800 ${Math.round(C*.45)}px system-ui,sans-serif`;ctx.lineWidth=5;const sub=LV.introSub||(LV.power==='mix'?'Anticuerpo → virus · Glóbulo blanco → bacterias':`Tu defensa: ${LV.powerName}`);
     ctx.strokeText(sub,cx,cy+C*1.3);ctx.fillStyle='#ffd479';ctx.fillText(sub,cx,cy+C*1.3);
     if(LV.introSub2){ctx.font=`800 ${Math.round(Math.min(C*.4,C*COLS*.92/LV.introSub2.length*1.9))}px system-ui,sans-serif`;ctx.strokeText(LV.introSub2,cx,cy+C*2);ctx.fillStyle='#ffe9ee';ctx.fillText(LV.introSub2,cx,cy+C*2);}
@@ -845,7 +2239,7 @@ function drawBoss(t,bt,grow){
   const bk=bossForm()==='bact',pk=bossForm()==='para';
   const base=flash?'#ffffff':flee?'#8fb8ff':(pk?'#a855f7':bk?'#5cc23a':'#d81b60'),dark=flee?'#2d4a94':(pk?'#2e0a5c':bk?'#1d4a0c':'#4a0420'),light=flee?'#eef4ff':(pk?'#f0dcff':bk?'#dcffc4':'#ffb3d1');
   if(boss.charge>0){const k=1-boss.charge/SHOT_CHARGE,ax=shotAxis();ctx.save();ctx.globalAlpha=.35+.5*k;ctx.strokeStyle=bk?'#c8ff9e':'#ffc0dc';ctx.lineWidth=Math.max(2,C*.12);ctx.lineCap='round';
-    for(const s of [-1,1]){const len=r*(1.3+k*.5);ctx.beginPath();if(ax==='h'){ctx.moveTo(cx+s*r*1.1,y);ctx.lineTo(cx+s*len,y);}else{ctx.moveTo(cx,y+s*r*1.1);ctx.lineTo(cx,y+s*len);}ctx.stroke();}
+    for(const s of [shotSide(ax)]){const len=r*(1.3+k*.5);ctx.beginPath();if(ax==='h'){ctx.moveTo(cx+s*r*1.1,y);ctx.lineTo(cx+s*len,y);}else{ctx.moveTo(cx,y+s*r*1.1);ctx.lineTo(cx,y+s*len);}ctx.stroke();}
     ctx.restore();}
   ctx.save();ctx.translate(cx,y);
   if(boss.charge>0)ctx.scale(1+Math.sin(t*40)*.04,1+Math.cos(t*40)*.04);
@@ -900,9 +2294,99 @@ function drawBoss(t,bt,grow){
     ctx.fillStyle='#2a0010';ctx.beginPath();ctx.moveTo(-r*.38,r*.25);for(let k=0;k<=6;k++)ctx.lineTo(-r*.38+k*r*.127,r*.25+(k%2?r*.1:0));ctx.lineTo(r*.3,r*.45);ctx.lineTo(-r*.3,r*.45);ctx.closePath();ctx.fill();
   }
   ctx.restore();ctx.globalAlpha=1;
-  if(LV.bossKind==='mix'&&grow>=1){ // indica qué defensa necesita ahora
-    ctx.save();ctx.translate(cx,y-r*1.75);ctx.scale(.7,.7);drawPower(0,0,t,DEF[bossForm()]);ctx.restore();
+  if(LV.bossKind==='mix'&&!(bossWeak()||boss.inv>0)){const q=sporeNear();if(q){ctx.save();ctx.globalAlpha=.45+.35*Math.sin(t*12);ctx.strokeStyle=SPORE_COL[q.f];ctx.lineWidth=Math.max(3,C*.16);ctx.beginPath();ctx.arc(cx,y,r*1.15,0,7);ctx.stroke();ctx.restore();}}
+  if(boss.rw>0&&((t*12|0)%2)){ctx.strokeStyle='rgba(255,60,60,.95)';ctx.lineWidth=Math.max(3,C*.14);ctx.beginPath();ctx.arc(cx,y,r*1.3,0,7);ctx.stroke();}
+  if(boss.frz>0&&!(boss.frz<1&&((t*8|0)%2))){ctx.fillStyle='rgba(190,220,255,.3)';ctx.strokeStyle='rgba(216,230,255,.95)';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(cx,y,r*1.45,0,7);ctx.fill();ctx.stroke();}
+  if(grow>=1){
+    // nombre de la enfermedad encima y barra de vida debajo
+    drawLabel(cx,y-r*1.6,LV.cname,'#ffd479');
+    drawHpBar(cx,cy+C*.78,C*2,Math.max(0,boss.hp)/LV.bossHp,LV.bossHp);
+    if(LV.bossKind==='mix'){ // indica qué defensa necesita ahora
+      ctx.save();ctx.translate(cx,y-r*2.45);ctx.scale(.6,.6);drawPower(0,0,t,DEF[bossForm()]);ctx.restore();}
   }
+}
+function drawNK(x,y,t){
+  // célula NK ("asesina natural"): linfocito grande verde lima con gránulos y pequeñas púas
+  const r=C*.37*(1+Math.sin(t*6+2)*.07);
+  const g0=ctx.createRadialGradient(x,y,r*.2,x,y,r*2.3);g0.addColorStop(0,'rgba(198,255,74,.55)');g0.addColorStop(1,'rgba(198,255,74,0)');
+  ctx.fillStyle=g0;ctx.beginPath();ctx.arc(x,y,r*2.3,0,7);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x+r*.2,y+r*.9,r*.9,r*.4,0,0,7);ctx.fill();
+  const yy=y-r*.25;
+  ctx.strokeStyle='#4f7a00';ctx.lineWidth=Math.max(1,C*.04);ctx.lineCap='round';
+  for(let k=0;k<10;k++){const a=k/10*Math.PI*2+t*.6;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*r*.95,yy+Math.sin(a)*r*.95);ctx.lineTo(x+Math.cos(a)*r*1.28,yy+Math.sin(a)*r*1.28);ctx.stroke();}
+  const g=ctx.createRadialGradient(x-r*.4,yy-r*.5,r*.1,x,yy,r*1.2);g.addColorStop(0,'#faffe6');g.addColorStop(.55,'#c6ff4a');g.addColorStop(1,'#5e8f00');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,yy,r,0,7);ctx.fill();
+  ctx.fillStyle='rgba(60,30,120,.8)';ctx.beginPath();ctx.ellipse(x+r*.12,yy+r*.05,r*.5,r*.42,.3,0,7);ctx.fill();
+  ctx.fillStyle='#d1308a';for(let k=0;k<5;k++){const a=k*1.3+1;ctx.beginPath();ctx.arc(x+Math.cos(a)*r*.68,yy+Math.sin(a)*r*.62,r*.1,0,7);ctx.fill();}
+  ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.ellipse(x-r*.4,yy-r*.5,r*.24,r*.13,-.5,0,7);ctx.fill();
+}
+function drawCancer(pt,t){
+  // serpiente rival: roja necrosada, con bultos y manchas oscuras
+  const b=cz.body,n=b.length;if(!n)return;
+  const cx=v=>ox+(v+.5)*C,cy=v=>oy+(v+.5)*C;
+  const segs=b.map((s,i)=>{const p=cz.prev[i]||cz.prev[cz.prev.length-1]||s;return{x:cx(lerp(p.x,s.x,pt)),y:cy(lerp(p.y,s.y,pt))};});
+  const wAt=i=>{const k=n-1-i;return C*.8*(k>=2?1:.62+.19*k);};
+  const pts=[];
+  for(let i=0;i<n;i++){pts.push({x:segs[i].x,y:segs[i].y,w:wAt(i)});if(i<n-1)pts.push({x:cx(b[i+1].x),y:cy(b[i+1].y),w:wAt(i+1)});}
+  const m=pts.length,lift=C*.12,weak=FR[NK]>0,blink=weak&&FR[NK]<2&&((t*6|0)%2);
+  const P=weak&&!blink?{o:'#3a1a22',a:'#b87a86',b:'#9a6070',h:'#f0c8d0',sp:'rgba(60,20,30,.5)'}:{o:'#1a0004',a:'#9a1424',b:'#6a0814',h:'#e2475a',sp:'rgba(20,0,4,.7)'};
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=C*.78;ctx.beginPath();
+  pts.forEach((p,i)=>i?ctx.lineTo(p.x+C*.1,p.y+C*.12):ctx.moveTo(p.x+C*.1,p.y+C*.12));ctx.stroke();
+  const seg=(col,wm,dx,dy)=>{for(let i=m-2;i>=0;i--){const a=pts[i],q=pts[i+1];ctx.strokeStyle=typeof col==='function'?col(i):col;ctx.lineWidth=q.w*wm;ctx.beginPath();ctx.moveTo(q.x+dx,q.y-lift+dy);ctx.lineTo(a.x+dx,a.y-lift+dy);ctx.stroke();}};
+  seg(P.o,1.14,0,0);
+  seg(i=>((i>>1)%3===1)?P.b:P.a,1,0,0);
+  seg(P.h,.26,-C*.06,-C*.1);
+  // bultos y necrosis
+  for(let i=1;i<n;i++){const p=segs[i],w=wAt(i),ph=i*2.3;
+    ctx.fillStyle=P.a;ctx.beginPath();ctx.arc(p.x+Math.cos(ph)*w*.42,p.y-lift+Math.sin(ph)*w*.42,w*(.2+.05*Math.sin(t*3+i)),0,7);ctx.fill();
+    ctx.fillStyle=P.sp;ctx.beginPath();ctx.arc(p.x-Math.cos(ph)*w*.15,p.y-lift+Math.sin(ph*1.7)*w*.15,w*.15,0,7);ctx.fill();}
+  // cada cáncer tiene su rasgo: pulmón con pelos, colon con mandíbulas, hígado con púas
+  const kind=LV.organ;
+  if(kind==='pulmones'){ctx.strokeStyle=P.o;ctx.lineWidth=Math.max(1,C*.04);
+    for(let i=1;i<n;i++){const a=segs[i],q=segs[i-1],w=wAt(i);let ux=q.x-a.x,uy=q.y-a.y;const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;
+      for(const sd of[-1,1])for(let j=0;j<2;j++){const bx=a.x+ux*(j-.5)*C*.4,by=a.y-lift+uy*(j-.5)*C*.4,wv=Math.sin(t*10+i+j*1.7)*C*.12;
+        ctx.beginPath();ctx.moveTo(bx-uy*sd*w*.45,by+ux*sd*w*.45);ctx.quadraticCurveTo(bx-uy*sd*w*.75+ux*wv,by+ux*sd*w*.75+uy*wv,bx-uy*sd*w*.95-ux*wv,by+ux*sd*w*.95-uy*wv);ctx.stroke();}}}
+  else if(kind==='higado'){ctx.fillStyle='#d8c8a0';
+    for(let i=1;i<n;i+=1){const a=segs[i],q=segs[i-1],w=wAt(i);let ux=q.x-a.x,uy=q.y-a.y;const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;
+      const bx=a.x,by=a.y-lift-w*.35;ctx.beginPath();ctx.moveTo(bx-ux*w*.22,by);ctx.lineTo(bx+ux*w*.1,by-w*.5);ctx.lineTo(bx+ux*w*.22,by);ctx.closePath();ctx.fill();}}
+  // cola: la parte que se puede morder brilla
+  const tl=segs[n-1];if(false){ctx.strokeStyle=`rgba(255,212,121,${.35+.3*Math.sin(t*8)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(tl.x,tl.y-lift,wAt(n-1)*.7,0,7);ctx.stroke();}
+  // cabeza
+  const h=pts[0],h2=pts[1]||{x:h.x-cz.dir.x,y:h.y-cz.dir.y};
+  let dx=h.x-h2.x,dy=h.y-h2.y,dl=Math.hypot(dx,dy);if(dl<.01){dx=cz.dir.x;dy=cz.dir.y;dl=1;}dx/=dl;dy/=dl;
+  const hr=C*.5,hx=h.x+dx*C*.05,hy=h.y-lift+dy*C*.05;
+  ctx.fillStyle=P.o;ctx.beginPath();ctx.arc(hx,hy,hr+C*.05,0,7);ctx.fill();
+  const g=ctx.createRadialGradient(hx-hr*.35,hy-hr*.45,hr*.1,hx,hy,hr*1.1);g.addColorStop(0,P.h);g.addColorStop(.5,P.a);g.addColorStop(1,P.o);
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,hr,0,7);ctx.fill();
+  const px=-dy,py=dx;
+  for(const s of [-1,1]){
+    const ex=hx+dx*hr*.35+px*hr*.42*s,ey=hy+dy*hr*.35+py*hr*.42*s;
+    ctx.fillStyle=weak?'#fff':'#ffd23f';ctx.beginPath();ctx.arc(ex,ey,hr*.27,0,7);ctx.fill();
+    ctx.fillStyle='#1a0004';ctx.beginPath();ctx.ellipse(ex+dx*hr*.08,ey+dy*hr*.08,hr*.07,hr*.2,Math.atan2(dy,dx),0,7);ctx.fill();
+    // ceño
+    ctx.strokeStyle=P.o;ctx.lineWidth=Math.max(2,C*.08);ctx.beginPath();
+    ctx.moveTo(ex-dx*hr*.05-px*s*hr*.28,ey-dy*hr*.05-py*s*hr*.28);ctx.lineTo(ex+dx*hr*.22+px*s*hr*.2,ey+dy*hr*.22+py*s*hr*.2);ctx.stroke();
+  }
+  if(kind==='estomago'){ // mandíbulas que se abren y cierran
+    const op=.35+.3*Math.abs(Math.sin(t*(cz.hunt?9:5)));ctx.fillStyle='#e8d8b0';ctx.strokeStyle=P.o;ctx.lineWidth=Math.max(1.5,C*.05);
+    for(const s of [-1,1]){const ang=Math.atan2(dy,dx)+s*op;ctx.save();ctx.translate(hx+dx*hr*.6+px*s*hr*.38,hy+dy*hr*.6+py*s*hr*.38);ctx.rotate(ang);
+      ctx.beginPath();ctx.moveTo(0,-s*hr*.18);ctx.quadraticCurveTo(hr*1.1,-s*hr*.3,hr*1.3,s*hr*.38);ctx.quadraticCurveTo(hr*.7,s*hr*.04,0,s*hr*.18);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}}
+  else if(kind==='higado'){ctx.fillStyle='#e8d8b0';ctx.strokeStyle=P.o;ctx.lineWidth=1.5;for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(hx+px*s*hr*.35-dx*hr*.2,hy+py*s*hr*.35-dy*hr*.2-hr*.6);ctx.lineTo(hx+px*s*hr*.75-dx*hr*.4,hy+py*s*hr*.75-dy*hr*.4-hr*1.15);ctx.lineTo(hx+px*s*hr*.6,hy+py*s*hr*.6-hr*.55);ctx.closePath();ctx.fill();ctx.stroke();}}
+  else if(kind==='pulmones'){ctx.strokeStyle=P.o;ctx.lineWidth=Math.max(1.2,C*.045);for(let k=0;k<5;k++){const a=-Math.PI/2+(k-2)*.35+Math.sin(t*6+k)*.12;ctx.beginPath();ctx.moveTo(hx+Math.cos(a)*hr*.85,hy+Math.sin(a)*hr*.85);ctx.lineTo(hx+Math.cos(a)*hr*1.35,hy+Math.sin(a)*hr*1.35);ctx.stroke();}}
+  if(cz.frz>0&&!(cz.frz<1&&((t*8|0)%2))){ctx.fillStyle='rgba(190,220,255,.32)';for(const p of segs){ctx.beginPath();ctx.arc(p.x,p.y-lift,C*.5,0,7);ctx.fill();}}
+  if(cz.hunt&&czHunting()){ // cazando: aura roja en la cabeza y un anillo alrededor de ti
+    ctx.strokeStyle=`rgba(255,60,90,${.55+.4*Math.sin(t*12)})`;ctx.lineWidth=Math.max(2,C*.09);ctx.beginPath();ctx.arc(hx,hy,hr*1.4,0,7);ctx.stroke();
+    const sh=snake[0];ctx.setLineDash([C*.25,C*.2]);ctx.strokeStyle=`rgba(255,60,90,${.25+.15*Math.sin(t*8)})`;ctx.lineWidth=Math.max(1.5,C*.06);
+    ctx.beginPath();ctx.arc(ox+(sh.x+.5)*C,oy+(sh.y+.5)*C-C*.12,C*(2.2+.2*Math.sin(t*4)),0,7);ctx.stroke();ctx.setLineDash([]);}
+  if(cz.scared){ctx.fillStyle='#8fd8ff';for(let k=0;k<2;k++){const a=t*9+k*Math.PI;ctx.beginPath();ctx.ellipse(hx+Math.cos(a)*hr*1.2,hy-hr*.9+Math.sin(a*2)*hr*.2,hr*.12,hr*.2,0,0,7);ctx.fill();}}
+  const ly=hy-hr*1.9<oy+C*.9?hy+hr*2.6:hy-hr*1.9; // pegado arriba: el nombre va debajo de la cabeza
+  drawLabel(hx,ly,LV.cname,'#ff9aa8');
+  {const bw=C*2.4,bh=Math.max(5,C*.22),bx=hx-bw/2,by=ly-C*.62; // vida: 3 golpes (encima del nombre)
+    ctx.fillStyle='rgba(0,0,0,.6)';rr(ctx,bx-2,by-2,bw+4,bh+4,[bh,bh,bh,bh]);ctx.fill();
+    for(let k=0;k<CZ_HP;k++){const w=(bw-4)/CZ_HP;ctx.fillStyle=k<cz.hp?'#ffd479':'rgba(255,255,255,.18)';rr(ctx,bx+k*(w+2),by,w,bh,[bh/2,bh/2,bh/2,bh/2]);ctx.fill();}}
+  if(cz.trapT>0){ctx.strokeStyle=`rgba(255,212,121,${.5+.5*Math.sin(t*20)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(hx,hy,hr*1.4,0,7);ctx.stroke();}
 }
 function drawEosino(x,y,t){
   // eosinófilo: célula rosada llena de gránulos rojo-naranja y núcleo de dos lóbulos
@@ -921,8 +2405,13 @@ function drawEosino(x,y,t){
   for(const s of [-1,1]){ctx.beginPath();ctx.ellipse(x+s*r*.32,yy,r*.24,r*.3,s*.4,0,7);ctx.fill();}
 }
 function drawPower(x,y,t,v){
+  if(bossMode&&boss&&v!==HELMET&&bossPowers().includes(v)){
+    if(boss.pwT!=null&&boss.pwT<2&&((t*8|0)%2))return; // parpadea antes de desaparecer
+    glowAt(x,y,t,'rgba(255,212,121,.6)');}
   if(v===NEUTRO)return drawNeutro(x,y,t);
   if(v===EOSINO)return drawEosino(x,y,t);
+  if(v===NK)return drawNK(x,y,t);
+  if(v===HELMET)return drawHelmetItem(x,y,t);
   // anticuerpo: una "Y" dorada que flota y brilla
   const r=C*.4,bob=Math.sin(t*3+x)*C*.05,pul=1+Math.sin(t*5)*.06;
   const g0=ctx.createRadialGradient(x,y,r*.2,x,y,r*2);g0.addColorStop(0,'rgba(255,220,120,.45)');g0.addColorStop(1,'rgba(255,220,120,0)');
@@ -956,12 +2445,15 @@ function drawSnake(pt,t){
   const seg=(col,wm,dx,dy)=>{for(let i=m-2;i>=0;i--){const a=pts[i],b=pts[i+1];ctx.strokeStyle=typeof col==='function'?col(i):col;ctx.lineWidth=b.w*wm;ctx.beginPath();ctx.moveTo(b.x+dx,b.y-lift+dy);ctx.lineTo(a.x+dx,a.y-lift+dy);ctx.stroke();}};
   // cada defensa activa pinta la serpiente de su color; con varias, va a franjas.
   // Una defensa que se acaba (menos de 2 s) parpadea.
-  const BASE={o:'#063a36',a:'#1fc4b3',b:'#16ab9c',h:'#7fe9da',s:'rgba(6,80,74,.55)',g0:'#b9fff5',g1:'#22c9b8',g2:'#0d8277'};
+  const BASE=jaunT>0&&!(FR[ANTIBODY]>0)?{o:'#5a4a00',a:'#e0cc3a',b:'#c4ac22',h:'#fff4a0',s:'rgba(120,100,0,.5)',g0:'#fffbd0',g1:'#e0cc3a',g2:'#8a7a10'} // ictericia
+    :{o:'#063a36',a:'#1fc4b3',b:'#16ab9c',h:'#7fe9da',s:'rgba(6,80,74,.55)',g0:'#b9fff5',g1:'#22c9b8',g2:'#0d8277'};
   const act=dying?[]:frActive(),blink=(t*6|0)%2;
   const palOf=k=>(FR[k]<2&&blink)?BASE:PALS[k];
   const fl=act.length>0;
   const lead=act.includes(frightKind)?frightKind:act[0];
-  const P=fl?palOf(lead):BASE;
+  const SILVER={o:'#26344e',a:'#cfdcf0',b:'#a6b8d6',h:'#ffffff',s:'rgba(60,80,120,.4)',g0:'#ffffff',g1:'#d4e0f2',g2:'#5a6e94'};
+  const helm=false;
+  const P=fl?palOf(lead):helm?SILVER:BASE;
   seg(P.o,1.12,0,0);
   if(act.length>1)seg(i=>{const Q=palOf(act[(i>>2)%act.length]);return((i>>1)%2)?Q.b:Q.a;},1,0,0);
   else seg(i=>((i>>1)%2)?P.b:P.a,1,0,0);
@@ -986,6 +2478,10 @@ function drawSnake(pt,t){
     ctx.fillStyle='#0b1a1a';ctx.beginPath();ctx.arc(ex+dx*hr*.1,ey+dy*hr*.1,hr*.16,0,7);ctx.fill();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex+dx*hr*.04-hr*.05,ey+dy*hr*.04-hr*.07,hr*.06,0,7);ctx.fill();
   }
+  if(invT>0&&!dying){ // mareo: espirales verdes sobre la cabeza
+    ctx.strokeStyle=`rgba(198,255,74,${.5+.3*Math.sin(t*10)})`;ctx.lineWidth=Math.max(1.5,C*.06);
+    for(let k=0;k<2;k++){ctx.beginPath();for(let j=0;j<=24;j++){const a=t*6+k*Math.PI+j*.35,rr2=hr*(.3+j*.045);const xx=hx+Math.cos(a)*rr2,yy=hy-hr*1.3+Math.sin(a)*rr2*.5;j?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.stroke();}
+  }
   ctx.globalAlpha=1;
 }
 function drawEnemy(e,t,et){
@@ -999,6 +2495,9 @@ function drawEnemy(e,t,et){
   const nestMode=e.state==='nest';
   if(nestMode)r*=.72;
   if(e.tp.small)r*=.66;
+  // hepatitis B: silenciosa, de lejos casi no se ve (con el anticuerpo se ve entera)
+  const ga0=ctx.globalAlpha;
+  if(e.tp.silent&&!nestMode&&!frOn(e.tp.id)&&helmetT<=0&&phase!=='over'){const h0=snake[0];const d=Math.abs(e.x-h0.x)+Math.abs(e.y-h0.y);ctx.globalAlpha=ga0*(d<=3?1:Math.max(.16,1-(d-3)*.28));}
   // sombra
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx+C*.08,cy+C*.28,r*.85,r*.35,0,0,7);ctx.fill();
   const fr=e.fright&&frOn(e.tp.id);
@@ -1006,10 +2505,75 @@ function drawEnemy(e,t,et){
   const base=fr?(flash?'#ffffff':'#8fb8ff'):colorOf(e);
   const dark=fr?'#3d5fae':e.tp.dark;
   const light=fr?'#eef4ff':e.tp.light;
-  ctx.save();ctx.translate(x,y);
+  const inWall=e.tp.ghost&&walls[idx(e.x,e.y)];
+  ctx.save();ctx.translate(x,y);if(inWall)ctx.globalAlpha*=.5;
   const grd=ctx.createRadialGradient(-r*.35,-r*.45,r*.1,0,0,r*1.15);grd.addColorStop(0,light);grd.addColorStop(.5,base);grd.addColorStop(1,dark);
   ctx.fillStyle=grd;ctx.strokeStyle=dark;
-  if(e.tp.id==='virus'){
+  if(e.tp.shape==='rota'){
+    // rotavirus: parece una rueda (rota = rueda), con rayos y borde
+    const rot=t*1.2;
+    ctx.fillStyle=grd;ctx.beginPath();ctx.arc(0,0,r*1.08,0,7);ctx.fill();
+    ctx.strokeStyle=dark;ctx.lineWidth=Math.max(1.5,C*.07);ctx.beginPath();ctx.arc(0,0,r*.95,0,7);ctx.stroke();
+    ctx.lineWidth=Math.max(1,C*.045);
+    for(let k=0;k<10;k++){const a=rot+k*Math.PI/5;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.3,Math.sin(a)*r*.3);ctx.lineTo(Math.cos(a)*r*.92,Math.sin(a)*r*.92);ctx.stroke();}
+    ctx.fillStyle=dark;ctx.beginPath();ctx.arc(0,0,r*.28,0,7);ctx.fill();
+  }else if(e.tp.shape==='salm'){
+    // salmonella: bastón con muchos flagelos alrededor
+    const ang=Math.atan2(e.dir.y,e.dir.x);
+    ctx.save();ctx.rotate(ang);ctx.strokeStyle=dark;ctx.lineWidth=Math.max(1,C*.035);
+    for(let k=0;k<8;k++){const sx=-r*.9+k*r*.26,sg=k%2?1:-1;ctx.beginPath();ctx.moveTo(sx,sg*r*.5);
+      for(let j=1;j<=5;j++)ctx.lineTo(sx-j*r*.12,sg*(r*.5+j*r*.1)+Math.sin(t*16+k+j)*r*.08);ctx.stroke();}
+    ctx.fillStyle=grd;rr(ctx,-r*1.1,-r*.58,r*2.2,r*1.16,[r*.58,r*.58,r*.58,r*.58]);ctx.fill();
+    ctx.restore();
+  }else if(e.tp.shape==='flu'){
+    // gripe: esfera con muchas espículas cortas de dos tipos
+    const rot=t*.6;ctx.lineWidth=Math.max(1.2,C*.05);
+    for(let k=0;k<14;k++){const a=rot+k*Math.PI/7;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.85,Math.sin(a)*r*.85);ctx.lineTo(Math.cos(a)*r*1.18,Math.sin(a)*r*1.18);ctx.stroke();
+      ctx.fillStyle=k%2?light:base;ctx.beginPath();if(k%2)ctx.arc(Math.cos(a)*r*1.2,Math.sin(a)*r*1.2,r*.1,0,7);else ctx.rect(Math.cos(a)*r*1.2-r*.08,Math.sin(a)*r*1.2-r*.08,r*.16,r*.16);ctx.fill();}
+    ctx.fillStyle=grd;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=Math.max(1,C*.04);ctx.beginPath();ctx.arc(0,0,r*.6,0,7);ctx.stroke();
+  }else if(e.tp.shape==='diplo'){
+    // neumococo: dos cocos en forma de lanza, rodeados de una cápsula
+    const ang=Math.atan2(e.dir.y,e.dir.x);
+    ctx.save();ctx.rotate(ang);
+    ctx.fillStyle=fr?'rgba(200,220,255,.25)':'rgba(230,255,200,.22)';ctx.beginPath();ctx.ellipse(0,0,r*1.35,r*.95,0,0,7);ctx.fill();
+    ctx.fillStyle=grd;
+    for(const s of [-1,1]){ctx.beginPath();ctx.ellipse(s*r*.5,0,r*.62,r*.72,0,0,7);ctx.fill();}
+    ctx.restore();
+  }else if(e.tp.shape==='rod'){
+    // bacilo de la tuberculosis: bastón delgado; la coraza es una capa cerosa
+    const ang=Math.atan2(e.dir.y,e.dir.x);
+    ctx.save();ctx.rotate(ang);
+    if(e.armor>0){ctx.fillStyle='rgba(255,236,170,.85)';ctx.strokeStyle='#8a6a1a';ctx.lineWidth=Math.max(1.5,C*.06);
+      rr(ctx,-r*1.38,-r*.78,r*2.76,r*1.56,[r*.78,r*.78,r*.78,r*.78]);ctx.fill();ctx.stroke();
+      ctx.strokeStyle='rgba(138,106,26,.5)';ctx.lineWidth=Math.max(1,C*.03);
+      for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(k*r*.42,-r*.74);ctx.lineTo(k*r*.42+r*.12,r*.74);ctx.stroke();}}
+    ctx.fillStyle=grd;rr(ctx,-r*1.2,-r*.5,r*2.4,r*1,[r*.5,r*.5,r*.5,r*.5]);ctx.fill();
+    ctx.restore();
+  }else if(e.tp.shape==='meta'){
+    // célula cancerosa suelta: bulto rojo irregular con núcleo oscuro
+    ctx.beginPath();for(let k=0;k<=20;k++){const a=k/20*Math.PI*2,rr2=r*(1+Math.sin(a*4+t*6)*.12+Math.sin(a*7-t*4)*.06);k?ctx.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2):ctx.moveTo(Math.cos(a)*rr2,Math.sin(a)*rr2);}ctx.fill();
+    ctx.fillStyle='rgba(40,0,8,.6)';ctx.beginPath();ctx.arc(r*.1,r*.15,r*.38,0,7);ctx.fill();
+  }else if(e.tp.shape==='hepa'){
+    // hepatitis A: cápside de muchas caras (icosaedro), sin envoltura
+    const rot=t*.5;ctx.beginPath();for(let k=0;k<=6;k++){const a=rot+k*Math.PI/3;k?ctx.lineTo(Math.cos(a)*r*1.08,Math.sin(a)*r*1.08):ctx.moveTo(Math.cos(a)*r*1.08,Math.sin(a)*r*1.08);}ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.22)';ctx.lineWidth=Math.max(1,C*.035);ctx.beginPath();
+    for(let k=0;k<6;k++){const a=rot+k*Math.PI/3,b=rot+(k+.5)*Math.PI/3;ctx.moveTo(Math.cos(a)*r*1.08,Math.sin(a)*r*1.08);ctx.lineTo(Math.cos(b)*r*.55,Math.sin(b)*r*.55);ctx.lineTo(Math.cos(a+Math.PI/3)*r*1.08,Math.sin(a+Math.PI/3)*r*1.08);}ctx.stroke();
+  }else if(e.tp.shape==='hepb'){
+    // hepatitis B: envoltura con puntitos (antígeno de superficie) y núcleo de seis lados
+    const rot=t*.7;ctx.beginPath();ctx.arc(0,0,r*1.02,0,7);ctx.fill();
+    ctx.fillStyle=light;for(let k=0;k<12;k++){const a=rot+k*Math.PI/6;ctx.beginPath();ctx.arc(Math.cos(a)*r*1.06,Math.sin(a)*r*1.06,r*.11,0,7);ctx.fill();}
+    ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();for(let k=0;k<=6;k++){const a=-rot+k*Math.PI/3;k?ctx.lineTo(Math.cos(a)*r*.55,Math.sin(a)*r*.55):ctx.moveTo(Math.cos(a)*r*.55,Math.sin(a)*r*.55);}ctx.fill();
+  }else if(e.tp.shape==='equi'){
+    // equinococo: gusanito con corona de ganchos en la cabeza
+    const ang=Math.atan2(e.dir.y,e.dir.x);
+    ctx.save();ctx.rotate(ang);
+    for(let k=3;k>=1;k--){ctx.beginPath();ctx.ellipse(-r*.55*k+Math.sin(t*8+k)*r*.05,0,r*.42,r*.55,0,0,7);ctx.fill();}
+    ctx.beginPath();ctx.ellipse(r*.15,0,r*.75,r*.8,0,0,7);ctx.fill();
+    ctx.strokeStyle=dark;ctx.lineWidth=Math.max(1,C*.04);
+    for(let k=0;k<7;k++){const a=-Math.PI/2+k*Math.PI/6;ctx.beginPath();ctx.moveTo(r*.15+Math.cos(a)*r*.78,Math.sin(a)*r*.78);ctx.lineTo(r*.15+Math.cos(a)*r*1.02,Math.sin(a)*r*1.02+r*.08);ctx.stroke();}
+    ctx.restore();
+  }else if(e.tp.id==='virus'){
     const rot=t*.8;ctx.lineWidth=Math.max(1.5,C*.07);
     for(let k=0;k<8;k++){const a=rot+k*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.8,Math.sin(a)*r*.8);ctx.lineTo(Math.cos(a)*r*1.22,Math.sin(a)*r*1.22);ctx.stroke();
       ctx.beginPath();ctx.arc(Math.cos(a)*r*1.25,Math.sin(a)*r*1.25,r*.14,0,7);ctx.fillStyle=base;ctx.fill();}
@@ -1054,6 +2618,10 @@ function drawEnemy(e,t,et){
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy-C*.12,r*1.5,0,7);ctx.fill();
   }
   if(e.trapT>0){ctx.strokeStyle=`rgba(255,212,121,${.5+.5*Math.sin(t*20)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy-C*.1,C*.55*(1-e.trapT/TRAP_TIME*.5),0,7);ctx.stroke();}
+  if(e.stunT>0&&!(e.stunT<1&&((t*8|0)%2))){ctx.fillStyle='rgba(190,220,255,.28)';ctx.strokeStyle='rgba(216,230,255,.9)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(cx,cy-C*.12,C*.5,0,7);ctx.fill();ctx.stroke();}
+  if(e.stunT>0){ctx.fillStyle='#d8e6ff';for(let k=0;k<3;k++){const a=t*5+k*2.09;ctx.beginPath();ctx.arc(cx+Math.cos(a)*C*.38,y-C*.45+Math.sin(a)*C*.12,Math.max(1.5,C*.07),0,7);ctx.fill();}}
+  ctx.globalAlpha=ga0;
 }
 function sparkle(x,y,c,n){const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C;for(let k=0;k<n;k++){const a=Math.random()*7,s=40+Math.random()*120;particles.push({x:cx,y:cy-C*.1,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4,max:.4,c,s:Math.max(1.5,C*.07)});}}
 function burst(x,y,cols){const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C;for(let k=0;k<26;k++){const a=Math.random()*7,s=60+Math.random()*260;particles.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.8,max:.8,c:cols[k%cols.length],s:Math.max(2,C*.1)});}}
@@ -1062,6 +2630,23 @@ function floatText(x,y,s,c){texts.push({x:ox+(x+.5)*C,y:oy+y*C,s,c,life:1.2});}
 /* ---------------- pregunta de rescate ----------------
    Cada vez que te quedas sin corazones sale una pregunta rápida (sin repetir).
    Si aciertas antes de que se queme la mecha, sigues con 1 vida. */
+const Q_PULMONES=[
+  ['¿Qué gas toman los pulmones del aire?','Oxígeno','Dióxido de carbono','Humo'],
+  ['¿Qué gas sacas de tu cuerpo al exhalar?','Dióxido de carbono','Oxígeno','Helio'],
+  ['¿Cómo se llaman los saquitos donde el oxígeno pasa a la sangre?','Alvéolos','Bronquios','Vellosidades'],
+  ['¿Qué músculo debajo de los pulmones te ayuda a respirar?','El diafragma','El bíceps','El corazón'],
+  ['¿Por dónde baja el aire hasta los pulmones?','Por la tráquea','Por el esófago','Por la arteria'],
+  ['¿Qué causa la gripe?','Un virus','Una bacteria','Un hongo'],
+  ['¿Qué causa la tuberculosis?','Una bacteria','Un virus','Un parásito'],
+  ['¿Qué es la neumonía?','Una infección de los pulmones','Un hueso roto','Una alergia de la piel'],
+  ['¿Cómo se contagia la gripe?','Con gotitas al toser o estornudar','Con la picadura de un mosquito','Al tocar el agua'],
+  ['¿Qué ayuda a prevenir la gripe?','La vacuna','Un antibiótico','Dormir poco'],
+  ['¿Cuál es la principal causa del cáncer de pulmón?','Fumar','Comer fruta','Hacer ejercicio'],
+  ['¿Qué célula de defensa destruye células cancerosas?','La célula NK','El glóbulo rojo','La plaqueta'],
+  ['¿Qué mide el oxímetro que se pone en el dedo?','El oxígeno en la sangre','La temperatura','El azúcar'],
+  ['¿Por qué el pulmón izquierdo es más pequeño?','Deja espacio al corazón','Respira menos','Está enfermo'],
+  ['¿Qué tiene de especial el bacilo de la tuberculosis?','Una cubierta cerosa que lo protege','Tiene alas','Es una célula de defensa']
+];
 const QUESTIONS=[
   ['¿Qué células llevan el oxígeno por la sangre?','Glóbulos rojos','Plaquetas','Glóbulos blancos'],
   ['¿Qué fabrica tu cuerpo para reconocer a un virus?','Anticuerpos','Hormonas','Lágrimas'],
@@ -1080,46 +2665,215 @@ const QUESTIONS=[
   ['¿Qué enfermedad causa un parásito que transmite el mosquito?','La malaria','La gripe','La varicela'],
   ['Un parásito es un ser vivo que…','Vive a costa de otro','Fabrica su comida','Solo vive en el agua']
 ];
-function askQuestion(){
-  usedChance=true;qDone=false;
-  if(qAsked.length>=QUESTIONS.length)qAsked=[];
-  const pool=QUESTIONS.filter(x=>!qAsked.includes(x));const q=pool[(Math.random()*pool.length)|0];qAsked.push(q);
-  const opts=[0,1,2].sort(()=>Math.random()-.5);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+const qPool=()=>LV.q||[];
+let qBonus=false;
+// pregunta de rescate (sin vidas) o pregunta extra al ganar el nivel, siempre del nivel
+function askQuestion(bonus){
+  qBonus=!!bonus;if(!bonus)usedChance=true;qDone=false;
+  if(!qDeck.length)qDeck=shuffle(qPool().slice());
+  const q=qDeck.shift();
+  const opts=shuffle(q.slice(1).map((_,k)=>k));
   qCur={q,opts};
   setPhase('question');sfx('pop');
-  showCard(`<div class="qt">ÚLTIMA OPORTUNIDAD</div><div class="q">${q[0]}</div>
+  showCard(`${bonus?'<div class="qbonus">PUNTOS EXTRA<b>+1000</b><small>Si fallas no pierdes nada</small></div>':'<div class="qt">ÚLTIMA OPORTUNIDAD</div>'}<div class="q">${q[0]}</div>
   <div class="fuse" id="fuse" style="--qt:${Q_TIME}s"><b><i></i></b></div>
   ${opts.map((o,k)=>`<button class="ans" data-act="ans" data-i="${k}">${q[o+1]}</button>`).join('')}
-  <div class="hint">Acierta antes de que se queme la mecha y sigues con 1 vida</div>`);
+  ${bonus?'':'<div class="hint">Acierta antes de que se queme la mecha y sigues con 1 vida</div>'}`);
 }
 function answer(k){
-  if(qDone)return;qDone=true;qOk=k>=0&&qCur.opts[k]===0;qDoneAt=phaseT+(qOk?1:1.6);
+  if(qDone)return;qDone=true;qOk=k>=0&&qCur.opts[k]===0;qDoneAt=phaseT+(qOk?1:2.2);
+  // la acertada vuelve al final; la fallada sale otra vez muy pronto
+  if(qOk)qDeck.push(qCur.q);else qDeck.splice(Math.min(1,qDeck.length),0,qCur.q);
   const f=$('fuse');if(f)f.classList.add('stop');
   document.querySelectorAll('.ans').forEach((b,i)=>{b.disabled=true;if(qCur.opts[i]===0)b.classList.add('ok');else if(i===k)b.classList.add('bad');});
   sfx(qOk?'ok':'bad');
+  if(qBonus){const c=document.querySelector('.qbonus b');if(c)c.textContent=qOk?'¡+1000!':'+0';}
 }
 function finishQuestion(){
+  if(qBonus){if(qOk){score+=1000;updHud();}endGame(true);return;}
   if(qOk){hideCard();lives=1;updHud();resetActors();setPhase('ready');floatText(snake[0].x,snake[0].y-1,'¡+1 VIDA!','#8ff5e6');}
-  else endGame(false);
+  else outOfLives();
+}
+/* ---------------- anuncios ----------------
+   Solo al perder la partida y entre niveles, y como máximo uno cada
+   3 minutos. En la versión web es un aviso de prueba; en la app irá el anuncio real. */
+const AD_GAP=180;let lastAd=-1e9;
+function maybeAd(next){
+  const now=performance.now()/1000;
+  if(now-lastAd<AD_GAP)return next();
+  showAd(3,next);
+}
+function showAd(secs,next){
+  lastAd=performance.now()/1000;setPhase('ad');paused=false;updMusic();
+  let n=secs;
+  showCard(`<div class="tag">ANUNCIO</div><div class="adbox">Aquí irá un anuncio<br><small>(solo en la versión de las tiendas)</small></div><button class="btn" id="adBtn" disabled>CONTINUAR EN ${n}</button>`);
+  const b=$('adBtn');
+  const tk=setInterval(()=>{n--;if(n>0){b.textContent='CONTINUAR EN '+n;}else{clearInterval(tk);b.disabled=false;b.textContent='CONTINUAR';b.onclick=()=>{b.onclick=null;next();};}},1000);
+}
+/* anuncio voluntario: sin vidas y sin pregunta, el jugador puede ver un anuncio
+   a cambio de 1 vida (una vez por nivel). Si no quiere, termina sin anuncio. */
+let usedAdLife=false;
+function outOfLives(){
+  if(usedAdLife)return maybeAd(()=>endGame(false));
+  setPhase('ad');paused=false;updMusic();
+  showCard(`<h2>Sin vidas</h2><div class="adbox" style="padding:18px 12px">▶ Ver un anuncio<br>= <span style="color:#ff6b81">♥</span> 1 vida</div><button class="btn" data-act="adlife">VER ANUNCIO</button><button class="btn sec" data-act="giveup">TERMINAR</button>`);
+}
+function adLife(){
+  usedAdLife=true;
+  showAd(5,()=>{hideCard();lives=1;updHud();resetActors();setPhase('ready');floatText(snake[0].x,snake[0].y-1,'¡+1 VIDA!','#8ff5e6');});
+}
+
+/* ---------------- monitor de signos vitales ----------------
+   Igual que en los otros juegos: el trazo cambia de color con las vidas y el
+   pulso se acelera con el peligro. Cada órgano añade su propio dato. */
+const ecgCv=$('ecg'),ecx=ecgCv.getContext('2d');
+let ecgBuf=[],ecgPh=0,ecgAcc=0,bpm=75,vit2=98,vitTxt=0,flat=0;
+function ecgWave(t){
+  let v=0;
+  if(t>.08&&t<.22)v=Math.sin((t-.08)/.14*Math.PI)*.2;
+  if(t>.30&&t<.34)v=-.15;
+  if(t>=.34&&t<.36)v=1;
+  if(t>=.36&&t<.43)v=1-(t-.36)/.07*1.25;
+  if(t>.50&&t<.66)v=Math.sin((t-.50)/.16*Math.PI)*.28;
+  return v;
+}
+function nearFoes(){if(!snake.length)return 0;const h=snake[0];let n=0;
+  for(const e of enemies)if(e.state==='active'&&!e.fright&&Math.abs(e.x-h.x)+Math.abs(e.y-h.y)<=3)n++;
+  if(boss&&boss.state==='active'&&!bossWeak()&&Math.abs(boss.x-h.x)+Math.abs(boss.y-h.y)<=4)n++;
+  if(cz&&cz.alive&&Math.abs(cz.body[0].x-h.x)+Math.abs(cz.body[0].y-h.y)<=4)n++;
+  return n;}
+function updVitals(dt){
+  const inGame=phase!=='menu'&&phase!=='over';
+  const lost=3-Math.max(0,lives),czOn=cz&&cz.alive;
+  let tgt=72+lost*14;
+  if(bossMode||czOn)tgt+=16;
+  tgt+=nearFoes()*10;
+  if(frActive().length)tgt-=6;
+  if(phase==='dying'||(phase==='question'&&!qBonus))tgt=145;
+  if(!inGame)tgt=72;
+  bpm+=(tgt-bpm)*Math.min(1,dt*1.2);
+  flat=phase==='dying'&&phaseT>.7?1:0;
+  // segundo dato según el órgano
+  const org=ORG[LV.organ]||ORG.corazon,foes=enemies.filter(e=>e.state==='active').length;
+  let t2;
+  if(org.vital==='temp'){t2=36.8+foes*.35+(bossMode?.8:0)+(czOn?Math.min(1.2,(cz.body.length-5)*.12):0)+lost*.3;if(phase==='dying')t2=39.5;}
+  else if(org.vital==='glu'){t2=95-foes*5-(bossMode?8:0)-(czOn?Math.min(14,(cz.body.length-5)*1.4):0)-lost*7-(jaunT>0?6:0);if(phase==='dying')t2=52;}
+  else if(org.vital==='spo2'){t2=98-foes*1.5-(bossMode?3:0)-(czOn?Math.min(9,(cz.body.length-3)*.8):0)-lost*2;if(phase==='dying')t2=82;}
+  else{t2=120-lost*9+(bossMode?8:0)+nearFoes()*4;if(phase==='dying')t2=80;}
+  if(!inGame)t2=org.vital==='spo2'?98:org.vital==='temp'?36.8:org.vital==='glu'?95:120;
+  vit2+=(t2-vit2)*Math.min(1,dt*1.5);
+  // trazo
+  ecgAcc+=dt*60;
+  while(ecgAcc>=1){ecgAcc--;ecgPh+=bpm/60/60;if(ecgPh>=1)ecgPh-=1;
+    let v=flat?0:ecgWave(ecgPh);if(lives<=1&&!flat)v+=(Math.random()-.5)*.12;
+    ecgBuf.push(v);if(ecgBuf.length>90)ecgBuf.shift();}
+  vitTxt-=dt;
+  if(vitTxt<=0){vitTxt=.3;
+    const hr=$('vHr'),v2=$('v2');
+    hr.textContent=flat?'♥ ---':'♥ '+Math.round(bpm);hr.className=bpm>130?'bad':bpm>100?'warn':'';
+    if(org.vital==='temp'){const o=vit2.toFixed(1);v2.textContent='T '+o+'°';v2.className=vit2>38.5?'bad':vit2>37.5?'warn':'';}
+    else if(org.vital==='glu'){const o=Math.round(vit2);v2.textContent='GLU '+o;v2.className=o<65?'bad':o<80?'warn':'';}
+    else if(org.vital==='spo2'){const o=Math.round(vit2);v2.textContent='SpO₂ '+o+'%';v2.className=o<90?'bad':o<95?'warn':'';}
+    else{const sy=Math.round(vit2),di=Math.round(sy*.66);v2.textContent='PA '+sy+'/'+di;v2.className=sy<95?'bad':sy<108||sy>135?'warn':'';}
+  }
+}
+function drawECG(){
+  const w=ecgCv.clientWidth||58,h=ecgCv.clientHeight||30;
+  if(ecgCv.width!==Math.round(w*dpr)){ecgCv.width=Math.round(w*dpr);ecgCv.height=Math.round(h*dpr);}
+  ecx.setTransform(dpr,0,0,dpr,0,0);
+  ecx.fillStyle='#03110c';ecx.fillRect(0,0,w,h);
+  ecx.strokeStyle='rgba(77,255,154,.08)';ecx.lineWidth=1;
+  for(let x=0;x<w;x+=10){ecx.beginPath();ecx.moveTo(x,0);ecx.lineTo(x,h);ecx.stroke();}
+  for(let y=0;y<h;y+=10){ecx.beginPath();ecx.moveTo(0,y);ecx.lineTo(w,y);ecx.stroke();}
+  const col=flat||lives<=1?'#ff4d5e':lives===2?'#ffd23f':'#4dff9a';
+  ecx.strokeStyle=col;ecx.lineWidth=1.5;ecx.shadowColor=col;ecx.shadowBlur=4;ecx.beginPath();
+  const n=ecgBuf.length;
+  for(let i=0;i<n;i++){const x=w-(n-1-i)*(w/89),y=h/2-ecgBuf[i]*h*.42;i?ecx.lineTo(x,y):ecx.moveTo(x,y);}
+  ecx.stroke();ecx.shadowBlur=0;
 }
 
 /* ---------------- HUD y pantallas ---------------- */
 function updHud(){
-  $('score').textContent=score;$('best').textContent=Math.max(best,score);
+  $('score').textContent=score;
   let h='';for(let i=0;i<3;i++){const on=i<lives;h+=`<svg viewBox="0 0 24 22" class="${on?'':'off'}"><defs><radialGradient id="hg${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9fff7"/><stop offset=".45" stop-color="#2fd3c2"/><stop offset="1" stop-color="#0b6f66"/></radialGradient></defs><path d="M12 21C5 15.5 1 11.8 1 7.2 1 3.8 3.6 1.2 6.8 1.2c2.1 0 4 1.1 5.2 2.8 1.2-1.7 3.1-2.8 5.2-2.8 3.2 0 5.8 2.6 5.8 6 0 4.6-4 8.3-11 13.8z" fill="${on?`url(#hg${i})`:'rgba(255,255,255,.12)'}"/></svg>`;}
   $('lives').innerHTML=h;
-  const bf=$('barFill');bf.classList.toggle('boss',bossMode);
-  bf.style.width=(bossMode?(boss?100*Math.max(0,boss.hp)/LV.bossHp:0):(dotsTotal?(100*(dotsTotal-dotsLeft)/dotsTotal):0))+'%';
+  const bf=$('barFill');bf.classList.toggle('boss',bossMode&&!LV.cancer);
+  bf.style.background=LV.cancer?`hsl(${Math.round(orgHP*1.2)},85%,55%)`:'';bf.style.boxShadow=LV.cancer?`0 0 8px hsl(${Math.round(orgHP*1.2)},85%,55%)`:'';
+  bf.style.width=(LV.cancer?orgHP:bossMode?(boss?100*Math.max(0,boss.hp)/LV.bossHp:0):(dotsTotal?(100*(dotsTotal-dotsLeft)/dotsTotal):0))+'%';
 }
 function showCard(html){$('card').innerHTML=html;$('ov').classList.add('show');}
 function hideCard(){$('ov').classList.remove('show');}
+const savedCount=()=>ORGANS.filter(o=>save.saved[o.id]).length;
+const opened=id=>Math.max(1,Math.min(ORG[id].lv.length,save.prog[id]|0));
+const stars=(id,n)=>save.stars[id+'-'+n]|0;
+// silueta del cuerpo con sus órganos (SVG). En el mapa se tocan; en el perfil se ven los salvados.
+const ORG_ART={
+  piel:'<circle cx="100" cy="42" r="27"/><path d="M88 66 L112 66 L113 78 Q146 80 156 96 L170 198 Q172 210 163 211 L158 211 L148 124 L146 204 L141 352 Q139 360 128 360 L121 360 L104 240 L96 240 L79 360 L72 360 Q61 360 59 352 L54 204 L52 124 L42 211 L37 211 Q28 210 30 198 L44 96 Q54 80 87 78 Z"/>',
+  huesos:'<rect x="41" y="102" width="7" height="62" rx="3.5" transform="rotate(10 44 133)"/><rect x="152" y="102" width="7" height="62" rx="3.5" transform="rotate(-10 156 133)"/><rect x="97" y="196" width="6" height="30" rx="3"/><path d="M80 230 Q100 218 120 230 L116 244 Q100 238 84 244 Z"/><rect x="74" y="252" width="9" height="92" rx="4.5" transform="rotate(4 78 298)"/><rect x="117" y="252" width="9" height="92" rx="4.5" transform="rotate(-4 122 298)"/>',
+  cerebro:'<path d="M80 42 Q78 22 98 20 Q121 18 121 38 Q124 52 108 56 L92 56 Q78 54 80 42 Z"/><path class="ln" d="M100 21 V55 M86 32 Q92 36 88 44 M114 32 Q108 36 112 44"/>',
+  pulmones:'<path class="ln" d="M100 70 V98 L93 107 M100 98 L107 107"/><path d="M95 104 Q72 100 66 128 Q61 160 70 178 Q84 184 95 172 Z"/><path d="M105 104 Q128 100 134 128 Q139 160 130 178 Q118 182 108 176 L108 162 Q116 150 105 140 Z"/>',
+  corazon:'<path d="M108 141 C103 133 91 136 93 146 C95 154 108 163 108 163 C108 163 121 154 123 146 C125 136 113 133 108 141 Z"/>',
+  higado:'<path d="M64 186 Q84 178 108 186 Q104 200 84 206 Q64 208 64 186 Z"/>',
+  estomago:'<path d="M110 186 Q132 178 138 194 Q138 212 120 212 Q112 206 116 198 Q112 194 110 186 Z"/><path d="M82 214 Q100 208 118 214 Q126 228 118 240 Q100 246 82 240 Q74 228 82 214 Z"/><path class="ln" d="M86 222 Q94 218 100 224 Q106 230 114 224 M86 233 Q94 229 100 235 Q106 239 114 233"/>',
+  rinones:'<ellipse cx="68" cy="214" rx="6" ry="9"/><ellipse cx="132" cy="214" rx="6" ry="9"/>'
+};
+const ORG_HIT={cerebro:[100,38,22],pulmones:[100,140,34],corazon:[108,150,13],higado:[84,194,14],estomago:[122,210,16],rinones:[68,214,9],huesos:[78,300,16],piel:[160,170,12]};
+/* ruta de la sangre: cada órgano se abre al salvar el anterior; los salvados quedan libres */
+const ROUTE=['corazon','pulmones','estomago','higado','rinones','huesos','piel','cerebro'];
+function orgUnlocked(id){
+  if(TEST||save.saved[id])return true;
+  const r=ROUTE.filter(k=>ORG[k].lv.length),i=r.indexOf(id);
+  return i===0||(i>0&&!!save.saved[r[i-1]]);
+}
+const ORDER=['piel','huesos','pulmones','corazon','higado','estomago','rinones','cerebro'];
+function bodySVG(o){
+  o=o||{};
+  let g='';
+  for(const id of ORDER){const org=ORG[id],sv=!!save.saved[id],play=o.map&&org.lv.length>0&&orgUnlocked(id);
+    const cls=['org',id==='piel'?'skin':'',sv?'saved':'',play&&!sv?'open':'',sv&&id==='corazon'?'beat':'',sv&&id==='pulmones'?'breath':'',o.fresh===id?'fresh':''].join(' ');
+    g+=`<g class="${cls}" style="--c:${org.col}">${ORG_ART[id]}</g>`;}
+  if(o.map)for(const id of ORDER){const org=ORG[id];if(!org.lv.length||!orgUnlocked(id))continue;const[x,y,r]=ORG_HIT[id];
+    g+=`<circle class="hit" data-act="org" data-o="${id}" cx="${x}" cy="${y}" r="${r}"/>`;}
+  return `<svg viewBox="20 10 160 356" aria-hidden="true">${g}</svg>`;
+}
 function menu(){
-  const un=Math.min(LEVELS.length,Math.max(1,save.unlocked|0));
-  const btns=un>1?LEVELS.slice(0,un).map((L,i)=>`<button class="btn${i?'':' sec'}" data-act="lvl" data-l="${i}">NIVEL ${L.n} · ${L.name}</button>`).reverse().join(''):`<button class="btn" data-act="lvl" data-l="0">JUGAR</button>`;
-  showCard(`<div class="tag">PROTOTIPO · ${LEVELS.length} NIVELES</div><h1>SERPIENTE<br>SANGUÍNEA</h1><div class="sub">Sobrevive dentro de la arteria</div>
-  <div class="cheer">Un ejército de microbios invade la sangre.<br><b>Solo tú puedes detenerlos.</b></div>
-  ${btns}
+  showCard(`<div class="tag">SALVA EL CUERPO</div><h1>SERPIENTE<br>SANGUÍNEA</h1><div class="sub">Viaja por los órganos</div>
+  <div class="cheer">Los microbios invaden el cuerpo.<br><b>Solo tú puedes salvarlo.</b></div>
+  <button class="btn" data-act="map">JUGAR</button>
+  <button class="btn sec" data-act="profile">MI CUERPO · ${savedCount()}/${ORGANS.length}</button>
+  ${TEST?`<button class="btn sec" data-act="banco">PRUEBA · PREGUNTAS: ${BANCO_PREGUNTAS==='cultura'?'CULTURA GENERAL':'EDUCATIVAS'}</button>`:''}
   <div class="hint">Desliza el dedo para moverte · Récord: ${best}</div>`);
+}
+function mapScreen(){
+  const chips=ROUTE.map(k=>ORG[k]).filter(o=>o.lv.length).map(o=>{const d=o.lv.filter(li=>stars(o.id,LEVELS[li].n)>0).length;
+    if(!orgUnlocked(o.id))return `<button class="chip lock" disabled><i style="background:${o.col}"></i>${o.name}<small>🔒</small></button>`;
+    return `<button class="chip" data-act="org" data-o="${o.id}"><i style="background:${o.col}"></i>${o.name}<small>${save.saved[o.id]?'✓':d+'/'+o.lv.length}</small></button>`;}).join('');
+  showCard(`<div class="tag">MAPA DEL CUERPO</div><div class="bodybox">${bodySVG({map:true})}</div>
+  <div class="chips">${chips}</div><div class="hint">Salva un órgano para abrir el siguiente</div>
+  <button class="btn sec" data-act="menu">VOLVER</button>`);
+}
+/* modo prueba (?prueba en la dirección): todos los niveles abiertos y un botón
+   👑 para saltar directo al jefe de cada nivel */
+const TEST=/[?&]prueba/.test(location.search)||window.__PRUEBA===true;
+let jumpBoss=false,bossLv=-1;
+function organCard(id){
+  const o=ORG[id],op=TEST?ORG[id].lv.length:opened(id);
+  const b=o.lv.map((li,k)=>{const L=LEVELS[li],st=stars(id,L.n);let ss='';for(let i=0;i<3;i++)ss+=i<st?'★':'☆';
+    const label=L.cancer?'SUPERJEFE':'NIVEL '+L.n;
+    if(TEST&&!L.cancer)return `<div style="display:flex;gap:6px;align-items:stretch"><button class="btn lvb sec" style="flex:1" data-act="lvl" data-l="${li}"><span>${label} · ${L.name}</span></button><button class="btn" style="width:auto;padding:0 14px;font-size:15px" data-act="boss" data-l="${li}">👑 JEFE</button></div>`;
+    return k<op?`<button class="btn lvb${k===op-1?'':' sec'}" data-act="lvl" data-l="${li}"><span>${label} · ${L.name}</span><span class="st">${ss}</span></button>`
+               :`<button class="btn sec lvb lock" disabled><span>🔒 ${label}</span></button>`;}).join('');
+  showCard(`<div class="tag" style="background:${o.col}">${o.name.toUpperCase()}${save.saved[id]?' · SALVADO':''}</div>${b}
+  <button class="btn sec" data-act="map">VOLVER</button>`);
+}
+function profile(){
+  const n=savedCount();let st=0;for(const k in save.stars)st+=save.stars[k]|0;
+  showCard(`<div class="tag">MI CUERPO</div><div class="bodybox">${bodySVG({})}</div>
+  <div class="big">${n}<small style="font-size:20px;color:#ffc9d2"> / ${ORGANS.length}</small></div>
+  <div class="sub" style="margin-top:0">${n?'órganos salvados':'Salva un órgano y aparecerá aquí'}</div>
+  <div class="rec">★ ${st} · Récord ${best}</div>
+  <button class="btn" data-act="map">MAPA</button><button class="btn sec" data-act="menu">VOLVER</button>`);
 }
 let paused=false;
 function pause(){if(phase==='playing'||phase==='ready'){paused=true;updMusic();showCard(`<h2>Pausa</h2><div class="sub">Puntos: ${score}</div><button class="btn" data-act="resume">CONTINUAR</button><button class="btn sec" data-act="restart">REINICIAR</button>`);}}
@@ -1127,11 +2881,18 @@ function resume(){paused=false;hideCard();last=performance.now();updMusic();}
 $('card').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;audioInit();
   const a=b.dataset.act;
-  if(a==='play'||a==='restart'){paused=false;hideCard();newGame(levelIdx);}
-  else if(a==='lvl'){paused=false;hideCard();newGame(+b.dataset.l);}
-  else if(a==='next'){hideCard();newGame(levelIdx+1,true);}
+  if(a==='play'||a==='restart'){paused=false;hideCard();newGame(levelIdx);if(TEST&&levelIdx===bossLv)jumpBoss=true;} // en modo prueba, "otra vez" vuelve al jefe
+  else if(a==='lvl'){paused=false;hideCard();newGame(+b.dataset.l);bossLv=-1;}
+  else if(a==='boss'){paused=false;hideCard();newGame(+b.dataset.l);jumpBoss=true;bossLv=levelIdx;}
+  else if(a==='next'){maybeAd(()=>{hideCard();newGame(levelIdx+1,true);});}
   else if(a==='menu'){setPhase('menu');menu();updMusic();}
+  else if(a==='map'){setPhase('menu');mapScreen();updMusic();}
+  else if(a==='profile'){setPhase('menu');profile();updMusic();}
+  else if(a==='org'){const oid=b.dataset.o||b.getAttribute('data-o');if(orgUnlocked(oid))organCard(oid);}
   else if(a==='resume')resume();
+  else if(a==='banco'){try{localStorage.setItem('serpiente_banco_prueba',BANCO_PREGUNTAS==='cultura'?'educativo':'cultura');}catch(e){}location.reload();}
+  else if(a==='adlife'&&phase==='ad')adLife();
+  else if(a==='giveup'&&phase==='ad')endGame(false);
   else if(a==='ans'&&phase==='question')answer(+b.dataset.i);
 });
 $('bPause').addEventListener('click',()=>{audioInit();if(paused)resume();else pause();});
@@ -1147,6 +2908,7 @@ const _update=update;update=function(dt){if(paused)return;_update(dt);};
 /* ---------------- controles ---------------- */
 function enqueue(d,noBoost){
   if(phase!=='playing'&&phase!=='ready')return;
+  if(invT>0&&!(FR[ANTIBODY]>0)&&helmetT<=0&&phase==='playing')d={x:-d.x,y:-d.y}; // mareo del rotavirus: controles al revés
   const lastD=queue.length?queue[queue.length-1]:dir;
   if(d.x===lastD.x&&d.y===lastD.y){if(!noBoost&&!queue.length&&phase==='playing')boostT=BOOST_SWIPE;return;} // misma dirección: acelera
   boostT=0;
