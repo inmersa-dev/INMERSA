@@ -19,9 +19,9 @@ html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple
 #score{color:#ffd479}
 #lives{display:flex;gap:3px;margin-left:0}
 .lc{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
-#atp{display:flex;align-items:center;gap:3px;font:900 9px/1 system-ui,sans-serif;color:#ffe27a;letter-spacing:.5px}
+#atp{display:flex;align-items:center;gap:3px;font:900 9px/1 system-ui,sans-serif;color:#ff9a4a;letter-spacing:.5px}
 #atp i{width:15px;height:6px;border-radius:3px;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
-#atp i.on{background:linear-gradient(90deg,#ffd23a,#fff2a0);box-shadow:0 0 6px rgba(255,214,60,.8)}
+#atp i.on{background:linear-gradient(90deg,#ff6a00,#ffc48a);box-shadow:0 0 6px rgba(255,120,20,.85)}
 #atp.use i.on:last-of-type{animation:atpUse .25s linear infinite}
 @keyframes atpUse{50%{opacity:.35}}
 #lives svg{width:18px;height:16px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
@@ -961,11 +961,11 @@ const BOOST=0.55,BOOST_SWIPE=0.9;
 /* turbo con ATP: el turbo es un premio que se gasta. Hasta ATP_MAX cargas (se guardan entre niveles).
    Cada turbo gasta 1 ATP y dura TURBO_TIME s. El ATP sale en el mapa a los ATP_AT s de cada nivel
    y la pregunta del final del nivel da +1. */
-const ATP=8,ATP_MAX=3,TURBO_TIME=3,ATP_AT=[20,65];let turboT=0,atpNext=0;
+const ATP=8,ATP_MAX=3,TURBO_TIME=3,ATP_AT=[25];let turboT=0,atpNext=0;
 function atpN(){return Math.max(0,Math.min(ATP_MAX,save.atp|0));}
 function eatATP(x,y){
-  const full=atpN()>=ATP_MAX;addATP(1);sparkle(x,y,'#ffe27a',16);sfx('power');
-  floatText(x,y-1,full?'ATP AL MÁXIMO':'+1 ATP','#ffe27a');
+  const full=atpN()>=ATP_MAX;addATP(1);sparkle(x,y,'#ff9a4a',16);sfx('power');
+  floatText(x,y-1,full?'ATP AL MÁXIMO':'+1 ATP','#ff9a4a');
   if(!save.atpSeen){save.atpSeen=1;store();paused=true;updMusic();
     showCard(`<div class="qbonus">¡ATP!<b>⚡</b></div><div class="q">Es energía.<br>Repite la dirección para acelerar.</div><button class="btn" data-act="resume">¡VAMOS!</button>`);}
 }
@@ -1983,7 +1983,7 @@ function update(dt){
   let hk=false;for(const d of held.values())if(d.x===dir.x&&d.y===dir.y){hk=true;break;}
   turboT=Math.max(0,turboT-dt);
   if((boostT>0||hk)&&!queue.length&&turboT<=0){
-    if(atpN()>0){save.atp=atpN()-1;store();turboT=TURBO_TIME;const h=snake[0];floatText(h.x,h.y-1,'¡TURBO!','#ffe27a');sfx('power');updHud();}
+    if(atpN()>0){save.atp=atpN()-1;store();turboT=TURBO_TIME;const h=snake[0];floatText(h.x,h.y-1,'¡TURBO!','#ff9a4a');sfx('power');updHud();}
     else if(boostT>0){boostT=0;const h=snake[0];floatText(h.x,h.y-1,'SIN ATP','#9aa4b0');updHud();}}
   if(turboT<=0&&$('atp').classList.contains('use'))updHud();
   const fast=turboT>0&&!queue.length;
@@ -2432,15 +2432,15 @@ function drawEosino(x,y,t){
 }
 // ATP: tres fosfatos dorados en cadena unidos a una base, con brillo
 function drawATP(x,y,t){ // x,y en píxeles (centro de la casilla)
-  glowPx(x,y,t,'rgba(255,214,60,.55)');
+  glowPx(x,y,t,'rgba(255,120,20,.6)');
   const cx=x,cy=y-C*.1+Math.sin(t*4)*C*.06,r=C*.13;
   ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx,cy+C*.42,C*.3,C*.09,0,0,7);ctx.fill();
-  ctx.strokeStyle='#fff2a0';ctx.lineWidth=Math.max(1.5,C*.06);ctx.beginPath();ctx.moveTo(cx-C*.3,cy+C*.12);ctx.lineTo(cx+C*.3,cy-C*.12);ctx.stroke();
+  ctx.strokeStyle='#ffd0a0';ctx.lineWidth=Math.max(1.5,C*.06);ctx.beginPath();ctx.moveTo(cx-C*.3,cy+C*.12);ctx.lineTo(cx+C*.3,cy-C*.12);ctx.stroke();
   for(let k=0;k<3;k++){const px=cx-C*.3+k*C*.3,py=cy+C*.12-k*C*.12,rr=r*(1+.15*Math.sin(t*8+k));
-    const g=ctx.createRadialGradient(px-rr*.4,py-rr*.4,rr*.1,px,py,rr);g.addColorStop(0,'#fffbe0');g.addColorStop(.6,'#ffd23a');g.addColorStop(1,'#b07a12');
+    const g=ctx.createRadialGradient(px-rr*.4,py-rr*.4,rr*.1,px,py,rr);g.addColorStop(0,'#fff3e6');g.addColorStop(.6,'#ff7a1a');g.addColorStop(1,'#9a3a00');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,rr,0,7);ctx.fill();}
-  ctx.font=`900 ${Math.max(7,Math.round(C*.3))}px system-ui,sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(60,30,0,.85)';
-  ctx.strokeText('ATP',cx,cy+C*.42);ctx.fillStyle='#fff2a0';ctx.fillText('ATP',cx,cy+C*.42);
+  ctx.font=`900 ${Math.max(7,Math.round(C*.3))}px system-ui,sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(60,20,0,.85)';
+  ctx.strokeText('ATP',cx,cy+C*.42);ctx.fillStyle='#ffd0a0';ctx.fillText('ATP',cx,cy+C*.42);
   ctx.restore();
 }
 function drawPower(x,y,t,v){
