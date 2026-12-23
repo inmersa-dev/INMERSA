@@ -1029,6 +1029,8 @@ function scatterPowers(){
   if(!pw.length)return;
   // menos poderes: una defensa por tipo y como mínimo POW_MIN
   {const u=[...new Set(pw)];while(u.length<Math.min(POW_MIN,pw.length))u.push(u[u.length%Math.max(1,new Set(pw).size)]);pw=u;}
+  // en los niveles mezcla: una defensa por cada patógeno que sale (4 patógenos = 4 defensas)
+  if(LV.power==='mix')pw=LV.enemies.map(tp=>DEF[tp.id]).filter(Boolean);
   const quads=[0,1,2,3].sort(()=>Math.random()-.5),mx=COLS/2,my=ROWS/2,used=[];
   pw.sort(()=>Math.random()-.5).forEach((v,k)=>{
     const q=quads[k%4],c=[];
