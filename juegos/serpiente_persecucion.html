@@ -1916,8 +1916,11 @@ function updHelmet(dt){
     let hit=false;
     for(const e of enemies){if(e.state!=='active'||e.x!==cx||e.y!==cy)continue;hit=true;
       // el disparo paraliza: mientras está quieto te lo puedes comer
-      if(e.armor>0){e.armor--;floatText(e.x,e.y,'¡CORAZA ROTA!','#ffe08a');}
-      if(!(e.stunT>0))floatText(e.x,e.y,'¡PARALIZADO!','#d8e6ff');
+      if(e.armor>0){e.armor--;floatText(e.x,e.y,'¡CORAZA ROTA!','#ffe08a');e.stunT=STUN_TIME;sparkle(e.x,e.y,'#d8e6ff',10);sfx('pop');break;}
+      // ya paralizado: un segundo disparo lo elimina
+      if(e.stunT>0){score+=200;floatText(e.x,e.y,'¡ELIMINADO! +200','#d8e6ff');burst(e.x,e.y,[colorOf(e),'#ffffff','#d8e6ff']);
+        e.state='dead';e.respawnAt=Infinity;e.fright=false;e.stunT=0;e.trapT=0;sfx('trap');break;}
+      floatText(e.x,e.y,'¡PARALIZADO!','#d8e6ff');
       e.stunT=STUN_TIME;sparkle(e.x,e.y,'#d8e6ff',10);sfx('pop');
       break;}
     if(!hit&&boss&&boss.state==='active'&&bossHas(cx,cy)){hit=true;shotBoss();}
