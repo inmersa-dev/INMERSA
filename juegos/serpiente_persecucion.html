@@ -2525,6 +2525,13 @@ function drawSnake(pt,t){
   seg(P.h,.32,-C*.06,-C*.1);
   // manchas
   for(let i=1;i<n-1;i+=2){const p=segs[i];ctx.fillStyle=P.s;ctx.beginPath();ctx.arc(p.x+C*.08,p.y-lift+C*.12,wAt(i)*.12,0,7);ctx.fill();}
+  // energía del ATP: una franja naranja por el lomo, desde la cabeza; se apaga desde la cola al gastarla
+  if(turboT>0&&fuelT>0&&!dying&&m>1&&!(turboT<2&&((t*8|0)%2))){
+    const k=Math.max(1,Math.ceil((m-1)*fuelT/ATP_FUEL)),hot=curStep<STEP*.9;
+    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor='#ff7a1a';ctx.shadowBlur=C*(hot?.6:.35);
+    ctx.strokeStyle=hot?'#ffb060':'#ff7a1a';ctx.lineWidth=C*.26;ctx.beginPath();
+    for(let i=0;i<=k&&i<m;i++){const q=pts[i];i?ctx.lineTo(q.x,q.y-lift):ctx.moveTo(q.x,q.y-lift);}ctx.stroke();
+    ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,240,220,.8)';ctx.lineWidth=C*.08;ctx.stroke();ctx.restore();}
   // cabeza
   const h=pts[0],h2=pts[1]||{x:h.x-dir.x,y:h.y-dir.y};
   let dx=h.x-h2.x,dy=h.y-h2.y,dl=Math.hypot(dx,dy);if(dl<.01){dx=dir.x;dy=dir.y;dl=1;}dx/=dl;dy/=dl;
