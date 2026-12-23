@@ -2986,6 +2986,16 @@ $('card').addEventListener('click',e=>{
   else if(a==='ans'&&phase==='question')answer(+b.dataset.i);
 });
 $('bPause').addEventListener('click',()=>{audioInit();if(paused)resume();else pause();});
+// modo prueba: atajos para probar poderes sin jugar tanto (casco, +1 ATP, cápsula)
+if(TEST){const bar=document.createElement('div');bar.id='testbar';
+  bar.innerHTML='<button class="ib" data-t="gun" title="Casco">🪖</button><button class="ib" data-t="atp" title="+1 ATP">⚡</button><button class="ib" data-t="caps" title="Cápsula">💊</button>';
+  bar.style.cssText='position:fixed;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:5;pointer-events:auto';
+  document.body.appendChild(bar);
+  bar.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||phase!=='playing')return;const k=b.dataset.t,h=snake[0];
+    if(k==='gun'){gunT=GUN_TIME;fireT=.1;floatText(h.x,h.y-1,'¡CASCO!','#d8e6ff');sfx('power');}
+    else if(k==='atp'){addATP(1);save.atpSeen=1;store();floatText(h.x,h.y-1,'+1 ATP','#ff9a4a');}
+    else if(k==='caps'){freezeAll();floatText(h.x,h.y-1,'¡TODOS QUIETOS!','#d8e6ff');sfx('power');}
+    b.blur();});}
 let muted=save.muted===true;
 function updMute(){$('bMute').classList.toggle('off',muted);}
 $('bMute').addEventListener('click',()=>{muted=!muted;save.muted=muted;store();updMute();audioInit();updMusic();});
