@@ -1044,6 +1044,7 @@ function resetActors(){
   // los enemigos salen de uno en uno; tras perder una vida, los que ya habían
   // salido vuelven a salir escalonados y los demás mantienen su turno
   const old=enemies;let k=0;
+  if(!ETYPES._ranked){ETYPES=ETYPES.map((tp,i)=>rankTp(tp,i,ETYPES.length));ETYPES._ranked=true;}
   enemies=ETYPES.map((tp,i)=>{const c=nest[i],o=old[i];
     if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
     const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
@@ -1201,8 +1202,22 @@ function regionSize(sx,sy,limit){
       if(visit[ni]===visitStamp||walls[ni]||occ[ni])continue;visit[ni]=visitStamp;Q[t++]=ni;if(t>limit)return t;}}
   return t;
 }
+/* peligrosidad por orden de salida, igual en todos los niveles (halo bajo el patógeno):
+   0 amarillo = patrón geométrico fácil de leer (zigzag o espiral), no te busca;
+   1 naranja  = persigue, pero a ratos se distrae y se va a su esquina;
+   2 rojo     = persigue sin descanso y se anticipa a donde vas. */
+const RANK_COL=['#ffe14a','#ff8a1a','#ff2a2a'];
+function rankTp(tp,i,n){
+  const rank=Math.min(2,Math.floor(i*3/n)),o={...tp,rank};delete o.axis;
+  if(rank===0){o.pat=tp.pat||((LV.n+i)%2?'spiral':'zig');}
+  else{delete o.pat;if(tp.ai!=='follow')o.ai=rank===1?'lazy':'hunter';}
+  return o;
+}
 function enemyTarget(e){
   const h=snake[0];
+  if(e.tp.ai==='hunter'){const md=Math.abs(e.x-h.x)+Math.abs(e.y-h.y);if(md<=3)return h;
+    for(let k=3;k>0;k--){const x=h.x+dir.x*k,y=h.y+dir.y*k;if(inB(x,y)&&!walls[idx(x,y)])return{x,y};}return h;}
+  if(e.tp.ai==='lazy'){const ph=(e.born||0)*1.3;return ((T+ph)%7)<4.5?h:cornerOf(e.tp.corner);} // persigue 4.5 s, se distrae 2.5 s
   const scatter=((T%24)<5);
   if(scatter)return cornerOf(e.tp.corner);
   if(e.tp.ai==='chase')return h;
@@ -2534,6 +2549,9 @@ function drawEnemy(e,t,et){
   const x=cx+shake,y=cy-C*.16+bob;
   const nestMode=e.state==='nest';
   if(nestMode)r*=.72;
+  // halo de peligrosidad: anillo en el suelo (amarillo, naranja o rojo)
+  if(e.tp.rank!=null&&!nestMode&&!e.fright){ctx.save();ctx.strokeStyle=RANK_COL[e.tp.rank];ctx.globalAlpha=.75+.25*Math.sin(t*6+ph);
+    ctx.shadowColor=RANK_COL[e.tp.rank];ctx.shadowBlur=C*.35;ctx.lineWidth=Math.max(3,C*.13);ctx.beginPath();ctx.ellipse(cx,cy+C*.3,C*.46,C*.17,0,0,7);ctx.stroke();ctx.restore();}
   if(e.tp.small)r*=.66;
   // hepatitis B: silenciosa, de lejos casi no se ve (con el anticuerpo se ve entera)
   const ga0=ctx.globalAlpha;
