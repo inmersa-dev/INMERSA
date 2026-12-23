@@ -926,6 +926,10 @@ let jaunT=0,bad=new Uint8Array(1),cysts=[];const JAUN_TIME=3,JAUN_SLOW=1.45,BAD_
 // cápsula: la primera de cada nivel sale a los CAPS_FIRST s de juego; luego cada HELMET_EVERY puntos
 const CAPS_FIRST=45;let capsFirst=false;
 let helmetT=0,helmetNext=HELMET_EVERY,fireT=0,pshots=[];
+/* casco que dispara (desde el 2.º órgano, prueba): sale 1 vez por nivel a los GUN_AT s.
+   Mientras dura, la serpiente dispara sola hacia el frente: paraliza patógenos, rompe corazas,
+   quita media vida al jefe y un segmento al cáncer. */
+const GUN=9,GUN_TIME=8,GUN_AT=40;let gunT=0,gunDone=false;
 const FR0=()=>({2:0,3:0,4:0,5:0});
 let FR=FR0();
 const frOn=id=>FR[DEF[id]]>0;
@@ -1058,7 +1062,7 @@ function resetActors(){
     if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
     const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0,armor:tp.armor|0}});
-  shots=[];pshots=[];helmetT=0;invT=0;jaunT=0;cysts=[];boostT=0;rushT=0;spendT=0;turboT=0;fuelT=0;
+  shots=[];pshots=[];helmetT=0;invT=0;jaunT=0;cysts=[];boostT=0;rushT=0;spendT=0;turboT=0;fuelT=0;gunT=0;
   if(LV.cancer)czReset();
   if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=DNA_FIRST;boss.dna=null;boss.armed=false;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
 }
@@ -1068,7 +1072,7 @@ function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i
 function newGame(li,keepScore){
   levelIdx=li|0;LV=LEVELS[levelIdx];ETYPES=LV.enemies;MAP=LV.map;introShow=true;cz=null;bonusDone=false;
   buildLevel();layout();
-  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;atpNext=0;turboT=0;fuelT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
+  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;atpNext=0;turboT=0;fuelT=0;gunDone=false;gunT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
   resetActors();
   setPhase('ready');updHud();updMusic();
 }
@@ -1092,6 +1096,7 @@ function stepPlayer(){
   const i=idx(nx,ny);
   if(dots[i]===1&&bad[i]){bad[i]=0;if(!(FR[ANTIBODY]>0)&&helmetT<=0){jaunT=JAUN_TIME;floatText(nx,ny-1,'¡ICTERICIA!','#ffe04a');try{navigator.vibrate&&navigator.vibrate([30,30,30])}catch(err){}}}
   if(dots[i]===1){dots[i]=0;dotsLeft--;score+=10;eatenCount++;if(eatenCount%DOTS_PER_GROW===0)grow++;sfx('dot');sparkle(nx,ny,'#ffd479',4);}
+  else if(dots[i]===GUN){dots[i]=0;score+=50;gunT=GUN_TIME;fireT=.15;floatText(nx,ny-1,'¡CASCO!','#d8e6ff');sparkle(nx,ny,'#d8e6ff',16);sfx('power');}
   else if(dots[i]===ATP){dots[i]=0;score+=50;eatATP(nx,ny);}
   else if(dots[i]===HELMET){dots[i]=0;score+=50;freezeAll();floatText(nx,ny,'¡TODOS QUIETOS!','#d8e6ff');sparkle(nx,ny,'#d8e6ff',16);sfx('power');}
   else if(dots[i]>=2){const k=dots[i];dots[i]=0;score+=50;grow+=2;startFright(k);sparkle(nx,ny,'#ffffff',14);}
@@ -1902,6 +1907,9 @@ function freezeAll(){
 }
 function updHelmet(dt){
   if(helmetT>0)helmetT=Math.max(0,helmetT-dt);
+  if(gunT>0){gunT=Math.max(0,gunT-dt);fireT-=dt;
+    if(fireT<=0){fireT=FIRE_EVERY;const h=snake[0];
+      pshots.push({x:h.x+dir.x*.6,y:h.y+dir.y*.6,vx:dir.x*PSHOT_SPEED,vy:dir.y*PSHOT_SPEED,t:0});sfx('shot');}}
   for(let i=pshots.length-1;i>=0;i--){const b=pshots[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.t+=dt;
     const cx=Math.round(b.x),cy=Math.round(b.y);
     if(!inB(cx,cy)||walls[idx(cx,cy)]){if(inB(cx,cy))sparkle(cx,cy,'#d8e6ff',6);pshots.splice(i,1);continue;}
@@ -1947,8 +1955,9 @@ function drawHelmetItem(x,y,t){
   ctx.beginPath();ctx.moveTo(0,-R);ctx.lineTo(0,R);ctx.stroke();
   ctx.restore();
 }
-function drawHelmetOn(hx,hy,hr,dx,dy,t){
-  if(helmetT<2&&((t*8|0)%2))return;
+function drawGunItem(x,y,t){glowPx(x,y,t,'rgba(216,230,255,.55)');drawHelmetOn(x,y-C*.08+Math.sin(t*4)*C*.05,C*.3,1,0,t,true);}
+function drawHelmetOn(hx,hy,hr,dx,dy,t,item){
+  if(!item&&gunT<2&&((t*8|0)%2))return;
   hr*=1.3;
   const a=Math.atan2(dy,dx);ctx.save();ctx.translate(hx,hy);ctx.rotate(a);
   ctx.fillStyle='#2a3a5a';rr(ctx,hr*.6,-hr*.18,hr*.75,hr*.36,[hr*.1,hr*.1,hr*.1,hr*.1]);ctx.fill();
@@ -2024,6 +2033,7 @@ function update(dt){
   acc+=dt;
   while(acc>=curStep&&phase==='playing'){acc-=curStep;stepPlayer();}
   if(phase!=='playing')return;
+  if(!gunDone&&T>=GUN_AT&&LV.organ&&LV.organ!=='corazon'){gunDone=true;spawnAntibody([GUN]);}
   if(atpNext<ATP_AT.length&&T>=ATP_AT[atpNext]&&!LV.cancer){atpNext++;spawnAntibody([ATP]);}
   if(!capsFirst&&T>=CAPS_FIRST){capsFirst=true;helmetNext=Math.max(helmetNext,score+HELMET_EVERY);spawnAntibody([HELMET]);}
   updHelmet(dt);if(phase!=='playing')return;
@@ -2479,6 +2489,7 @@ function drawPower(x,y,t,v){
   if(v===EOSINO)return drawEosino(x,y,t);
   if(v===NK)return drawNK(x,y,t);
   if(v===HELMET)return drawHelmetItem(x,y,t);
+  if(v===GUN)return drawGunItem(x,y,t);
   // anticuerpo: una "Y" dorada que flota y brilla
   const r=C*.4,bob=Math.sin(t*3+x)*C*.05,pul=1+Math.sin(t*5)*.06;
   const g0=ctx.createRadialGradient(x,y,r*.2,x,y,r*2);g0.addColorStop(0,'rgba(255,220,120,.45)');g0.addColorStop(1,'rgba(255,220,120,0)');
@@ -2556,6 +2567,7 @@ function drawSnake(pt,t){
     ctx.strokeStyle=`rgba(198,255,74,${.5+.3*Math.sin(t*10)})`;ctx.lineWidth=Math.max(1.5,C*.06);
     for(let k=0;k<2;k++){ctx.beginPath();for(let j=0;j<=24;j++){const a=t*6+k*Math.PI+j*.35,rr2=hr*(.3+j*.045);const xx=hx+Math.cos(a)*rr2,yy=hy-hr*1.3+Math.sin(a)*rr2*.5;j?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.stroke();}
   }
+  if(gunT>0&&!dying)drawHelmetOn(hx,hy,hr,dx,dy,t);
   ctx.globalAlpha=1;
 }
 function drawEnemy(e,t,et){
