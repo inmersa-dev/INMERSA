@@ -22,8 +22,11 @@ html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple
 #atp{display:flex;align-items:center;gap:3px;font:900 9px/1 system-ui,sans-serif;color:#ff9a4a;letter-spacing:.5px}
 #atp i{width:15px;height:6px;border-radius:3px;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
 #atp i.on{background:linear-gradient(90deg,#ff6a00,#ffc48a);box-shadow:0 0 6px rgba(255,120,20,.85)}
-#atp.use i.on:last-of-type{animation:atpUse .25s linear infinite}
 @keyframes atpUse{50%{opacity:.35}}
+#fuel{width:60px;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;transition:opacity .2s}
+#fuel.on{opacity:1}
+#fuel i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff6a00,#ffd09a);box-shadow:0 0 6px rgba(255,120,20,.9)}
+#fuel.end{animation:atpUse .3s linear infinite}
 #lives svg{width:18px;height:16px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
 #lives svg.off{filter:none;opacity:.9}
 .q{font-size:19px;font-weight:800;line-height:1.3;margin:4px 0 14px;color:#fff}
@@ -122,7 +125,7 @@ h2{font-size:26px;font-weight:900;margin-bottom:6px}
 <div id="hud">
   <div class="box sc"><div class="lbl">PUNTOS</div><div class="val" id="score">0</div><i id="helmBar"></i></div>
   <div class="box mon" id="mon"><canvas id="ecg"></canvas><div class="vit"><b id="vHr">♥ 75</b><b id="v2">PA 120/80</b></div></div>
-  <div class="lc"><div id="lives"></div><div id="atp" title="ATP: energía para el turbo"></div></div>
+  <div class="lc"><div id="lives"></div><div id="atp" title="ATP: energía para el turbo"></div><div id="fuel"><i></i></div></div>
   <div class="sp"></div>
   <button class="ib" id="bMute" aria-label="Sonido">♪</button>
   <button class="ib" id="bPause" aria-label="Pausa">II</button>
@@ -961,7 +964,11 @@ const BOOST=0.55,BOOST_SWIPE=0.9;
 /* turbo con ATP: el turbo es un premio que se gasta. Hasta ATP_MAX cargas (se guardan entre niveles).
    Cada turbo gasta 1 ATP y dura TURBO_TIME s. El ATP sale en el mapa a los ATP_AT s de cada nivel
    y la pregunta del final del nivel da +1. */
-const ATP=8,ATP_MAX=3,TURBO_TIME=3,ATP_AT=[25,70];let turboT=0,atpNext=0;
+// al activar un ATP se abre una ventana de ATP_WINDOW s con ATP_FUEL s de energía:
+// mientras dure, aceleras cuando quieras (repitiendo la dirección) y la energía solo se gasta al acelerar
+const ATP=8,ATP_MAX=3,ATP_WINDOW=8,ATP_FUEL=3,ATP_AT=[25,70];let turboT=0,fuelT=0,atpNext=0;
+function updFuel(){const f=$('fuel');if(!f)return;const w=turboT>0?Math.round(fuelT/ATP_FUEL*100):0;if(f._w!==w){f._w=w;f.firstChild.style.width=w+'%';}
+  f.classList.toggle('on',turboT>0);f.classList.toggle('end',turboT>0&&turboT<2);}
 function atpN(){return Math.max(0,Math.min(ATP_MAX,save.atp|0));}
 function eatATP(x,y){
   const full=atpN()>=ATP_MAX;addATP(1);sparkle(x,y,'#ff9a4a',16);sfx('power');
@@ -1049,7 +1056,7 @@ function resetActors(){
     if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
     const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0,armor:tp.armor|0}});
-  shots=[];pshots=[];helmetT=0;invT=0;jaunT=0;cysts=[];boostT=0;rushT=0;spendT=0;turboT=0;
+  shots=[];pshots=[];helmetT=0;invT=0;jaunT=0;cysts=[];boostT=0;rushT=0;spendT=0;turboT=0;fuelT=0;
   if(LV.cancer)czReset();
   if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=DNA_FIRST;boss.dna=null;boss.armed=false;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
 }
@@ -1059,7 +1066,7 @@ function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i
 function newGame(li,keepScore){
   levelIdx=li|0;LV=LEVELS[levelIdx];ETYPES=LV.enemies;MAP=LV.map;introShow=true;cz=null;bonusDone=false;
   buildLevel();layout();
-  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;atpNext=0;turboT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
+  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;atpNext=0;turboT=0;fuelT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
   resetActors();
   setPhase('ready');updHud();updMusic();
 }
@@ -1996,12 +2003,15 @@ function update(dt){
   for(const k of frActive()){FR[k]-=dt;if(FR[k]<=0){FR[k]=0;for(const e of enemies)if(DEF[e.tp.id]===k)e.fright=false;}}
   boostT=Math.max(0,boostT-dt);rushT=Math.max(0,rushT-dt);invT=Math.max(0,invT-dt);jaunT=Math.max(0,jaunT-dt);
   let hk=false;for(const d of held.values())if(d.x===dir.x&&d.y===dir.y){hk=true;break;}
-  turboT=Math.max(0,turboT-dt);
-  if((boostT>0||hk)&&!queue.length&&turboT<=0){
-    if(atpN()>0){save.atp=atpN()-1;store();turboT=TURBO_TIME;const h=snake[0];floatText(h.x,h.y-1,'¡TURBO!','#ff9a4a');sfx('power');updHud();}
+  const wantFast=(boostT>0||hk)&&!queue.length;
+  if(turboT>0){turboT=Math.max(0,turboT-dt);if(turboT<=0||fuelT<=0){turboT=0;fuelT=0;updHud();}}
+  if(wantFast&&turboT<=0){
+    if(atpN()>0){save.atp=atpN()-1;store();turboT=ATP_WINDOW;fuelT=ATP_FUEL;const h=snake[0];floatText(h.x,h.y-1,'¡ATP ACTIVO!','#ff9a4a');sfx('power');updHud();}
     else if(boostT>0){boostT=0;const h=snake[0];floatText(h.x,h.y-1,'SIN ATP','#9aa4b0');updHud();}}
   if(turboT<=0&&$('atp').classList.contains('use'))updHud();
-  const fast=turboT>0&&!queue.length;
+  const fast=turboT>0&&fuelT>0&&wantFast;
+  if(fast){fuelT=Math.max(0,fuelT-dt);}
+  if(turboT>0)updFuel();
   curStep=rushT>0?STEP*RUSH:fast?STEP*BOOST:STEP;
   if(jaunT>0&&!(FR[ANTIBODY]>0)&&helmetT<=0)curStep*=JAUN_SLOW; // ictericia: más lenta
   if((fast||rushT>0)&&Math.random()<dt*25){const h=snake[0];particles.push({x:ox+(h.x+.5)*C-dir.x*C*.4,y:oy+(h.y+.5)*C-dir.y*C*.4-C*.12,vx:-dir.x*120+(Math.random()-.5)*40,vy:-dir.y*120+(Math.random()-.5)*40,life:.3,max:.3,c:rushT>0?'#ff8ac0':'#bffcf3',s:Math.max(1.5,C*.07)});}
@@ -2856,7 +2866,7 @@ function updHud(){
   $('score').textContent=score;
   let h='';for(let i=0;i<3;i++){const on=i<lives;h+=`<svg viewBox="0 0 24 22" class="${on?'':'off'}"><defs><radialGradient id="hg${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9fff7"/><stop offset=".45" stop-color="#2fd3c2"/><stop offset="1" stop-color="#0b6f66"/></radialGradient></defs><path d="M12 21C5 15.5 1 11.8 1 7.2 1 3.8 3.6 1.2 6.8 1.2c2.1 0 4 1.1 5.2 2.8 1.2-1.7 3.1-2.8 5.2-2.8 3.2 0 5.8 2.6 5.8 6 0 4.6-4 8.3-11 13.8z" fill="${on?`url(#hg${i})`:'rgba(255,255,255,.12)'}"/></svg>`;}
   $('lives').innerHTML=h;
-  {let a='ATP';for(let i=0;i<ATP_MAX;i++)a+=`<i class="${i<atpN()?'on':''}"></i>`;const el=$('atp');if(el._h!==a){el._h=a;el.innerHTML=a;}el.classList.toggle('use',turboT>0);}
+  {let a='ATP';for(let i=0;i<ATP_MAX;i++)a+=`<i class="${i<atpN()?'on':''}"></i>`;const el=$('atp');if(el._h!==a){el._h=a;el.innerHTML=a;}el.classList.toggle('use',turboT>0);updFuel();}
   const bf=$('barFill');bf.classList.toggle('boss',bossMode&&!LV.cancer);
   bf.style.background=LV.cancer?`hsl(${Math.round(orgHP*1.2)},85%,55%)`:'';bf.style.boxShadow=LV.cancer?`0 0 8px hsl(${Math.round(orgHP*1.2)},85%,55%)`:'';
   bf.style.width=(LV.cancer?orgHP:bossMode?(boss?100*Math.max(0,boss.hp)/LV.bossHp:0):(dotsTotal?(100*(dotsTotal-dotsLeft)/dotsTotal):0))+'%';
