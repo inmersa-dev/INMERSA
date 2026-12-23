@@ -961,7 +961,7 @@ const BOOST=0.55,BOOST_SWIPE=0.9;
 /* turbo con ATP: el turbo es un premio que se gasta. Hasta ATP_MAX cargas (se guardan entre niveles).
    Cada turbo gasta 1 ATP y dura TURBO_TIME s. El ATP sale en el mapa a los ATP_AT s de cada nivel
    y la pregunta del final del nivel da +1. */
-const ATP=8,ATP_MAX=3,TURBO_TIME=3,ATP_AT=[25];let turboT=0,atpNext=0;
+const ATP=8,ATP_MAX=3,TURBO_TIME=3,ATP_AT=[25,70];let turboT=0,atpNext=0;
 function atpN(){return Math.max(0,Math.min(ATP_MAX,save.atp|0));}
 function eatATP(x,y){
   const full=atpN()>=ATP_MAX;addATP(1);sparkle(x,y,'#ff9a4a',16);sfx('power');
