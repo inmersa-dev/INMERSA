@@ -18,6 +18,12 @@ html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple
 .val{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 #score{color:#ffd479}
 #lives{display:flex;gap:3px;margin-left:0}
+.lc{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#atp{display:flex;align-items:center;gap:3px;font:900 9px/1 system-ui,sans-serif;color:#ffe27a;letter-spacing:.5px}
+#atp i{width:15px;height:6px;border-radius:3px;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
+#atp i.on{background:linear-gradient(90deg,#ffd23a,#fff2a0);box-shadow:0 0 6px rgba(255,214,60,.8)}
+#atp.use i.on:last-of-type{animation:atpUse .25s linear infinite}
+@keyframes atpUse{50%{opacity:.35}}
 #lives svg{width:18px;height:16px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
 #lives svg.off{filter:none;opacity:.9}
 .q{font-size:19px;font-weight:800;line-height:1.3;margin:4px 0 14px;color:#fff}
@@ -116,7 +122,7 @@ h2{font-size:26px;font-weight:900;margin-bottom:6px}
 <div id="hud">
   <div class="box sc"><div class="lbl">PUNTOS</div><div class="val" id="score">0</div><i id="helmBar"></i></div>
   <div class="box mon" id="mon"><canvas id="ecg"></canvas><div class="vit"><b id="vHr">♥ 75</b><b id="v2">PA 120/80</b></div></div>
-  <div id="lives"></div>
+  <div class="lc"><div id="lives"></div><div id="atp" title="ATP: energía para el turbo"></div></div>
   <div class="sp"></div>
   <button class="ib" id="bMute" aria-label="Sonido">♪</button>
   <button class="ib" id="bPause" aria-label="Pausa">II</button>
@@ -952,6 +958,18 @@ const SHOT_SPEED=2.6,SHOT_EVERY=3,SHOT_FIRST=1.5,SHOT_CHARGE=.7;
 let shots=[];
 // acelerar: repetir la dirección actual (mantener la tecla o volver a deslizar igual)
 const BOOST=0.55,BOOST_SWIPE=0.9;
+/* turbo con ATP: el turbo es un premio que se gasta. Hasta ATP_MAX cargas (se guardan entre niveles).
+   Cada turbo gasta 1 ATP y dura TURBO_TIME s. El ATP sale en el mapa a los ATP_AT s de cada nivel
+   y la pregunta del final del nivel da +1. */
+const ATP=8,ATP_MAX=3,TURBO_TIME=3,ATP_AT=[20,65];let turboT=0,atpNext=0;
+function atpN(){return Math.max(0,Math.min(ATP_MAX,save.atp|0));}
+function eatATP(x,y){
+  const full=atpN()>=ATP_MAX;addATP(1);sparkle(x,y,'#ffe27a',16);sfx('power');
+  floatText(x,y-1,full?'ATP AL MÁXIMO':'+1 ATP','#ffe27a');
+  if(!save.atpSeen){save.atpSeen=1;store();paused=true;updMusic();
+    showCard(`<div class="qbonus">¡ATP!<b>⚡</b></div><div class="q">Es energía.<br>Repite la dirección para acelerar.</div><button class="btn" data-act="resume">¡VAMOS!</button>`);}
+}
+function addATP(n){save.atp=Math.min(ATP_MAX,atpN()+n);store();updHud();}
 // si un disparo del virus te da en el cuerpo no quita vida, pero la serpiente se acelera a 2x un rato
 const RUSH=1/2,RUSH_TIME=2;
 let boostT=0,rushT=0,curStep=STEP;const held=new Map();
@@ -1030,7 +1048,7 @@ function resetActors(){
     if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
     const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0,armor:tp.armor|0}});
-  shots=[];pshots=[];helmetT=0;invT=0;jaunT=0;cysts=[];boostT=0;rushT=0;spendT=0;
+  shots=[];pshots=[];helmetT=0;invT=0;jaunT=0;cysts=[];boostT=0;rushT=0;spendT=0;turboT=0;
   if(LV.cancer)czReset();
   if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=DNA_FIRST;boss.dna=null;boss.armed=false;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
 }
@@ -1040,7 +1058,7 @@ function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i
 function newGame(li,keepScore){
   levelIdx=li|0;LV=LEVELS[levelIdx];ETYPES=LV.enemies;MAP=LV.map;introShow=true;cz=null;bonusDone=false;
   buildLevel();layout();
-  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
+  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;atpNext=0;turboT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
   resetActors();
   setPhase('ready');updHud();updMusic();
 }
@@ -1064,6 +1082,7 @@ function stepPlayer(){
   const i=idx(nx,ny);
   if(dots[i]===1&&bad[i]){bad[i]=0;if(!(FR[ANTIBODY]>0)&&helmetT<=0){jaunT=JAUN_TIME;floatText(nx,ny-1,'¡ICTERICIA!','#ffe04a');try{navigator.vibrate&&navigator.vibrate([30,30,30])}catch(err){}}}
   if(dots[i]===1){dots[i]=0;dotsLeft--;score+=10;eatenCount++;if(eatenCount%DOTS_PER_GROW===0)grow++;sfx('dot');sparkle(nx,ny,'#ffd479',4);}
+  else if(dots[i]===ATP){dots[i]=0;score+=50;eatATP(nx,ny);}
   else if(dots[i]===HELMET){dots[i]=0;score+=50;freezeAll();floatText(nx,ny,'¡TODOS QUIETOS!','#d8e6ff');sparkle(nx,ny,'#d8e6ff',16);sfx('power');}
   else if(dots[i]>=2){const k=dots[i];dots[i]=0;score+=50;grow+=2;startFright(k);sparkle(nx,ny,'#ffffff',14);}
   {const q=cysts.findIndex(c=>c.x===nx&&c.y===ny);if(q>=0){cysts.splice(q,1);score+=100;floatText(nx,ny-1,'¡QUISTE! +100','#fff4c8');sparkle(nx,ny,'#fff4c8',12);sfx('pop');}}
@@ -1531,8 +1550,9 @@ function eatDNA(x,y){
   c.sort((a,b)=>a.v-b.v);const j=c[0].j;dots[j]=k;sparkle(j%COLS,(j/COLS)|0,'#ffd479',14);
 }
 // brillo bajo el ADN y la defensa del jefe para que se vean bien
-function glowAt(x,y,t,col){
-  const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C,r=C*(1.05+Math.sin(t*6)*.12);
+function glowAt(x,y,t,col){glowPx(ox+(x+.5)*C,oy+(y+.5)*C,t,col);}
+function glowPx(cx,cy,t,col){
+  const r=C*(1.05+Math.sin(t*6)*.12);
   const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(255,255,255,0)');
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.restore();
 }
@@ -1961,7 +1981,12 @@ function update(dt){
   for(const k of frActive()){FR[k]-=dt;if(FR[k]<=0){FR[k]=0;for(const e of enemies)if(DEF[e.tp.id]===k)e.fright=false;}}
   boostT=Math.max(0,boostT-dt);rushT=Math.max(0,rushT-dt);invT=Math.max(0,invT-dt);jaunT=Math.max(0,jaunT-dt);
   let hk=false;for(const d of held.values())if(d.x===dir.x&&d.y===dir.y){hk=true;break;}
-  const fast=(boostT>0||hk)&&!queue.length;
+  turboT=Math.max(0,turboT-dt);
+  if((boostT>0||hk)&&!queue.length&&turboT<=0){
+    if(atpN()>0){save.atp=atpN()-1;store();turboT=TURBO_TIME;const h=snake[0];floatText(h.x,h.y-1,'¡TURBO!','#ffe27a');sfx('power');updHud();}
+    else if(boostT>0){boostT=0;const h=snake[0];floatText(h.x,h.y-1,'SIN ATP','#9aa4b0');updHud();}}
+  if(turboT<=0&&$('atp').classList.contains('use'))updHud();
+  const fast=turboT>0&&!queue.length;
   curStep=rushT>0?STEP*RUSH:fast?STEP*BOOST:STEP;
   if(jaunT>0&&!(FR[ANTIBODY]>0)&&helmetT<=0)curStep*=JAUN_SLOW; // ictericia: más lenta
   if((fast||rushT>0)&&Math.random()<dt*25){const h=snake[0];particles.push({x:ox+(h.x+.5)*C-dir.x*C*.4,y:oy+(h.y+.5)*C-dir.y*C*.4-C*.12,vx:-dir.x*120+(Math.random()-.5)*40,vy:-dir.y*120+(Math.random()-.5)*40,life:.3,max:.3,c:rushT>0?'#ff8ac0':'#bffcf3',s:Math.max(1.5,C*.07)});}
@@ -1972,6 +1997,7 @@ function update(dt){
   acc+=dt;
   while(acc>=curStep&&phase==='playing'){acc-=curStep;stepPlayer();}
   if(phase!=='playing')return;
+  if(atpNext<ATP_AT.length&&T>=ATP_AT[atpNext]&&!LV.cancer){atpNext++;spawnAntibody([ATP]);}
   if(!capsFirst&&T>=CAPS_FIRST){capsFirst=true;helmetNext=Math.max(helmetNext,score+HELMET_EVERY);spawnAntibody([HELMET]);}
   updHelmet(dt);if(phase!=='playing')return;
   if(LV.cancer){updateCancer(dt);if(phase==='playing')updEnemies(dt);return;}
@@ -2404,10 +2430,24 @@ function drawEosino(x,y,t){
   ctx.beginPath();ctx.moveTo(x-r*.3,yy+r*.05);ctx.quadraticCurveTo(x,yy+r*.3,x+r*.3,yy+r*.05);ctx.stroke();
   for(const s of [-1,1]){ctx.beginPath();ctx.ellipse(x+s*r*.32,yy,r*.24,r*.3,s*.4,0,7);ctx.fill();}
 }
+// ATP: tres fosfatos dorados en cadena unidos a una base, con brillo
+function drawATP(x,y,t){ // x,y en píxeles (centro de la casilla)
+  glowPx(x,y,t,'rgba(255,214,60,.55)');
+  const cx=x,cy=y-C*.1+Math.sin(t*4)*C*.06,r=C*.13;
+  ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx,cy+C*.42,C*.3,C*.09,0,0,7);ctx.fill();
+  ctx.strokeStyle='#fff2a0';ctx.lineWidth=Math.max(1.5,C*.06);ctx.beginPath();ctx.moveTo(cx-C*.3,cy+C*.12);ctx.lineTo(cx+C*.3,cy-C*.12);ctx.stroke();
+  for(let k=0;k<3;k++){const px=cx-C*.3+k*C*.3,py=cy+C*.12-k*C*.12,rr=r*(1+.15*Math.sin(t*8+k));
+    const g=ctx.createRadialGradient(px-rr*.4,py-rr*.4,rr*.1,px,py,rr);g.addColorStop(0,'#fffbe0');g.addColorStop(.6,'#ffd23a');g.addColorStop(1,'#b07a12');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,rr,0,7);ctx.fill();}
+  ctx.font=`900 ${Math.max(7,Math.round(C*.3))}px system-ui,sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(60,30,0,.85)';
+  ctx.strokeText('ATP',cx,cy+C*.42);ctx.fillStyle='#fff2a0';ctx.fillText('ATP',cx,cy+C*.42);
+  ctx.restore();
+}
 function drawPower(x,y,t,v){
+  if(v===ATP)return drawATP(x,y,t);
   if(bossMode&&boss&&v!==HELMET&&bossPowers().includes(v)){
     if(boss.pwT!=null&&boss.pwT<2&&((t*8|0)%2))return; // parpadea antes de desaparecer
-    glowAt(x,y,t,'rgba(255,212,121,.6)');}
+    glowPx(x,y,t,'rgba(255,212,121,.6)');}
   if(v===NEUTRO)return drawNeutro(x,y,t);
   if(v===EOSINO)return drawEosino(x,y,t);
   if(v===NK)return drawNK(x,y,t);
@@ -2676,7 +2716,7 @@ function askQuestion(bonus){
   const opts=shuffle(q.slice(1).map((_,k)=>k));
   qCur={q,opts};
   setPhase('question');sfx('pop');
-  showCard(`${bonus?'<div class="qbonus">PUNTOS EXTRA<b>+1000</b><small>Si fallas no pierdes nada</small></div>':'<div class="qt">ÚLTIMA OPORTUNIDAD</div>'}<div class="q">${q[0]}</div>
+  showCard(`${bonus?'<div class="qbonus">ENERGÍA EXTRA<b>+1 ATP</b><small>Para tu turbo · Si fallas no pierdes nada</small></div>':'<div class="qt">ÚLTIMA OPORTUNIDAD</div>'}<div class="q">${q[0]}</div>
   <div class="fuse" id="fuse" style="--qt:${Q_TIME}s"><b><i></i></b></div>
   ${opts.map((o,k)=>`<button class="ans" data-act="ans" data-i="${k}">${q[o+1]}</button>`).join('')}
   ${bonus?'':'<div class="hint">Acierta antes de que se queme la mecha y sigues con 1 vida</div>'}`);
@@ -2688,10 +2728,10 @@ function answer(k){
   const f=$('fuse');if(f)f.classList.add('stop');
   document.querySelectorAll('.ans').forEach((b,i)=>{b.disabled=true;if(qCur.opts[i]===0)b.classList.add('ok');else if(i===k)b.classList.add('bad');});
   sfx(qOk?'ok':'bad');
-  if(qBonus){const c=document.querySelector('.qbonus b');if(c)c.textContent=qOk?'¡+1000!':'+0';}
+  if(qBonus){const c=document.querySelector('.qbonus b');if(c)c.textContent=qOk?'¡+1 ATP!':'+0';}
 }
 function finishQuestion(){
-  if(qBonus){if(qOk){score+=1000;updHud();}endGame(true);return;}
+  if(qBonus){if(qOk)addATP(1);endGame(true);return;}
   if(qOk){hideCard();lives=1;updHud();resetActors();setPhase('ready');floatText(snake[0].x,snake[0].y-1,'¡+1 VIDA!','#8ff5e6');}
   else outOfLives();
 }
@@ -2798,6 +2838,7 @@ function updHud(){
   $('score').textContent=score;
   let h='';for(let i=0;i<3;i++){const on=i<lives;h+=`<svg viewBox="0 0 24 22" class="${on?'':'off'}"><defs><radialGradient id="hg${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9fff7"/><stop offset=".45" stop-color="#2fd3c2"/><stop offset="1" stop-color="#0b6f66"/></radialGradient></defs><path d="M12 21C5 15.5 1 11.8 1 7.2 1 3.8 3.6 1.2 6.8 1.2c2.1 0 4 1.1 5.2 2.8 1.2-1.7 3.1-2.8 5.2-2.8 3.2 0 5.8 2.6 5.8 6 0 4.6-4 8.3-11 13.8z" fill="${on?`url(#hg${i})`:'rgba(255,255,255,.12)'}"/></svg>`;}
   $('lives').innerHTML=h;
+  {let a='ATP';for(let i=0;i<ATP_MAX;i++)a+=`<i class="${i<atpN()?'on':''}"></i>`;const el=$('atp');if(el._h!==a){el._h=a;el.innerHTML=a;}el.classList.toggle('use',turboT>0);}
   const bf=$('barFill');bf.classList.toggle('boss',bossMode&&!LV.cancer);
   bf.style.background=LV.cancer?`hsl(${Math.round(orgHP*1.2)},85%,55%)`:'';bf.style.boxShadow=LV.cancer?`0 0 8px hsl(${Math.round(orgHP*1.2)},85%,55%)`:'';
   bf.style.width=(LV.cancer?orgHP:bossMode?(boss?100*Math.max(0,boss.hp)/LV.bossHp:0):(dotsTotal?(100*(dotsTotal-dotsLeft)/dotsTotal):0))+'%';
