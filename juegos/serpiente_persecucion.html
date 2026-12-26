@@ -4207,14 +4207,14 @@ window.addEventListener('keydown',e=>{
 });
 
 /* ---------------- sonido ----------------
-   Usa la música y los efectos de Serpiente Sanguínea (carpeta Audio/).
+   Efectos propios hechos con código (Audio/SFX/serpiente/); la música sigue siendo la de la carpeta Audio/Musica/.
    Si un archivo no carga, se usa un sonido sintetizado de respaldo. */
-const SND={dot:['SFX/snake_engullir_bueno.mp3',.45,.35],power:['SFX/snake_engullir_leucocito.mp3',.8],eat:['SFX/snake_engullir_enfermedad_inmune.mp3',.8],
-  trap:['SFX/snake_rescate_correcto.mp3',.8],pop:['SFX/snake_rescate_aparece.mp3',.6],
-  boss:['SFX/snake_disparo_enfermedad.mp3',.9],ok:['SFX/snake_rescate_correcto.mp3',.9],bad:['SFX/snake_rescate_incorrecto.mp3',.9],
-  over:['SFX/snake_game_over.mp3',.9],win:['SFX/snake_pildora_consumida.mp3',.9],
-  good:['SFX/checkpoint.mp3',.7],alert:['SFX/siren_short.mp3',.5],shot:['SFX/shoot.mp3',.45],stun:['SFX/shield_activate.mp3',.6],
-  kill:['SFX/enemy_death.mp3',.8],bossHit:['SFX/golpe.mp3',.9],bossDie:['SFX/jefe_muere.mp3',1],bossIn:['SFX/jefe_aparece.mp3',.9]};
+const SND={dot:['SFX/serpiente/comer.mp3',.45,.35],power:['SFX/serpiente/poder.mp3',.8],eat:['SFX/serpiente/tragar.mp3',.8],
+  trap:['SFX/serpiente/atrapar.mp3',.8],pop:['SFX/serpiente/pop.mp3',.6],
+  boss:['SFX/serpiente/jefe_ataca.mp3',.9],ok:['SFX/serpiente/respuesta_bien.mp3',.9],bad:['SFX/serpiente/respuesta_mal.mp3',.9],
+  over:['SFX/serpiente/fin.mp3',.9],win:['SFX/serpiente/victoria.mp3',.9],
+  good:['SFX/serpiente/bonus.mp3',.7],alert:['SFX/serpiente/alerta.mp3',.5],shot:['SFX/serpiente/disparo.mp3',.45],stun:['SFX/serpiente/escudo.mp3',.6],
+  kill:['SFX/serpiente/eliminar.mp3',.8],bossHit:['SFX/serpiente/golpe_jefe.mp3',.9],bossDie:['SFX/serpiente/jefe_muere.mp3',1],bossIn:['SFX/serpiente/jefe_aparece.mp3',.9]};
 const sndBuf={};let ac=null,dotAlt=0,sndLoaded=false,lastDot=0;
 // si el juego se abre fuera de su carpeta (por ejemplo, en un enlace de prueba), los audios se piden a la página publicada
 const AUDIO_WEB='https://inmersa-dev.github.io/INMERSA/juegos/';
