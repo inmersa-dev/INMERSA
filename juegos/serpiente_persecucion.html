@@ -3001,8 +3001,13 @@ function render(t){
     if(tapMode())drawTapHint(k);
   }
 }
-// control por toques: en ¡LISTO! se ve qué hace cada lado de la pantalla
+// control por toques: en ¡LISTO! se ve qué hace cada toque
 function drawTapHint(a){
+  if(save.ctrl==='lado'){ // una flecha a cada lado de la cabeza
+    const h=snake[0];ctx.save();ctx.globalAlpha=a*.9;ctx.lineCap=ctx.lineJoin='round';ctx.translate(ox+C*(h.x+.5),oy+C*(h.y+.5));if(dir.x)ctx.rotate(Math.PI/2);
+    for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(s*C*1.4,0);ctx.lineTo(s*C*3.2,0);ctx.moveTo(s*C*2.6,-C*.6);ctx.lineTo(s*C*3.2,0);ctx.lineTo(s*C*2.6,C*.6);
+      ctx.lineWidth=C*.42;ctx.strokeStyle='rgba(4,6,12,.9)';ctx.stroke();ctx.lineWidth=C*.2;ctx.strokeStyle='#8ff5e6';ctx.stroke();}
+    ctx.restore();return;}
   const y=oy+C*ROWS*.8,R=C*1.15;ctx.save();ctx.globalAlpha=a*.9;ctx.lineCap=ctx.lineJoin='round';
   for(const s of [-1,1]){
     ctx.save();ctx.translate(W/2+s*W/4,y);ctx.scale(s,1);
@@ -4084,7 +4089,7 @@ function menu(){
   <button class="btn sec" data-act="style">ESTILO: ${STYLE_TXT[styleMode()]}</button>
   <button class="btn sec" data-act="ctrl">${CTRL_TXT()}</button>
   ${TEST?`<button class="btn sec" data-act="banco">PRUEBA · PREGUNTAS: ${BANCO_PREGUNTAS==='cuerpo'?'CUERPO HUMANO':'EDUCATIVAS'}</button>`:''}
-  <div class="hint">${tapMode()?'Toca a la izquierda o a la derecha para girar':'Desliza el dedo para moverte'} · Récord: ${best}</div>`);
+  <div class="hint">${ctrlHint()} · Récord: ${best}</div>`);
 }
 function mapScreen(){
   const chips=ROUTE.map(k=>ORG[k]).filter(o=>o.lv.length).map(o=>{const d=o.lv.filter(li=>stars(o.id,LEVELS[li].n)>0).length;
@@ -4169,7 +4174,7 @@ $('card').addEventListener('click',e=>{
   else if(a==='org'){const oid=b.dataset.o||b.getAttribute('data-o');if(orgUnlocked(oid))organCard(oid);}
   else if(a==='resume')resume();
   else if(a==='style'){save.style=STYLES[(STYLES.indexOf(styleMode())+1)%STYLES.length];store();prerender();menu();}
-  else if(a==='ctrl'){save.ctrl=tapMode()?'':'toques';store();updHud();if(paused)pauseCard();else menu();}
+  else if(a==='ctrl'){save.ctrl=CTRLS[(CTRLS.indexOf(save.ctrl||'')+1)%CTRLS.length];store();updHud();if(paused)pauseCard();else menu();}
   else if(a==='banco'){try{localStorage.setItem('serpiente_banco_prueba',BANCO_PREGUNTAS==='cuerpo'?'educativo':'cuerpo');}catch(e){}location.reload();}
   else if(a==='adlife'&&phase==='ad')adLife();
   else if(a==='giveup'&&phase==='ad')endGame(false);
@@ -4199,14 +4204,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 const _update=update;update=function(dt){if(paused)return;_update(dt);};
 
 /* ---------------- controles ----------------
-   Dos formas de jugar (save.ctrl): deslizar (por defecto) o toques. Con toques, la mitad izquierda o derecha
-   de la pantalla gira 90° hacia ese lado, visto desde la serpiente, y el turbo se usa con el botón ⚡. */
-function tapMode(){return save.ctrl==='toques';}
-function CTRL_TXT(){return 'CONTROL: '+(tapMode()?'TOQUES':'DESLIZAR');}
-function tapTurn(right){
+   Tres formas de jugar (save.ctrl): deslizar (por defecto) y dos de toques, que siempre giran 90°.
+   'toques': la mitad izquierda o derecha de la pantalla gira hacia ese lado, visto desde la serpiente.
+   'lado': gira hacia el lado de la cabeza donde tocas (izquierda o derecha si va en vertical; arriba o abajo si va en horizontal).
+   Con toques, el turbo se usa con el botón ⚡. */
+const CTRLS=['','toques','lado'];
+function tapMode(){return save.ctrl==='toques'||save.ctrl==='lado';}
+function CTRL_TXT(){return save.ctrl==='toques'?'TOQUES 1: IZQ. / DER.':save.ctrl==='lado'?'TOQUES 2: DONDE TOCO':'CONTROL: DESLIZAR';}
+function ctrlHint(){return save.ctrl==='toques'?'Toca a la izquierda o a la derecha para girar':save.ctrl==='lado'?'Toca al lado de la serpiente hacia donde quieres ir':'Desliza el dedo para moverte';}
+function tapTurn(px,py){
   if(phase==='ready'&&phaseT<.25)return;                    // un toque que venía de antes no gira al empezar
   const d=queue.length?queue[queue.length-1]:dir;
-  enqueue(right?{x:-d.y||0,y:d.x}:{x:d.y,y:-d.x||0},true);
+  if(save.ctrl==='lado'){const h=snake[0];
+    return enqueue(d.x?{x:0,y:py<oy+C*(h.y+.5)?-1:1}:{x:px<ox+C*(h.x+.5)?-1:1,y:0},true);}
+  enqueue(px>=W/2?{x:-d.y||0,y:d.x}:{x:d.y,y:-d.x||0},true);
 }
 function holdTurbo(on){boostHold=on;$('bTurbo').classList.toggle('hold',on);}
 $('bTurbo').addEventListener('pointerdown',e=>{e.preventDefault();audioInit();if(phase==='playing'&&!paused)holdTurbo(true);});
@@ -4222,7 +4233,7 @@ function enqueue(d,noBoost){
 }
 let sw=null;const SW_MIN=18;
 window.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button,#ov'))return;
-  if(tapMode()){audioInit();if(!(e.button>0)&&e.clientY>hudH)tapTurn(e.clientX>=W/2);return;} // la franja de arriba no gira: ahí están los botones
+  if(tapMode()){audioInit();if(!(e.button>0)&&e.clientY>hudH)tapTurn(e.clientX,e.clientY);return;} // la franja de arriba no gira: ahí están los botones
   sw={x:e.clientX,y:e.clientY,id:e.pointerId,n:0};audioInit();},{passive:true});
 window.addEventListener('pointermove',e=>{
   if(!sw||e.pointerId!==sw.id)return;
