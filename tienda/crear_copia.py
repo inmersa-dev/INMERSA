@@ -5,6 +5,7 @@ La versión de estudiantes no se toca: aquí solo se leen sus archivos. La copia
 - usa las preguntas del cuerpo humano,
 - lleva solo los audios que el juego usa (los viejos del plan gratis de Suno quedan fuera),
 - no pide nada a internet,
+- cuenta solo los órganos terminados,
 - no tiene modo prueba ni avisos de anuncio de mentira.
 Si el juego cambia y algún cambio de abajo ya no encaja, el programa se detiene y lo dice."""
 import re, shutil, sys
@@ -35,6 +36,11 @@ cambia(r"^music\.addEventListener\('error',[^\n]*\n", '')
 cambia(r"let track='amb',trackWeb=false;", "let track='amb';")
 cambia(r"\(trackWeb\?AUDIO_WEB:''\)\+", '')
 cambia(r"\.catch\(\(\)=>fetch\(AUDIO_WEB\+u\)\.then\(r=>\{if\(!r\.ok\)throw 0;return r;\}\)\)", '')
+# "Mi cuerpo" cuenta solo los órganos que ya se pueden jugar
+cambia(r"^const savedCount=", "const HECHOS=ORGANS.filter(o=>o.lv.length).length;\nconst savedCount=")
+if s.count('${ORGANS.length}') != 3:
+    sys.exit('El juego cambió: revisar dónde se cuenta el total de órganos')
+s = s.replace('${ORGANS.length}', '${HECHOS}')
 if not ANUNCIOS:
     cambia(r"^function maybeAd\(next\)\{", 'function maybeAd(next){\n  return next(); // sin anuncios por ahora')
     cambia(r"^function outOfLives\(\)\{", 'function outOfLives(){\n  return endGame(false); // sin anuncios por ahora')
