@@ -14,6 +14,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 JUEGOS = RAIZ / 'juegos'
 SALIDA = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / 'tienda' / 'www'
+NOMBRE = 'Snake vs Germs'   # provisional: se cambia solo aquí
 ANUNCIOS = False   # pendiente de decidir; mientras no haya anuncios reales, no se muestra ninguno
 
 s = (JUEGOS / 'serpiente_persecucion.html').read_text(encoding='utf-8')
@@ -26,6 +27,8 @@ def cambia(patron, nuevo):
         sys.exit(f'El juego cambió: este trozo aparece {n} veces y debía aparecer 1:\n  {patron}')
 
 
+cambia(r'<title>[^<]*</title>', f'<title>{NOMBRE}</title>')
+cambia(r'<h1>SERPIENTE<br>SANGUÍNEA</h1>', '<h1>' + NOMBRE.upper().replace(' VS ', ' VS<br>') + '</h1>')
 cambia(r'<meta name="claude:search"[^>]*>\n', '')
 cambia(r"^const BANCO_PREGUNTAS=[^\n]*$", "const BANCO_PREGUNTAS='cuerpo';")
 cambia(r"^let bancoPrueba=null;[^\n]*\n", '')
