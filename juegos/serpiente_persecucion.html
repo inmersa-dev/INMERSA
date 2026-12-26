@@ -1342,7 +1342,7 @@ function stepPlayer(){
   {const q=cysts.findIndex(c=>c.x===nx&&c.y===ny);if(q>=0){cysts.splice(q,1);ch.cyst++;score+=100;floatText(nx,ny-1,'¡QUISTE! +100','#fff4c8');sparkle(nx,ny,'#fff4c8',12);sfx('bien');}}
   for(const e of enemies)if(e.state==='active'&&e.x===nx&&e.y===ny){if(e.fright||e.tp.weak||e.cl)hitEnemy(e);else return die();}
   if(bossMode&&boss&&boss.dna&&boss.dna.i===i)eatDNA(nx,ny);
-  {const q=spores.findIndex(o=>o.x===nx&&o.y===ny);if(q>=0){spores.splice(q,1);ch.spore++;score+=20;sparkle(nx,ny,'#ffffff',10);sfx('dot');}}
+  {const q=spores.findIndex(o=>o.x===nx&&o.y===ny);if(q>=0){spores.splice(q,1);ch.spore++;score+=20;sparkle(nx,ny,'#ffffff',10);sfx('dot',2);}}
   if(bossMode&&boss&&boss.state==='active')bossTouch();
   updHud();
   if(dotsLeft<=0&&!bossMode&&!LV.cancer&&phase==='playing')startBoss();
@@ -1910,7 +1910,7 @@ function dropDNA(){
 }
 function eatDNA(x,y){
   const k=boss.dna.k;boss.dna=null;score+=50;
-  floatText(x,y-1,'¡ADN! DEFENSA CREADA','#8ff5e6');sparkle(x,y,'#8ff5e6',14);sfx('dot');
+  floatText(x,y-1,'¡ADN! DEFENSA CREADA','#8ff5e6');sparkle(x,y,'#8ff5e6',14);sfx('dot',2);
   // la defensa se forma cerca del ADN (2-3 casillas), hacia donde vas
   const c=[];
   for(let yy=y-3;yy<=y+3;yy++)for(let xx=x-3;xx<=x+3;xx++){const m=Math.abs(xx-x)+Math.abs(yy-y);
@@ -1953,7 +1953,7 @@ function updateBoss(dt){
   const fl=bossWeak()||boss.inv>0;
   // embestida: cada RAM_EVERY s avisa parpadeando y corre RAM_LEN casillas hacia ti
   if(fl){boss.ramT=RAM_EVERY;boss.rw=0;boss.dash=0;}
-  else if(!(boss.rw>0)&&!(boss.dash>0)){boss.ramT=(boss.ramT==null?RAM_EVERY:boss.ramT)-dt;if(boss.ramT<=0){boss.rw=RAM_WARN;sfx('bad');}}
+  else if(!(boss.rw>0)&&!(boss.dash>0)){boss.ramT=(boss.ramT==null?RAM_EVERY:boss.ramT)-dt;if(boss.ramT<=0){boss.rw=RAM_WARN;sfx('ram');}}
   if(boss.rw>0){boss.rw-=dt;if(boss.rw<=0){boss.rw=0;boss.dash=RAM_LEN;boss.acc=0;
     {const h=snake[0],dx=h.x-(boss.x+.5),dy=h.y-(boss.y+.5);boss.ramDir=Math.abs(dx)>=Math.abs(dy)?{x:Math.sign(dx)||1,y:0}:{x:0,y:Math.sign(dy)||1};}}else{boss.acc=0;return;}}
   const fury=1-BOSS_FURY*Math.max(0,LV.bossHp-boss.hp);
@@ -4219,13 +4219,14 @@ window.addEventListener('keydown',e=>{
 /* ---------------- sonido ----------------
    Efectos hechos con código o creados en Suno (Audio/SFX/serpiente/); la música, creada en Suno, está en Audio/Musica/serpiente_*.mp3.
    Si un archivo no carga, se usa un sonido sintetizado de respaldo. */
-const SND={dot:['SFX/serpiente/comer.mp3',.45,.35],power:['SFX/serpiente/poder.mp3',.8],eat:['SFX/serpiente/tragar.mp3',.8],
+const SND={dot:['SFX/serpiente/comer.mp3',.2,.35],power:['SFX/serpiente/poder.mp3',.8],eat:['SFX/serpiente/tragar.mp3',.8],
   trap:['SFX/serpiente/atrapar.mp3',.8],bien:['SFX/serpiente/algo_bueno.mp3',.6],mal:['SFX/serpiente/algo_malo.mp3',.7],
   boss:['SFX/serpiente/jefe_ataca.mp3',.9],ok:['SFX/serpiente/respuesta_bien.mp3',.9],bad:['SFX/serpiente/respuesta_mal.mp3',.9],
   over:['SFX/serpiente/fin.mp3',.9],win:['SFX/serpiente/victoria.mp3',.9],
   good:['SFX/serpiente/bonus.mp3',.7],alert:['SFX/serpiente/alerta.mp3',.5],shot:['SFX/serpiente/disparo.mp3',.45],stun:['SFX/serpiente/escudo.mp3',.6],
   kill:['SFX/serpiente/eliminar.mp3',.8],bossHit:['SFX/serpiente/golpe_jefe.mp3',.9],bossDie:['SFX/serpiente/jefe_muere.mp3',1],bossIn:['SFX/serpiente/jefe_aparece.mp3',.9],
   czIn:['SFX/serpiente/cancer_entra.mp3',.9],czHit:['SFX/serpiente/golpe_cancer.mp3',.9],bossBack:['SFX/serpiente/jefe_vuelve.mp3',.7],czBack:['SFX/serpiente/cancer_vuelve.mp3',.8],
+  ram:['SFX/serpiente/jefe_acelera.mp3',.9],
   // sonidos de los órganos
   lub:['SFX/serpiente/latido_lub.mp3',.6],dub:['SFX/serpiente/latido_dub.mp3',.6],beat:['SFX/serpiente/latido_fuerte.mp3',.9],
   inhala:['SFX/serpiente/pulmon_inhala.mp3',.6],exhala:['SFX/serpiente/pulmon_exhala.mp3',.6],
@@ -4287,6 +4288,7 @@ function noise(dur,vol,f,f2,delay){ // ruido filtrado: golpes y crujidos
 function sfx(n,vol){
   if(n==='dot'){const t=performance.now();if(t-lastDot<90)return;lastDot=t;}
   if(playBuf(n,vol))return;
+  if(n==='ram'){[0,.18,.36].forEach((d,i)=>tone(420+i*130,.16,'square',.09,620+i*160,d));return;} // peligro: el jefe va a acelerar
   if(n==='lub'){tone(72,.18,'sine',.3,38);return;}
   if(n==='dub'){tone(110,.12,'sine',.2,60);return;}
   if(n==='inhala'||n==='exhala'){tone(n==='inhala'?170:260,1.4,'sine',.05,n==='inhala'?260:150);return;}
