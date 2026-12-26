@@ -1040,9 +1040,27 @@ function eatATP(x,y){
     showCard(`<div class="qbonus">¡ATP!<b>⚡</b></div><div class="q">Es energía.<br>Repite la dirección para acelerar.</div><button class="btn" data-act="resume">¡VAMOS!</button>`);}
 }
 function addATP(n){save.atp=Math.min(ATP_MAX,atpN()+n);store();updHud();}
-// si un disparo del virus te da en el cuerpo no quita vida, pero la serpiente se acelera a 2x un rato
-const RUSH=1/2,RUSH_TIME=2;
-let boostT=0,rushT=0,curStep=STEP;const held=new Map();
+// si un disparo del virus te da en el cuerpo no quita vida, pero te debilita: vas lento un rato
+const WEAK_SLOW=1.6,WEAK_TIME=2;
+/* si te da en el cuerpo un disparo de bacteria, se pega una colonia (biopelícula) en esa casilla:
+   cuando tu cuerpo sale de ahí se vuelve pared unos segundos. Con el neutrófilo puesto la deshaces al pasar. */
+const BIO_TIME=5,BIO_MAX=3;let bios=[];
+function bioAdd(x,y){
+  const i=idx(x,y);if(bios.length>=BIO_MAX||bios.some(b=>b.i===i))return;
+  bios.push({i,t:0,solid:false,left:BIO_TIME});floatText(x,y,'¡COLONIA!','#8be04e');sparkle(x,y,'#8be04e',8);}
+function bioDrop(k){const b=bios[k];if(b.solid)walls[b.i]=0;burst(b.i%COLS,(b.i/COLS)|0,['#8be04e','#e3ffc8']);bios.splice(k,1);}
+function bioClear(){for(const b of bios)if(b.solid)walls[b.i]=0;bios=[];}
+function updBios(dt){
+  const h=snake[0];
+  for(let k=bios.length-1;k>=0;k--){const b=bios[k],x=b.i%COLS,y=(b.i/COLS)|0;b.t+=dt;
+    if(b.solid){b.left-=dt;if(b.left<=0)bioDrop(k);continue;}
+    // no se endurece debajo de nadie ni justo delante de tu cabeza
+    if(occ[b.i]||dots[b.i]>=2||bossHas(x,y)||enemies.some(e=>e.state==='active'&&e.x===x&&e.y===y)||Math.abs(x-h.x)+Math.abs(y-h.y)<3)continue;
+    if(FR[NEUTRO]>0){bioDrop(k);continue;}
+    walls[b.i]=2;b.solid=true;                               // 2 = pared temporal: no se pinta con el tablero
+    if(regionSize(h.x,h.y,40)<40)bioDrop(k);}                // nunca te deja sin espacio
+}
+let boostT=0,weakT=0,curStep=STEP;const held=new Map();
 let phase='menu',phaseT=0,T=0,acc=0,lives=3,score=0,best=save.best|0;
 let particles=[],texts=[],drift=[];
 let W=0,H=0,dpr=1,C=20,ox=0,oy=0,D=4,hudH=60,safe={t:0,r:0,b:0,l:0};
@@ -1121,7 +1139,7 @@ function resetActors(){
     if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
     const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0,armor:tp.armor|0}});
-  shots=[];pshots=[];helmetT=0;invT=0;jaunT=0;cysts=[];boostT=0;rushT=0;spendT=0;turboT=0;fuelT=0;gunT=0;
+  shots=[];pshots=[];helmetT=0;invT=0;jaunT=0;cysts=[];boostT=0;weakT=0;bioClear();spendT=0;turboT=0;fuelT=0;gunT=0;
   if(LV.cancer)czReset();
   if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=DNA_FIRST;boss.dna=null;boss.armed=false;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
 }
@@ -1141,6 +1159,7 @@ function stepPlayer(){
   prev=snake.map(s=>({x:s.x,y:s.y}));
   while(queue.length){const d=queue.shift();if((d.x===-dir.x&&d.y===-dir.y)||(d.x===dir.x&&d.y===dir.y))continue;dir=d;break;}
   const h=snake[0],nx=h.x+dir.x,ny=h.y+dir.y;
+  if(FR[NEUTRO]>0){const k=bios.findIndex(b=>b.solid&&b.i===idx(nx,ny)&&inB(nx,ny));if(k>=0){bioDrop(k);sfx('pop');}}
   if(!inB(nx,ny)||walls[idx(nx,ny)]){bump(nx,ny);return die();}
   const growing=grow>0,o=occ[idx(nx,ny)];
   if(o&&!(o===snake.length&&!growing)){return die();}
@@ -1498,7 +1517,7 @@ function shotBoss(){
 function bossDefeat(cx,cy){
   {
     for(const e of enemies)if(e.state==='active'){burst(e.x,e.y,[colorOf(e),'#ffffff']);e.state='dead';e.respawnAt=Infinity;}
-    for(const b of shots)burst(b.x,b.y,[b.col,'#ffffff']);shots=[];
+    for(const b of shots)burst(b.x,b.y,[b.col,'#ffffff']);shots=[];bioClear();
     boss.state='dead';score+=2000;floatText(cx,cy,'¡'+LV.boss+' DERROTADO! +2000','#ffd479');sfx('bossDie');
     for(let k=0;k<3;k++)burst(cx+(Math.random()-.5)*2,cy+(Math.random()-.5)*2,['#ff3f8e','#ff8a2a','#ffffff','#ffd479']);
     updHud();win();
@@ -1539,7 +1558,8 @@ function updateShots(dt){
     if((occ[idx(cx,cy)]||(cx===h.x&&cy===h.y))&&frOn(b.kind)){shots.splice(i,1);sparkle(b.x,b.y,'#ffffff',10);continue;}
     if(cx===h.x&&cy===h.y){shots.splice(i,1);burst(b.x,b.y,[b.col,'#ffffff']);die();return;}
     if(occ[idx(cx,cy)]>1){shots.splice(i,1);sparkle(b.x,b.y,b.col,10);sfx('pop'); // tu cuerpo lo bloquea
-      if(b.kind==='virus'){rushT=RUSH_TIME;floatText(cx,cy,'¡ACELERÓN x2!','#ff8ac0');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+      if(b.kind==='virus'){weakT=WEAK_TIME;floatText(cx,cy,'¡LENTO!','#ff8ac0');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+      else bioAdd(cx,cy);
       continue;}
   }
 }
@@ -1550,6 +1570,18 @@ function fireShots(ax){
   else{const x=Math.abs(h.x-boss.x)<=Math.abs(h.x-boss.x-1)?boss.x:boss.x+1;
     const sd=shotSide('v');shots.push({x,y:sd<0?boss.y-.6:boss.y+1.6,vx:0,vy:sd*SHOT_SPEED,col,kind,t:0});}
   sfx('shot');
+}
+function drawBios(t){
+  for(const b of bios){const x=ox+(b.i%COLS+.5)*C,y=oy+(((b.i/COLS)|0)+.5)*C-C*.06,k=Math.min(1,b.t/.25)*(b.solid?1:.72);
+    ctx.save();ctx.translate(x,y);ctx.scale(k,k);
+    if(b.solid&&b.left<1.2)ctx.globalAlpha=.45+.45*Math.abs(Math.sin(t*9)); // avisa que se va
+    const g=ctx.createRadialGradient(0,0,C*.1,0,0,C*.55);g.addColorStop(0,'rgba(95,212,90,.75)');g.addColorStop(1,b.solid?'rgba(31,94,28,.7)':'rgba(31,94,28,.15)');
+    ctx.fillStyle=g;rr(ctx,-C*.48,-C*.48,C*.96,C*.96,[C*.26,C*.3,C*.24,C*.32]);ctx.fill();
+    if(b.solid){ctx.strokeStyle=COMIC?'#0c0a10':NEON?'#b6ff9e':'#1f5e1c';ctx.lineWidth=Math.max(1.2,C*(COMIC?.08:.055));ctx.stroke();}
+    for(const[dx,dy,a]of[[-.2,-.2,.5],[.2,-.14,-.6],[-.16,.2,-.3],[.2,.22,.8],[.01,.01,.1]]){ctx.save();ctx.translate(dx*C,dy*C+Math.sin(t*4+dx*20)*C*.015);ctx.rotate(a);
+      rr(ctx,-C*.15,-C*.08,C*.3,C*.16,[C*.08,C*.08,C*.08,C*.08]);ctx.fillStyle=NEON&&!COMIC?'#0d3a12':'#8be04e';ctx.fill();
+      ctx.strokeStyle=NEON&&!COMIC?'#8dff6e':COMIC?'#0c0a10':'#2f6b12';ctx.lineWidth=Math.max(1,C*.035);ctx.stroke();ctx.restore();}
+    ctx.restore();}
 }
 function drawShots(t){
   for(const b of shots){
@@ -2083,7 +2115,7 @@ function update(dt){
   if(phase!=='playing')return;
   T+=dt;
   for(const k of frActive()){FR[k]-=dt;if(FR[k]<=0){FR[k]=0;for(const e of enemies)if(DEF[e.tp.id]===k)e.fright=false;}}
-  boostT=Math.max(0,boostT-dt);rushT=Math.max(0,rushT-dt);invT=Math.max(0,invT-dt);jaunT=Math.max(0,jaunT-dt);
+  boostT=Math.max(0,boostT-dt);weakT=FR[ANTIBODY]>0?0:Math.max(0,weakT-dt);updBios(dt);invT=Math.max(0,invT-dt);jaunT=Math.max(0,jaunT-dt);
   let hk=false;for(const d of held.values())if(d.x===dir.x&&d.y===dir.y){hk=true;break;}
   const wantFast=(boostT>0||hk)&&!queue.length;
   if(turboT>0){turboT=Math.max(0,turboT-dt);if(turboT<=0||fuelT<=0){turboT=0;fuelT=0;updHud();}}
@@ -2094,9 +2126,10 @@ function update(dt){
   const fast=turboT>0&&fuelT>0&&wantFast;
   if(fast){fuelT=Math.max(0,fuelT-dt);}
   if(turboT>0)updFuel();
-  curStep=rushT>0?STEP*RUSH:fast?STEP*BOOST:STEP;
-  if(jaunT>0&&!(FR[ANTIBODY]>0)&&helmetT<=0)curStep*=JAUN_SLOW; // ictericia: más lenta
-  if((fast||rushT>0)&&Math.random()<dt*25){const h=snake[0];particles.push({x:ox+(h.x+.5)*C-dir.x*C*.4,y:oy+(h.y+.5)*C-dir.y*C*.4-C*.12,vx:-dir.x*120+(Math.random()-.5)*40,vy:-dir.y*120+(Math.random()-.5)*40,life:.3,max:.3,c:rushT>0?'#ff8ac0':'#bffcf3',s:Math.max(1.5,C*.07)});}
+  curStep=fast?STEP*BOOST:STEP;
+  if(weakT>0)curStep*=WEAK_SLOW; // debilitada por el virus
+  else if(jaunT>0&&!(FR[ANTIBODY]>0)&&helmetT<=0)curStep*=JAUN_SLOW; // ictericia: más lenta
+  if(fast&&Math.random()<dt*25){const h=snake[0];particles.push({x:ox+(h.x+.5)*C-dir.x*C*.4,y:oy+(h.y+.5)*C-dir.y*C*.4-C*.12,vx:-dir.x*120+(Math.random()-.5)*40,vy:-dir.y*120+(Math.random()-.5)*40,life:.3,max:.3,c:'#bffcf3',s:Math.max(1.5,C*.07)});}
   // en el nivel del cáncer, el turbo gasta longitud: lo que sueltas queda como comida
   if(LV.cancer&&fast&&snake.length>START_LEN){spendT+=dt;if(spendT>=SPEND_EVERY){spendT=0;const tl=snake.pop();prev.pop();rebuildOcc();
       const i=idx(tl.x,tl.y);if(!dots[i]&&!cocc[i]){dots[i]=1;dotsLeft++;}sparkle(tl.x,tl.y,'#8ff5e6',5);}}
@@ -2281,7 +2314,7 @@ function prerenderK(){ // tablero cómic: papel de color, trama de puntos y tint
   for(const[X,Y,sx,sy]of[[ox,oy,1,1],[ox+BW,oy,-1,1],[ox,oy+BH,1,-1],[ox+BW,oy+BH,-1,-1]])for(let k=0;k<9;k++){c.lineWidth=2.6-k*.24;const d=C*(.35+k*.27);c.beginPath();c.moveTo(X+sx*d,Y);c.lineTo(X,Y+sy*d);c.stroke();}
   c.restore();
   // coágulos: bloques agrietados
-  const wl=(x,y)=>inB(x,y)&&walls[idx(x,y)],each=f=>{for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(wl(x,y))f(x,y,ox+x*C,oy+y*C-D);};
+  const wl=(x,y)=>inB(x,y)&&walls[idx(x,y)]===1,each=f=>{for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(wl(x,y))f(x,y,ox+x*C,oy+y*C-D);};
   c.fillStyle='rgba(14,7,10,.55)';each((x,y,px,py)=>c.fillRect(px+C*.14,py+C*.2,C,C+D));
   c.fillStyle=INK;each((x,y,px,py)=>{const b=C*.1;c.fillRect(px-b,py-b,C+b*2,C+b*2+(wl(x,y+1)?0:D));});
   each((x,y,px,py)=>{c.fillStyle='#e8cf9a';c.fillRect(px-.3,py-.3,C+.6,C+.6);if(!wl(x,y+1)){c.fillStyle='#8f6a3c';c.fillRect(px-.3,py+C,C+.6,D);c.fillStyle=INK;c.fillRect(px-.3,py+C-1,C+.6,2.2);}
@@ -2330,7 +2363,7 @@ function prerenderN(){
   c.strokeStyle=rgba(N,.5);c.lineWidth=1.5;c.beginPath();
   for(let j=0;j<9;j++){c.moveTo(ox+C*2+j*5,B-1);c.lineTo(ox+C*2+j*5+3,B-rim+2);c.moveTo(ox+BW-C*2-j*5,Tt+1);c.lineTo(ox+BW-C*2-j*5-3,Tt+rim-2);}c.stroke();
   // coágulos: bloques de cristal oscuro con canto luminoso
-  const wl=(x,y)=>inB(x,y)&&walls[idx(x,y)];
+  const wl=(x,y)=>inB(x,y)&&walls[idx(x,y)]===1;
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){if(!wl(x,y)||wl(x,y+1))continue; // cara lateral
     g=c.createLinearGradient(0,oy+(y+1)*C-D,0,oy+(y+1)*C);g.addColorStop(0,rgba(N,.42));g.addColorStop(1,rgba(N,.12));c.fillStyle='#070a14';c.fillRect(ox+x*C,oy+(y+1)*C-D,C,D);c.fillStyle=g;c.fillRect(ox+x*C,oy+(y+1)*C-D,C,D);}
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){if(!wl(x,y))continue;const px=ox+x*C,py=oy+y*C-D;
@@ -2406,7 +2439,7 @@ function render(t){
     drawDNA(t);drawSpores(t);
     if(!(boss.hole&&boss.hole.t<.5))drawBoss(t,phase==='playing'?Math.min(1,boss.acc/st):1,boss.hole?Math.min(1,(boss.hole.t-.5)/.4):phase==='bossIntro'?Math.min(1,phaseT/1.6):1);
   }
-  drawShots(t);drawPShots();
+  drawBios(t);drawShots(t);drawPShots();
   drawParticles();drawPows();
   if(LV.cancer){const by=oy-C*.35-11,low=orgHP<=30&&((t*4|0)%2===0);
     ctx.font=`900 ${Math.round(Math.max(10,C*.32))}px system-ui,sans-serif`;ctx.textAlign='left';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle='rgba(4,6,12,.85)';
@@ -2637,7 +2670,7 @@ function drawSnakeN(pt,t){
   const lift=C*.12,m=pts.length;
   // cada defensa activa pinta la serpiente de su color; con varias, va a franjas.
   // Una defensa que se acaba (menos de 2 s) parpadea.
-  const BASE=jaunT>0&&!(FR[ANTIBODY]>0)?'224,204,58':COMIC?'34,190,178':'70,232,255'; // ictericia : cian
+  const BASE=weakT>0?'255,138,192':jaunT>0&&!(FR[ANTIBODY]>0)?'224,204,58':COMIC?'34,190,178':'70,232,255'; // ictericia : cian
   const NEOD={2:'255,196,60',3:'214,200,255',4:'255,120,80',5:'190,255,70'};
   const act=dying?[]:frActive(),blink=(t*6|0)%2,palOf=k=>(FR[k]<2&&blink)?BASE:NEOD[k],fl=act.length>0;
   const lead=act.includes(frightKind)?frightKind:act[0],P=fl?palOf(lead):BASE;
@@ -2782,11 +2815,11 @@ function prerenderC(){
   c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=C*.8;c.shadowOffsetY=C*.25;c.strokeStyle='rgba(0,0,0,.9)';c.lineWidth=C;
   rr(c,ox-C/2,oy-C/2,BW+C,BH+C,[R,R,R,R]);c.stroke();c.restore();
   // coágulos (paredes en relieve)
-  const wl=(x,y)=>inB(x,y)&&walls[idx(x,y)];
+  const wl=(x,y)=>inB(x,y)&&walls[idx(x,y)]===1;
   const rc=C*.32;
   for(let pass=0;pass<2;pass++){
     for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
-      if(!walls[idx(x,y)])continue;
+      if(walls[idx(x,y)]!==1)continue;
       const u=wl(x,y-1),d=wl(x,y+1),l=wl(x-1,y),r=wl(x+1,y);
       const px=ox+x*C,py=oy+y*C;
       const rad=[!u&&!l?rc:0,!u&&!r?rc:0,!d&&!r?rc:0,!d&&!l?rc:0];
@@ -2907,7 +2940,8 @@ function drawSnakeC(pt,t){
   const seg=(col,wm,dx,dy)=>{for(let i=m-2;i>=0;i--){const a=pts[i],b=pts[i+1];ctx.strokeStyle=typeof col==='function'?col(i):col;ctx.lineWidth=b.w*wm;ctx.beginPath();ctx.moveTo(b.x+dx,b.y-lift+dy);ctx.lineTo(a.x+dx,a.y-lift+dy);ctx.stroke();}};
   // cada defensa activa pinta la serpiente de su color; con varias, va a franjas.
   // Una defensa que se acaba (menos de 2 s) parpadea.
-  const BASE=jaunT>0&&!(FR[ANTIBODY]>0)?{o:'#5a4a00',a:'#e0cc3a',b:'#c4ac22',h:'#fff4a0',s:'rgba(120,100,0,.5)',g0:'#fffbd0',g1:'#e0cc3a',g2:'#8a7a10'} // ictericia
+  const BASE=weakT>0?{o:'#5c1238',a:'#f08ab8',b:'#d06c9c',h:'#ffd6e8',s:'rgba(110,20,64,.5)',g0:'#ffe6f1',g1:'#f08ab8',g2:'#a03c6c'} // debilitada
+    :jaunT>0&&!(FR[ANTIBODY]>0)?{o:'#5a4a00',a:'#e0cc3a',b:'#c4ac22',h:'#fff4a0',s:'rgba(120,100,0,.5)',g0:'#fffbd0',g1:'#e0cc3a',g2:'#8a7a10'} // ictericia
     :{o:'#063a36',a:'#1fc4b3',b:'#16ab9c',h:'#7fe9da',s:'rgba(6,80,74,.55)',g0:'#b9fff5',g1:'#22c9b8',g2:'#0d8277'};
   const act=dying?[]:frActive(),blink=(t*6|0)%2;
   const palOf=k=>(FR[k]<2&&blink)?BASE:PALS[k];
