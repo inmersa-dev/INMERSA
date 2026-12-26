@@ -1121,12 +1121,12 @@ let helmetT=0,helmetNext=HELMET_EVERY,fireT=0,pshots=[];
    quita media vida al jefe y un segmento al cáncer. */
 const GUN=9,GUN_TIME=8,GUN_AT=40;let gunT=0,gunDone=false;
 /* poderes especiales: ocupan el lugar del casco en algunos niveles (uno por nivel, a los GUN_AT s).
-   Cada uno se estrena en el nivel 4 de su órgano, que no trae patógeno nuevo.
+   Se estrenan en Pulmones 4 (onda), Estómago 3 (imán) e Hígado 3 (vacuna).
    WAVE onda: 3 ondas al frente, de 3 filas de ancho; la 1ª paraliza y otra elimina (como el casco).
    STAR superdefensa: todas las defensas a la vez; de un mordisco, sin importar la coraza.
    MAG imán: junta a todos los patógenos en un punto; ahí se comen de un bocado, sin defensa. */
 const WAVE=10,STAR=11,MAG=12,WAVE_N=3,WAVE_EVERY=1.4,WAVE_SPEED=12,STAR_TIME=8,MAG_FLY=.8,MAG_TIME=6;
-const SPECIAL={'pulmones-4':WAVE,'pulmones-5':WAVE,'estomago-2':WAVE,'estomago-4':MAG,'estomago-5':WAVE,'higado-2':MAG,'higado-3':WAVE,'higado-4':STAR,'higado-5':STAR};
+const SPECIAL={'pulmones-4':WAVE,'pulmones-5':WAVE,'estomago-2':WAVE,'estomago-3':MAG,'estomago-4':MAG,'estomago-5':WAVE,'higado-2':MAG,'higado-3':STAR,'higado-4':STAR,'higado-5':STAR};
 let waves=[],waveN=0,waveT=0,starT=0,clump=null;
 function specialOf(){const k=SPECIAL[LV.organ+'-'+LV.n]||GUN;return k===MAG&&(bossMode||enemies.filter(e=>e.state==='active').length<2)?GUN:k;}
 // antes del jefe: si no queda ninguna defensa en el mapa ni puesta, sale una nueva cada DEF_EVERY s
