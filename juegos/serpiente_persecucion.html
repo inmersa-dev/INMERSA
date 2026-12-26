@@ -4207,7 +4207,7 @@ window.addEventListener('keydown',e=>{
 });
 
 /* ---------------- sonido ----------------
-   Efectos propios hechos con código (Audio/SFX/serpiente/); la música sigue siendo la de la carpeta Audio/Musica/.
+   Efectos propios hechos con código (Audio/SFX/serpiente/); la música, creada en Suno, está en Audio/Musica/serpiente_*.mp3.
    Si un archivo no carga, se usa un sonido sintetizado de respaldo. */
 const SND={dot:['SFX/serpiente/comer.mp3',.45,.35],power:['SFX/serpiente/poder.mp3',.8],eat:['SFX/serpiente/tragar.mp3',.8],
   trap:['SFX/serpiente/atrapar.mp3',.8],pop:['SFX/serpiente/pop.mp3',.6],
@@ -4218,11 +4218,11 @@ const SND={dot:['SFX/serpiente/comer.mp3',.45,.35],power:['SFX/serpiente/poder.m
 const sndBuf={};let ac=null,dotAlt=0,sndLoaded=false,lastDot=0;
 // si el juego se abre fuera de su carpeta (por ejemplo, en un enlace de prueba), los audios se piden a la página publicada
 const AUDIO_WEB='https://inmersa-dev.github.io/INMERSA/juegos/';
-/* música: la del nivel, la del jefe (de Corredor Sanguíneo) y la del cáncer (de Defensa Inmune).
+/* música: la del nivel, la del jefe y la del cáncer.
    Un solo reproductor para todas: en iPhone solo suena el que se activó con un toque. */
-const TRACKS={amb:['snake_ambiente',.35],boss:['runner_jefe',.4],cancer:['defensa_boss',.28]};
+const TRACKS={amb:['serpiente_niveles',.35],boss:['serpiente_jefes',.4],cancer:['serpiente_cancer',.28]};
 let track='amb',trackWeb=false;const trackAt={};
-const music=new Audio('Audio/Musica/snake_ambiente.mp3');music.loop=true;music.volume=.35;music.preload='none';
+const music=new Audio('Audio/Musica/serpiente_niveles.mp3');music.loop=true;music.volume=.35;music.preload='none';
 music.addEventListener('error',()=>{if(!trackWeb){trackWeb=true;music.src=AUDIO_WEB+'Audio/Musica/'+TRACKS[track][0]+'.mp3';updMusic();}});
 function wantTrack(){
   if(phase==='menu')return track;
