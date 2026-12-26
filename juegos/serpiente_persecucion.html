@@ -1649,7 +1649,7 @@ const INTRO_POP=2.6,INTRO_END=3.9;let bulge=null;
 function updIntro(){
   if(!bulge)return;
   if(!bulge.pop){
-    if(phaseT>=bulge.next){bulge.beat=phaseT;bulge.next=phaseT+Math.max(.2,.62-.17*phaseT);sfx('beat');shakeT=Math.max(shakeT,.03+.03*phaseT);}
+    if(phaseT>=bulge.next){bulge.beat=phaseT;bulge.next=phaseT+Math.max(.2,.62-.17*phaseT);sfx('pum');shakeT=Math.max(shakeT,.03+.03*phaseT);}
     if(phaseT>=INTRO_POP){bulge.pop=true;scareT=1;shakeT=.7;sfx('bossIn');updMusic();
       const cx=ox+(boss.x+1)*C,cy=oy+(boss.y+1)*C,W3=(THEMES[LV.organ]||THEMES.corazon).wall;
       for(let k=0;k<22;k++){const a=k/22*6.283+Math.random()*.3,v=C*(4+Math.random()*7);
@@ -2025,7 +2025,7 @@ function czIntroStart(){
 function updCzIntro(){
   const c=czIn;if(!c){setPhase('ready');return;}
   for(const q of c.bits){
-    if(q.st===0&&phaseT>=q.bad){q.st=1;sfx('beat');sparkle(q.x,q.y,'#8a0f1c',5);}
+    if(q.st===0&&phaseT>=q.bad){q.st=1;sfx('pum');sparkle(q.x,q.y,'#8a0f1c',5);}
     if(q.st===1&&phaseT>=q.go){q.st=2;if(c.kind==='higado'){burst2(q.x,q.y,(THEMES.higado).wall);shakeT=Math.max(shakeT,.12);}}
     if(q.st===2&&phaseT>=q.go+q.dur){q.st=3;sfx('thud');shakeT=Math.max(shakeT,.14);sparkle(q.tx,q.ty,'#ff3a50',7);}}
   if(!c.head&&phaseT>=CI_HEAD){c.head=true;scareT=1;shakeT=.8;sfx('czIn');updMusic();const h=cz.body[0];burst2(h.x,h.y,['#9a1424','#2a0006','#ff6b81']);sparkle(h.x,h.y,'#ffd23f',18);
@@ -2401,8 +2401,9 @@ function eatRegen(x,y){
 }
 function drawRuleUnder(t){ // debajo de los personajes
   if(phase==='menu')return;
-  if(ru.beat<1.1&&LV.organ==='corazon'){const x=ox+C*COLS/2,y=oy+C*ROWS/2;ctx.save();ctx.beginPath();ctx.rect(ox,oy,C*COLS,C*ROWS);ctx.clip();
-    for(const d of[0,.2]){const u=(ru.beat-d)/.85;if(u<=0||u>=1)continue;ctx.globalAlpha=.6*(1-u);ctx.beginPath();ctx.arc(x,y,C*(1+u*11),0,7);ctx.strokeStyle='rgb(255,90,120)';ctx.lineWidth=C*.5*(1-u)+1;ctx.stroke();}
+  if(ru.beat<1.2&&LV.organ==='corazon'){const x=ox+C*COLS/2,y=oy+C*ROWS/2;ctx.save();ctx.beginPath();ctx.rect(ox,oy,C*COLS,C*ROWS);ctx.clip();
+    for(const d of[0,.32]){const u=(ru.beat-d)/.85; // una onda por cada golpe del latido
+      if(u<=0||u>=1)continue;ctx.globalAlpha=.6*(1-u);ctx.beginPath();ctx.arc(x,y,C*(1+u*11),0,7);ctx.strokeStyle='rgb(255,90,120)';ctx.lineWidth=C*.5*(1-u)+1;ctx.stroke();}
     ctx.restore();}
   if(ru.wind){const k=Math.min(1,ru.wt*2,(WIND_BLOW-ru.wt)*2);if(k>0){ctx.save();ctx.beginPath();ctx.rect(ox,oy,C*COLS,C*ROWS);ctx.clip();ctx.lineCap='round';const HH=ROWS+5;
     for(let i=0;i<22;i++){const x=ox+C*(((i*7.3)%COLS)+.2),l=C*(1.4+(i%4)*.6),v=7+(i%5)*1.6,p=((ru.wt*v+i*5.7)%HH)-2,y=oy+C*(ru.wind>0?p:ROWS-p);
@@ -4221,7 +4222,8 @@ const SND={dot:['SFX/serpiente/comer.mp3',.2,.35],power:['SFX/serpiente/poder.mp
   czIn:['SFX/serpiente/cancer_entra.mp3',.9],czHit:['SFX/serpiente/golpe_cancer.mp3',.9],bossBack:['SFX/serpiente/jefe_vuelve.mp3',.7],czBack:['SFX/serpiente/cancer_vuelve.mp3',.8],
   ram:['SFX/serpiente/jefe_acelera.mp3',.9],
   // sonidos de los órganos
-  beat:['SFX/serpiente/latido_fuerte.mp3',.9],
+  beat:['SFX/serpiente/latido_fuerte.mp3',.9],pum:['SFX/serpiente/latido_fuerte.mp3',.9,.3], // pum: solo el primer golpe
+ 
   inhala:['SFX/serpiente/pulmon_inhala.mp3',.6],exhala:['SFX/serpiente/pulmon_exhala.mp3',.6],
   tripas:['SFX/serpiente/estomago_tripas.mp3',.6],flujo:['SFX/serpiente/higado_flujo.mp3',.5]};
 const sndBuf={};let ac=null,dotAlt=0,sndLoaded=false,lastDot=0;
@@ -4284,7 +4286,7 @@ function sfx(n,vol){
   if(n==='ram'){[0,.18,.36].forEach((d,i)=>tone(420+i*130,.16,'square',.09,620+i*160,d));return;} // peligro: el jefe va a acelerar
   if(n==='inhala'||n==='exhala'){tone(n==='inhala'?170:260,1.4,'sine',.05,n==='inhala'?260:150);return;}
   if(n==='tripas'||n==='flujo'){tone(110,.5,'sine',.06,190);tone(90,.6,'sine',.06,160,.5);return;}
-  if(n==='beat'){tone(72,.2,'sine',.5,38);tone(58,.24,'sine',.38,32,.13);return;} // latido del bulto
+  if(n==='beat'||n==='pum'){tone(72,.2,'sine',.5,38);tone(58,.24,'sine',.38,32,.13);return;} // latido del bulto
   if(n==='thud'){tone(130,.16,'triangle',.35,45);return;}
   if(n==='dot'){dotAlt^=1;tone(dotAlt?520:640,.06,'triangle',.05);}
   else if(n==='power'){tone(300,.35,'sine',.12,1100);tone(450,.35,'triangle',.06,1600,.05);}
