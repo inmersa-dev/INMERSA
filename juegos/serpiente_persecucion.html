@@ -623,7 +623,7 @@ const HEPA={id:'virus',shape:'hepa',taint:true};
 const HEPB={id:'virus',shape:'hepb',silent:true};
 const EQUI={id:'para',shape:'equi',cyst:true};
 const EQUI_SMALL={id:'para',shape:'equi',ai:'chase',speed:0.34,small:true,corner:'tr',col:'#f0e0b0',dark:'#6a5420',light:'#fffaf0'};
-// rotavirus: si se te acerca te marea (controles al revés) · salmonella: rápida y en grupo · ameba: atraviesa paredes
+// rotavirus: si casi te toca te marea (el tablero se balancea) · salmonella: rápida y en grupo · ameba: atraviesa paredes
 const ROTA={id:'virus',shape:'rota',nausea:true};
 const ROTA_SMALL={id:'virus',shape:'rota',nausea:true,ai:'chase',speed:0.33,small:true,corner:'tr',col:'#ff9a3d',dark:'#7a3a06',light:'#ffe0b8'};
 const SALM={id:'bact',shape:'salm'};
@@ -972,7 +972,8 @@ let frightKind=ANTIBODY;
 // cápsula congelante: aparece cada 3000 puntos y deja a todos los enemigos quietos
 // unos segundos; mientras están quietos te los puedes comer (helmetT = tiempo que queda)
 const HELMET=6,HELMET_EVERY=3000,STUN_TIME=3,HELMET_TIME=4,FIRE_EVERY=.5,PSHOT_SPEED=9;
-let invT=0;const INV_TIME=3,INV_CD=7;
+// mareo del rotavirus: el tablero se balancea unos segundos (tus controles no cambian). Uno a la vez, con descanso
+let invT=0,invCd=0;const INV_TIME=3,INV_REST=8;
 // hígado: comida contaminada (ictericia = vas más lento) y quistes del equinococo
 let jaunT=0,bad=new Uint8Array(1),cysts=[];const JAUN_TIME=3,JAUN_SLOW=1.45,BAD_MAX=16,CYST_T=8,CYST_DROP=7;
 // cápsula: la primera de cada nivel sale a los CAPS_FIRST s de juego; luego cada HELMET_EVERY puntos
@@ -1139,7 +1140,7 @@ function resetActors(){
     if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
     const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0,armor:tp.armor|0}});
-  shots=[];pshots=[];helmetT=0;invT=0;jaunT=0;cysts=[];boostT=0;weakT=0;bioClear();spendT=0;turboT=0;fuelT=0;gunT=0;
+  shots=[];pshots=[];helmetT=0;invT=0;invCd=0;jaunT=0;cysts=[];boostT=0;weakT=0;bioClear();spendT=0;turboT=0;fuelT=0;gunT=0;
   if(LV.cancer)czReset();
   if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=DNA_FIRST;boss.dna=null;boss.armed=false;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
 }
@@ -2115,7 +2116,7 @@ function update(dt){
   if(phase!=='playing')return;
   T+=dt;
   for(const k of frActive()){FR[k]-=dt;if(FR[k]<=0){FR[k]=0;for(const e of enemies)if(DEF[e.tp.id]===k)e.fright=false;}}
-  boostT=Math.max(0,boostT-dt);weakT=FR[ANTIBODY]>0?0:Math.max(0,weakT-dt);updBios(dt);invT=Math.max(0,invT-dt);jaunT=Math.max(0,jaunT-dt);
+  boostT=Math.max(0,boostT-dt);weakT=FR[ANTIBODY]>0?0:Math.max(0,weakT-dt);updBios(dt);invT=Math.max(0,invT-dt);invCd=Math.max(0,invCd-dt);jaunT=Math.max(0,jaunT-dt);
   let hk=false;for(const d of held.values())if(d.x===dir.x&&d.y===dir.y){hk=true;break;}
   const wantFast=(boostT>0||hk)&&!queue.length;
   if(turboT>0){turboT=Math.max(0,turboT-dt);if(turboT<=0||fuelT<=0){turboT=0;fuelT=0;updHud();}}
@@ -2168,8 +2169,8 @@ function updEnemies(dt){
     if(e.state==='nest'){if(T>=e.releaseAt&&!occ[idx(e.x,e.y)]){e.state='active';e.born=T;e.acc=0;e.fright=frOn(e.tp.id);if(helmetT>0)e.stunT=helmetT;sfx('alert');sparkle(e.x,e.y,colorOf(e),10);}continue;}
     if(e.state==='dead'){if(T>=e.respawnAt){const c=nest[ETYPES.indexOf(e.tp)];if(!occ[idx(c.x,c.y)]){e.x=e.px=c.x;e.y=e.py=c.y;e.state='nest';e.releaseAt=T+1;}}continue;}
     const st=e.tp.speed*(e.fright?1.6:1);
-    if(e.tp.nausea){e.ncd=Math.max(0,(e.ncd||0)-dt);const h=snake[0];
-      if(!frOn(e.tp.id)&&helmetT<=0&&e.ncd<=0&&Math.abs(e.x-h.x)+Math.abs(e.y-h.y)<=2){invT=INV_TIME;e.ncd=INV_CD;floatText(h.x,h.y-1,'¡MAREO!','#c6ff4a');sfx('pop');
+    if(e.tp.nausea){const h=snake[0];
+      if(!frOn(e.tp.id)&&helmetT<=0&&invCd<=0&&Math.max(Math.abs(e.x-h.x),Math.abs(e.y-h.y))<=1){invT=INV_TIME;invCd=INV_TIME+INV_REST;floatText(h.x,h.y-1,'¡MAREO!','#c6ff4a');sfx('pop');
         try{navigator.vibrate&&navigator.vibrate([30,30,30])}catch(err){}}}
     if(e.stunT>0){e.stunT-=dt;e.acc=0;}
     else{e.acc+=dt;
@@ -2398,9 +2399,13 @@ function render(t){
   if(COMIC);else if(NEON){const N=(THEMES[LV.organ]||THEMES.corazon).neon;ctx.lineWidth=1.5;for(const d of drift){ctx.strokeStyle=rgba(N,d.a*1.6);ctx.fillStyle=rgba(N,d.a*.3);ctx.beginPath();ctx.ellipse(d.x,d.y,d.r*.6,d.r*.45,0,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(d.x,d.y,d.r*.25,d.r*.17,0,0,7);ctx.stroke();}}
   else for(const d of drift){ctx.fillStyle=`rgba(255,70,90,${d.a})`;ctx.beginPath();ctx.ellipse(d.x,d.y,d.r,d.r*.75,0,0,7);ctx.fill();ctx.fillStyle=`rgba(40,0,8,${d.a})`;ctx.beginPath();ctx.ellipse(d.x,d.y,d.r*.45,d.r*.3,0,0,7);ctx.fill();}
   const sh=shakeT>0?C*.12*Math.min(1,shakeT*3):0,sx=(Math.random()-.5)*sh*2,sy=(Math.random()-.5)*sh*2;
-  ctx.setTransform(1,0,0,1,sx*dpr,sy*dpr);
+  // mareo: gira y encoge un poco todo el tablero alrededor de su centro, con entrada y salida suaves
+  const mk=invT>0?Math.min(1,invT*1.5,(INV_TIME-invT)*2.5):0,mw=(INV_TIME-invT)*3.4,ma=Math.sin(mw)*.075*mk,mz=1-.07*mk;
+  const mx=ox+C*COLS/2,my=oy+C*ROWS/2,mc=Math.cos(ma)*mz,ms=Math.sin(ma)*mz;
+  const tilt=k=>ctx.setTransform(k*mc,k*ms,-k*ms,k*mc,(mx-mc*mx+ms*my+sx+Math.cos(mw)*C*.12*mk)*dpr,(my-ms*mx-mc*my+sy)*dpr);
+  tilt(1);
   ctx.drawImage(boardCv,0,0);
-  ctx.setTransform(dpr,0,0,dpr,sx*dpr,sy*dpr);
+  tilt(dpr);
   if(phase==='menu'){drawParticles();return;}
   // nutrientes y anticuerpos
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
@@ -3427,7 +3432,7 @@ function updVitals(dt){
   else if(org.vital==='spo2'){t2=98-foes*1.5-(bossMode?3:0)-(czOn?Math.min(9,(cz.body.length-3)*.8):0)-lost*2;if(phase==='dying')t2=82;}
   else{t2=120-lost*9+(bossMode?8:0)+nearFoes()*4;if(phase==='dying')t2=80;}
   if(!inGame)t2=org.vital==='spo2'?98:org.vital==='temp'?36.8:org.vital==='glu'?95:120;
-  vit2+=(t2-vit2)*Math.min(1,dt*1.5);
+  if(Math.abs(t2-vit2)>45)vit2=t2; else vit2+=(t2-vit2)*Math.min(1,dt*1.5); // al cambiar de órgano cambia de signo vital: sin transición
   // trazo
   ecgAcc+=dt*60;
   while(ecgAcc>=1){ecgAcc--;ecgPh+=bpm/60/60;if(ecgPh>=1)ecgPh-=1;
@@ -3586,7 +3591,6 @@ const _update=update;update=function(dt){if(paused)return;_update(dt);};
 /* ---------------- controles ---------------- */
 function enqueue(d,noBoost){
   if(phase!=='playing'&&phase!=='ready')return;
-  if(invT>0&&!(FR[ANTIBODY]>0)&&helmetT<=0&&phase==='playing')d={x:-d.x,y:-d.y}; // mareo del rotavirus: controles al revés
   const lastD=queue.length?queue[queue.length-1]:dir;
   if(d.x===lastD.x&&d.y===lastD.y){if(!noBoost&&!queue.length&&phase==='playing')boostT=BOOST_SWIPE;return;} // misma dirección: acelera
   boostT=0;
