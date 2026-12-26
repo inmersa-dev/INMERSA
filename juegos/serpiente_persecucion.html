@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#04060c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Serpiente Sanguínea</title>
-<meta name="claude:search" content="Juego de arcade para celular: una serpiente recorre los órganos del cuerpo (corazón y vasos, pulmones) comiendo nutrientes mientras virus, bacterias y parásitos la persiguen, con un jefe por nivel y una serpiente rival de cáncer como superjefe. Se juega deslizando el dedo; cada enemigo tiene su defensa (anticuerpo, glóbulo blanco, eosinófilo, célula NK), hay un monitor de signos vitales y un perfil donde el cuerpo se arma con los órganos salvados. Estilo falso 3D, parecido a snake mezclado con un juego de laberinto.">
+<meta name="claude:search" content="Juego de arcade para celular: una serpiente recorre los órganos del cuerpo (corazón y vasos, pulmones) comiendo nutrientes mientras virus, bacterias y parásitos la persiguen, con un jefe por nivel y una serpiente rival de cáncer como superjefe. Se juega deslizando el dedo o, si se prefiere, tocando cuatro zonas de la pantalla; cada enemigo tiene su defensa (anticuerpo, glóbulo blanco, eosinófilo, célula NK), hay un monitor de signos vitales y un perfil donde el cuerpo se arma con los órganos salvados. Estilo falso 3D, parecido a snake mezclado con un juego de laberinto.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;position:fixed;width:100%}
@@ -1165,7 +1165,7 @@ const BOSS_AHEAD=3,BOSS_FURY=.08,RAM_EVERY=8,RAM_WARN=.6,RAM_LEN=3,RAM_STEP=.1;
 // disparos de los jefes: el Megavirus dispara de lado y la Megabacteria hacia arriba y abajo
 const SHOT_SPEED=2.6,SHOT_EVERY=3,SHOT_FIRST=1.5,SHOT_CHARGE=.7;
 let shots=[];
-// acelerar: repetir la dirección actual (mantener la tecla o volver a deslizar igual)
+// acelerar: repetir la dirección actual (mantener la tecla o volver a deslizar o tocar igual)
 const BOOST=0.55,BOOST_SWIPE=0.9;
 /* turbo con ATP: el turbo es un premio que se gasta. Hasta ATP_MAX cargas (se guardan entre niveles).
    Cada turbo gasta 1 ATP y dura TURBO_TIME s. El ATP sale en el mapa a los ATP_AT s de cada nivel
@@ -2993,7 +2993,18 @@ function render(t){
     ctx.save();ctx.translate(ox+C*COLS/2,oy+C*ROWS/2);ctx.scale(sc,sc);ctx.globalAlpha=k;
     ctx.font=`900 ${Math.round(C*1.3)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.lineWidth=8;ctx.strokeStyle='rgba(4,6,12,.9)';ctx.strokeText('¡LISTO!',0,0);ctx.fillStyle='#ffd479';ctx.fillText('¡LISTO!',0,0);ctx.restore();
+    if(tapMode())drawTapHint(k);
   }
+}
+// control por toques: en ¡LISTO! se ven las cuatro zonas, separadas por una X
+function drawTapHint(a){
+  const hh=H-hudH,cy=hudH+hh/2,L=C*.9;ctx.save();ctx.globalAlpha=a*.9;ctx.lineCap=ctx.lineJoin='round';
+  ctx.setLineDash([C*.3,C*.35]);ctx.lineWidth=2;ctx.strokeStyle='rgba(143,245,230,.45)';ctx.beginPath();
+  for(const[x,y]of[[-1,-1],[1,-1],[-1,1],[1,1]]){ctx.moveTo(W/2+x*W*.5,cy+y*hh*.5);ctx.lineTo(W/2+x*W*.24,cy+y*hh*.24);}ctx.stroke();ctx.setLineDash([]);
+  for(const[x,y,g]of[[W/2,hudH+hh*.25,0],[W*.86,cy+C*3.6,1],[W/2,hudH+hh*.93,2],[W*.14,cy+C*3.6,3]]){
+    ctx.save();ctx.translate(x,y);ctx.rotate(g*Math.PI/2);ctx.beginPath();ctx.moveTo(0,L);ctx.lineTo(0,-L);ctx.moveTo(-L*.7,-L*.3);ctx.lineTo(0,-L);ctx.lineTo(L*.7,-L*.3);
+    ctx.lineWidth=C*.42;ctx.strokeStyle='rgba(4,6,12,.9)';ctx.stroke();ctx.lineWidth=C*.2;ctx.strokeStyle='#8ff5e6';ctx.stroke();ctx.restore();}
+  ctx.restore();
 }
 const pows=[],POW_W=['¡PUM!','¡ZAS!','¡CRAC!','¡PAF!'];
 function drawPows(){
@@ -4065,8 +4076,9 @@ function menu(){
   <button class="btn" data-act="map">JUGAR</button>
   <button class="btn sec" data-act="profile">MI CUERPO · ${savedCount()}/${ORGANS.length}</button>
   <button class="btn sec" data-act="style">ESTILO: ${STYLE_TXT[styleMode()]}</button>
+  <button class="btn sec" data-act="ctrl">${CTRL_TXT()}</button>
   ${TEST?`<button class="btn sec" data-act="banco">PRUEBA · PREGUNTAS: ${BANCO_PREGUNTAS==='cuerpo'?'CUERPO HUMANO':'EDUCATIVAS'}</button>`:''}
-  <div class="hint">Desliza el dedo para moverte · Récord: ${best}</div>`);
+  <div class="hint">${tapMode()?'Toca arriba, abajo, izquierda o derecha':'Desliza el dedo para moverte'} · Récord: ${best}</div>`);
 }
 function mapScreen(){
   const chips=ROUTE.map(k=>ORG[k]).filter(o=>o.lv.length).map(o=>{const d=o.lv.filter(li=>stars(o.id,LEVELS[li].n)>0).length;
@@ -4133,7 +4145,8 @@ function startLevel(li,keep){const id=LEVELS[li].organ;storyKeep=!!keep;if(STORY
 let storyKeep=false;
 
 let paused=false;
-function pause(){if(phase==='playing'||phase==='ready'){paused=true;updMusic();showCard(`<h2>Pausa</h2><div class="sub">Puntos: ${score}</div><button class="btn" data-act="resume">CONTINUAR</button><button class="btn sec" data-act="restart">REINICIAR</button>`);}}
+const pauseCard=()=>showCard(`<h2>Pausa</h2><div class="sub">Puntos: ${score}</div><button class="btn" data-act="resume">CONTINUAR</button><button class="btn sec" data-act="restart">REINICIAR</button><button class="btn sec" data-act="ctrl">${CTRL_TXT()}</button>`);
+function pause(){if(phase==='playing'||phase==='ready'){paused=true;updMusic();pauseCard();}}
 function resume(){paused=false;hideCard();last=performance.now();updMusic();}
 $('card').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;audioInit();
@@ -4150,6 +4163,7 @@ $('card').addEventListener('click',e=>{
   else if(a==='org'){const oid=b.dataset.o||b.getAttribute('data-o');if(orgUnlocked(oid))organCard(oid);}
   else if(a==='resume')resume();
   else if(a==='style'){save.style=STYLES[(STYLES.indexOf(styleMode())+1)%STYLES.length];store();prerender();menu();}
+  else if(a==='ctrl'){save.ctrl=tapMode()?'':'zonas';store();if(paused)pauseCard();else menu();}
   else if(a==='banco'){try{localStorage.setItem('serpiente_banco_prueba',BANCO_PREGUNTAS==='cuerpo'?'educativo':'cuerpo');}catch(e){}location.reload();}
   else if(a==='adlife'&&phase==='ad')adLife();
   else if(a==='giveup'&&phase==='ad')endGame(false);
@@ -4178,7 +4192,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 // la actualización se detiene mientras está en pausa
 const _update=update;update=function(dt){if(paused)return;_update(dt);};
 
-/* ---------------- controles ---------------- */
+/* ---------------- controles ----------------
+   Dos formas de jugar (save.ctrl): deslizar (por defecto) o toques ('zonas'). Con toques, la pantalla se divide en X
+   y cada zona (arriba, abajo, izquierda, derecha) es una dirección; tocar otra vez la que llevas acelera, igual que al deslizar. */
+function tapMode(){return save.ctrl==='zonas';}
+function CTRL_TXT(){return 'CONTROL: '+(tapMode()?'TOQUES':'DESLIZAR');}
+function tapTurn(px,py){
+  if(phase==='ready'&&phaseT<.25)return;                    // un toque que venía de antes no gira al empezar
+  const x=px/W-.5,y=(py-hudH)/(H-hudH)-.5;
+  enqueue(Math.abs(x)>Math.abs(y)?{x:Math.sign(x),y:0}:{x:0,y:Math.sign(y)||1});
+}
 function enqueue(d,noBoost){
   if(phase==='czIntro')return czIntroSkip();
   if(phase!=='playing'&&phase!=='ready')return;
@@ -4189,7 +4212,9 @@ function enqueue(d,noBoost){
   if(queue.length<3)queue.push(d);
 }
 let sw=null;const SW_MIN=18;
-window.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button,#ov'))return;sw={x:e.clientX,y:e.clientY,id:e.pointerId,n:0};audioInit();},{passive:true});
+window.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button,#ov'))return;
+  if(tapMode()){audioInit();if(!(e.button>0)&&e.clientY>hudH)tapTurn(e.clientX,e.clientY);return;} // la franja de arriba no gira: ahí están los botones
+  sw={x:e.clientX,y:e.clientY,id:e.pointerId,n:0};audioInit();},{passive:true});
 window.addEventListener('pointermove',e=>{
   if(!sw||e.pointerId!==sw.id)return;
   const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
