@@ -2158,11 +2158,11 @@ function layout(){
 }
 /* ---------------- estilo visual ----------------
    Hay dos: neón (…N) y clásico (…C). El jugador elige en el menú cómo alternarlos:
-   por niveles (impares neón, pares clásico), por órganos, o siempre el mismo. */
+   por niveles (impares clásico, pares neón: el neón es la sorpresa del nivel 2), por órganos, o siempre el mismo. */
 const STYLES=['niveles','organos','neon','clasico'],STYLE_TXT={niveles:'ALTERNA POR NIVEL',organos:'ALTERNA POR ÓRGANO',neon:'NEÓN',clasico:'CLÁSICO'};
 let NEON=true;
 const styleMode=()=>STYLES.includes(save.style)?save.style:'niveles';
-function isNeon(){const m=styleMode();return m==='neon'||(m==='niveles'?LV.n%2===1:m==='organos'?ROUTE.indexOf(LV.organ)%2===0:false);}
+function isNeon(){const m=styleMode();return m==='neon'||(m==='niveles'?LV.n%2===0:m==='organos'?ROUTE.indexOf(LV.organ)%2===1:false);}
 /* ---------------- arte neón ----------------
    Personajes y fondos: imágenes incrustadas en window.__ART (ver el <script> anterior).
    El resto (tablero, serpiente, defensas) se dibuja con código. */
