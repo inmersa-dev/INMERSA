@@ -1944,7 +1944,7 @@ function drawDNA(t){
 function updateBoss(dt){
   if(!boss||boss.state!=='active')return;
   if(boss.grace&&!bossHas(snake[0].x,snake[0].y))boss.grace=false;
-  if(boss.hole){boss.hole.t+=dt;if(boss.hole.t>.9)boss.hole=null;else return;} // reaparece: un instante quieto
+  if(boss.hole){boss.hole.t+=dt;if(!boss.hole.snd&&boss.hole.t>=.3){boss.hole.snd=true;sfx('bossBack');}if(boss.hole.t>.9)boss.hole=null;else return;} // reaparece: un instante quieto
   boss.inv=Math.max(0,boss.inv-dt);boss.sInv=Math.max(0,(boss.sInv||0)-dt);
   if(boss.frz>0){boss.frz-=dt;return;} // congelado: ni se mueve ni dispara
   if(LV.bossKind==='mix'&&unlocked('mutate'))updSpores(dt);
@@ -2028,7 +2028,7 @@ function updCzIntro(){
     if(q.st===0&&phaseT>=q.bad){q.st=1;sfx('beat');sparkle(q.x,q.y,'#8a0f1c',5);}
     if(q.st===1&&phaseT>=q.go){q.st=2;if(c.kind==='higado'){burst2(q.x,q.y,(THEMES.higado).wall);shakeT=Math.max(shakeT,.12);}}
     if(q.st===2&&phaseT>=q.go+q.dur){q.st=3;sfx('thud');shakeT=Math.max(shakeT,.14);sparkle(q.tx,q.ty,'#ff3a50',7);}}
-  if(!c.head&&phaseT>=CI_HEAD){c.head=true;scareT=1;shakeT=.8;sfx('bossIn');updMusic();const h=cz.body[0];burst2(h.x,h.y,['#9a1424','#2a0006','#ff6b81']);sparkle(h.x,h.y,'#ffd23f',18);
+  if(!c.head&&phaseT>=CI_HEAD){c.head=true;scareT=1;shakeT=.8;sfx('czIn');updMusic();const h=cz.body[0];burst2(h.x,h.y,['#9a1424','#2a0006','#ff6b81']);sparkle(h.x,h.y,'#ffd23f',18);
     try{navigator.vibrate&&navigator.vibrate([80,40,160])}catch(e){}}
   if(phaseT>CI_END){czIn=null;setPhase('ready');}
 }
@@ -2206,7 +2206,7 @@ function czFarthest(){
   return{x:best%COLS,y:(best/COLS)|0};
 }
 function czHit(msg){
-  sfx('bossHit');
+  sfx('czHit');
   if(!cz||!cz.alive||cz.hitT>0)return false;
   cz.hp--;hitG=HIT_GRACE;musicRate();cz.hitT=1;shakeT=Math.max(shakeT,.3);updHud();
   if(cz.hp<=0){czDie('¡CÁNCER DESTRUIDO!');return true;}
@@ -2247,7 +2247,7 @@ function dropTumor(){
     tumors.push({i,t:0});burst(i%COLS,(i/COLS)|0,['#8a0f1c','#d0283c']);sfx('alert');return;}
 }
 function czEmerge(len,hp){
-  for(const s of cz.body)burst(s.x,s.y,['#8a0f1c','#2a0006','#ff6b81']);sfx('mal');
+  for(const s of cz.body)burst(s.x,s.y,['#8a0f1c','#2a0006','#ff6b81']);
   const eaten=cz.eaten,old=cz.body.slice(),tumT0=cz.tumT||TUMOR_EVERY;cz.body=[];czRebuild();
   metastasis(old,CZ_HP-hp);
   const p=czFarthest();
@@ -2288,7 +2288,7 @@ function updateCancer(dt){
   cz.inv=Math.max(0,cz.inv-dt);cz.hitT=Math.max(0,(cz.hitT||0)-dt);
   cz.tumT=(cz.tumT==null?TUMOR_EVERY:cz.tumT)-dt;if(cz.tumT<=0&&!cz.hole){cz.tumT=TUMOR_EVERY;dropTumor();}
   for(const q of tumors)q.t+=dt;
-  if(cz.hole){cz.hole.t+=dt;if(cz.hole.t>2.4)cz.hole=null;}
+  if(cz.hole){cz.hole.t+=dt;if(!cz.hole.snd&&cz.hole.t>=.3){cz.hole.snd=true;sfx('czBack');}if(cz.hole.t>2.4)cz.hole=null;}
   if(cz.scared){cz.scaredT+=dt;const hd=cz.body[0],h=snake[0];const f=cz.fleeTo;if((f&&Math.abs(hd.x-f.x)+Math.abs(hd.y-f.y)<=1)||cz.scaredT>5){cz.scared=false;cz.calmT=4;}}
   if(cz.calmT>0)cz.calmT-=dt; // ya lejos: unos segundos a su ritmo antes de volver a cazar
   if(cz.frz>0)cz.frz-=dt;
@@ -4207,14 +4207,15 @@ window.addEventListener('keydown',e=>{
 });
 
 /* ---------------- sonido ----------------
-   Efectos propios hechos con código (Audio/SFX/serpiente/); la música, creada en Suno, está en Audio/Musica/serpiente_*.mp3.
+   Efectos hechos con código o creados en Suno (Audio/SFX/serpiente/); la música, creada en Suno, está en Audio/Musica/serpiente_*.mp3.
    Si un archivo no carga, se usa un sonido sintetizado de respaldo. */
 const SND={dot:['SFX/serpiente/comer.mp3',.45,.35],power:['SFX/serpiente/poder.mp3',.8],eat:['SFX/serpiente/tragar.mp3',.8],
   trap:['SFX/serpiente/atrapar.mp3',.8],bien:['SFX/serpiente/algo_bueno.mp3',.6],mal:['SFX/serpiente/algo_malo.mp3',.7],
   boss:['SFX/serpiente/jefe_ataca.mp3',.9],ok:['SFX/serpiente/respuesta_bien.mp3',.9],bad:['SFX/serpiente/respuesta_mal.mp3',.9],
   over:['SFX/serpiente/fin.mp3',.9],win:['SFX/serpiente/victoria.mp3',.9],
   good:['SFX/serpiente/bonus.mp3',.7],alert:['SFX/serpiente/alerta.mp3',.5],shot:['SFX/serpiente/disparo.mp3',.45],stun:['SFX/serpiente/escudo.mp3',.6],
-  kill:['SFX/serpiente/eliminar.mp3',.8],bossHit:['SFX/serpiente/golpe_jefe.mp3',.9],bossDie:['SFX/serpiente/jefe_muere.mp3',1],bossIn:['SFX/serpiente/jefe_aparece.mp3',.9]};
+  kill:['SFX/serpiente/eliminar.mp3',.8],bossHit:['SFX/serpiente/golpe_jefe.mp3',.9],bossDie:['SFX/serpiente/jefe_muere.mp3',1],bossIn:['SFX/serpiente/jefe_aparece.mp3',.9],
+  czIn:['SFX/serpiente/cancer_entra.mp3',.9],czHit:['SFX/serpiente/golpe_cancer.mp3',.9],bossBack:['SFX/serpiente/jefe_vuelve.mp3',.7],czBack:['SFX/serpiente/cancer_vuelve.mp3',.8]};
 const sndBuf={};let ac=null,dotAlt=0,sndLoaded=false,lastDot=0;
 // si el juego se abre fuera de su carpeta (por ejemplo, en un enlace de prueba), los audios se piden a la página publicada
 const AUDIO_WEB='https://inmersa-dev.github.io/INMERSA/juegos/';
@@ -4281,6 +4282,7 @@ function sfx(n){
   else if(n==='die'){ // choque: golpe seco, crujido y un tono que cae
     noise(.22,.55,1400,180);tone(170,.24,'sine',.6,38);tone(95,.3,'square',.12,30);tone(420,.6,'triangle',.13,80,.16);noise(.1,.2,3000,900,.09);}
   else if(n==='win'){[523,659,784,1046,1318].forEach((f,i)=>tone(f,.22,'triangle',.09,0,i*.1));}
+  else if(n==='bossBack'||n==='czBack'){tone(60,.6,'sawtooth',.09,190);}
   else if(n==='boss'){tone(90,1.2,'sawtooth',.09,40);tone(180,1,'square',.04,60,.1);}
   else if(n==='bien'){tone(180,.12,'sine',.08,420);tone(880,.18,'triangle',.05,0,.06);}
   else if(n==='mal'){tone(300,.22,'sine',.09,90);}
@@ -4289,8 +4291,8 @@ function sfx(n){
   else if(n==='alert'){tone(160,.25,'sawtooth',.05,110);}
   else if(n==='stun'){tone(900,.2,'sine',.06,300);}
   else if(n==='kill'){tone(400,.3,'square',.06,60);}
-  else if(n==='bossHit'){tone(120,.4,'square',.1,50);tone(600,.2,'sawtooth',.05,200);}
-  else if(n==='bossDie'||n==='bossIn'){tone(80,1.4,'sawtooth',.1,30);}
+  else if(n==='bossHit'||n==='czHit'){tone(120,.4,'square',.1,50);tone(600,.2,'sawtooth',.05,200);}
+  else if(n==='bossDie'||n==='bossIn'||n==='czIn'){tone(80,1.4,'sawtooth',.1,30);}
   else if(n==='ok'){[523,659,784].forEach((f,i)=>tone(f,.14,'triangle',.08,0,i*.07));}
   else if(n==='bad'||n==='over'){tone(300,.5,'sawtooth',.06,90);}
 }
