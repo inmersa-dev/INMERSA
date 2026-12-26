@@ -926,7 +926,7 @@ let jaunT=0,bad=new Uint8Array(1),cysts=[];const JAUN_TIME=3,JAUN_SLOW=1.45,BAD_
 // cápsula: la primera de cada nivel sale a los CAPS_FIRST s de juego; luego cada HELMET_EVERY puntos
 const CAPS_FIRST=45;let capsFirst=false;
 let helmetT=0,helmetNext=HELMET_EVERY,fireT=0,pshots=[];
-/* casco que dispara (desde el 2.º órgano, prueba): sale 1 vez por nivel a los GUN_AT s.
+/* casco que dispara (desde el nivel 4 del Corazón, prueba): sale 1 vez por nivel a los GUN_AT s.
    Mientras dura, la serpiente dispara sola hacia el frente: paraliza patógenos, rompe corazas,
    quita media vida al jefe y un segmento al cáncer. */
 const GUN=9,GUN_TIME=8,GUN_AT=40;let gunT=0,gunDone=false;
@@ -2043,7 +2043,7 @@ function update(dt){
     const alive=enemies.filter(e=>e.state!=='dead'&&DEF[e.tp.id]).map(e=>DEF[e.tp.id]);
     const any=[ANTIBODY,NEUTRO,EOSINO].some(k=>boardHas(k)||FR[k]>0);
     if(any||!alive.length)defT=DEF_EVERY;else{defT-=dt;if(defT<=0){defT=DEF_EVERY;spawnAntibody([alive[(Math.random()*alive.length)|0]]);}}}
-  if(!gunDone&&T>=GUN_AT&&LV.organ&&LV.organ!=='corazon'){gunDone=true;spawnAntibody([GUN]);}
+  if(!gunDone&&T>=GUN_AT&&((LV.organ&&LV.organ!=='corazon')||LV.n>=4)){gunDone=true;spawnAntibody([GUN]);}
   if(atpNext<ATP_AT.length&&T>=ATP_AT[atpNext]&&!LV.cancer){atpNext++;spawnAntibody([ATP]);}
   if(!capsFirst&&T>=CAPS_FIRST){capsFirst=true;helmetNext=Math.max(helmetNext,score+HELMET_EVERY);spawnAntibody([HELMET]);}
   updHelmet(dt);if(phase!=='playing')return;
