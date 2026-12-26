@@ -118,6 +118,16 @@ h2{font-size:26px;font-weight:900;margin-bottom:6px}
 .btn.lock{opacity:.4}
 .adbox{margin:8px 0 16px;padding:38px 12px;border:2px dashed rgba(255,255,255,.25);border-radius:14px;font-weight:800;font-size:18px;color:#ffe9ee}.adbox small{font-size:12px;opacity:.7;font-weight:700}
 .btn:disabled{opacity:.55}
+/* historia y retos */
+.face{width:min(120px,17vh);margin:0 auto 6px}.face svg{width:100%;display:block}
+.ecgl{width:100%;height:30px;display:block;margin:0 0 8px}.ecgl path{fill:none;stroke:#4dff9a;stroke-width:2.500;stroke-linejoin:round;stroke-dasharray:520;animation:ecgl 2.6s linear infinite}
+@keyframes ecgl{from{stroke-dashoffset:520}70%,to{stroke-dashoffset:0}}
+.st1,.st2{font-size:16px;line-height:1.4;color:#ffe9ee;margin:0 0 8px;animation:stIn .6s both .3s}.st2{animation-delay:1.1s;color:#ffd479}
+@keyframes stIn{from{opacity:0;transform:translateY(8px)}}
+.srule{display:flex;align-items:center;gap:10px;text-align:left;font-size:14px;font-weight:800;line-height:1.3;background:rgba(255,255,255,.08);border-radius:12px;padding:9px 12px;margin:6px 0 16px;animation:stIn .6s both 1.8s}.srule span{font-size:22px}
+.news{display:flex;align-items:center;gap:10px;text-align:left;font-size:14px;line-height:1.35;color:#ffe9ee;margin:8px 0 10px}.news .face{flex:0 0 54px;width:54px;margin:0}
+.reto{font-size:13px;font-weight:800;line-height:1.3;border-radius:12px;padding:8px 12px;margin:0 0 12px;background:rgba(255,255,255,.07);color:#cfe}.reto.on{background:rgba(255,212,121,.2);color:#ffd479}
+@media (prefers-reduced-motion:reduce){.st1,.st2,.srule,.ecgl path{animation:none}}
 /* neón */
 .mon{flex-shrink:0}
 #ecg{width:44px}
@@ -1272,7 +1282,7 @@ function resetActors(){
     if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
     const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0,armor:tp.armor|0}});
-  shots=[];pshots=[];helmetT=0;invT=0;invCd=0;jaunT=0;cysts=[];boostT=0;weakT=0;bioClear();spendT=0;turboT=0;fuelT=0;gunT=0;waves=[];waveN=0;starT=0;clump=null;for(const e of enemies)e.cl=false;
+  shots=[];pshots=[];helmetT=0;invT=0;invCd=0;jaunT=0;cysts=[];boostT=0;weakT=0;bioClear();spendT=0;turboT=0;fuelT=0;gunT=0;waves=[];waveN=0;starT=0;clump=null;for(const e of enemies)e.cl=false;ru.wind=0;ru.pool=null;ru.beat=9;if(LV.organ==='estomago')ru.next=Math.max(ru.next,3);if(LV.organ!=='higado')ru.t=0;
   if(LV.cancer)czReset();
   if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=DNA_FIRST;boss.dna=null;boss.armed=false;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
 }
@@ -1282,7 +1292,7 @@ function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i
 function newGame(li,keepScore){
   levelIdx=li|0;LV=LEVELS[levelIdx];ETYPES=LV.enemies;MAP=LV.map;introShow=true;cz=null;bonusDone=false;
   buildLevel();layout();
-  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;atpNext=0;defT=DEF_EVERY;turboT=0;fuelT=0;gunDone=false;gunT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
+  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;atpNext=0;defT=DEF_EVERY;turboT=0;fuelT=0;gunDone=false;gunT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;ch=CH0();ruleReset();
   resetActors();
   czIn=null;if(LV.cancer&&cz)czIntroStart();else setPhase('ready');updHud();updMusic();
 }
@@ -1321,18 +1331,18 @@ function stepPlayer(){
   snake.unshift({x:nx,y:ny});
   if(growing)grow--;else snake.pop();
   rebuildOcc();
-  const i=idx(nx,ny);
-  if(dots[i]===1&&bad[i]){bad[i]=0;if(!(FR[ANTIBODY]>0)&&helmetT<=0){jaunT=JAUN_TIME;floatText(nx,ny-1,'¡ICTERICIA!','#ffe04a');try{navigator.vibrate&&navigator.vibrate([30,30,30])}catch(err){}}}
+  const i=idx(nx,ny);eatRegen(nx,ny);if(dots[i]===1&&ru.wind&&windMul(dir)<1)ch.wind++;
+  if(dots[i]===1&&bad[i]){bad[i]=0;ch.jaun++;if(!(FR[ANTIBODY]>0)&&helmetT<=0){jaunT=JAUN_TIME;floatText(nx,ny-1,'¡ICTERICIA!','#ffe04a');try{navigator.vibrate&&navigator.vibrate([30,30,30])}catch(err){}}}
   if(dots[i]===1){dots[i]=0;dotsLeft--;score+=10;eatenCount++;if(eatenCount%DOTS_PER_GROW===0)grow++;sfx('dot');sparkle(nx,ny,'#ffd479',4);}
   else if(dots[i]===GUN){dots[i]=0;score+=50;gunT=GUN_TIME;fireT=.15;floatText(nx,ny-1,'¡CASCO!','#d8e6ff');sparkle(nx,ny,'#d8e6ff',16);sfx('power');}
   else if(dots[i]===WAVE||dots[i]===STAR||dots[i]===MAG){const k=dots[i];dots[i]=0;score+=50;startSpecial(k,nx,ny);}
   else if(dots[i]===ATP){dots[i]=0;score+=50;eatATP(nx,ny);}
   else if(dots[i]===HELMET){dots[i]=0;score+=50;freezeAll();floatText(nx,ny,'¡TODOS QUIETOS!','#d8e6ff');sparkle(nx,ny,'#d8e6ff',16);sfx('power');}
   else if(dots[i]>=2){const k=dots[i];dots[i]=0;score+=50;grow+=2;startFright(k);sparkle(nx,ny,'#ffffff',14);}
-  {const q=cysts.findIndex(c=>c.x===nx&&c.y===ny);if(q>=0){cysts.splice(q,1);score+=100;floatText(nx,ny-1,'¡QUISTE! +100','#fff4c8');sparkle(nx,ny,'#fff4c8',12);sfx('pop');}}
+  {const q=cysts.findIndex(c=>c.x===nx&&c.y===ny);if(q>=0){cysts.splice(q,1);ch.cyst++;score+=100;floatText(nx,ny-1,'¡QUISTE! +100','#fff4c8');sparkle(nx,ny,'#fff4c8',12);sfx('pop');}}
   for(const e of enemies)if(e.state==='active'&&e.x===nx&&e.y===ny){if(e.fright||e.tp.weak||e.cl)hitEnemy(e);else return die();}
   if(bossMode&&boss&&boss.dna&&boss.dna.i===i)eatDNA(nx,ny);
-  {const q=spores.findIndex(o=>o.x===nx&&o.y===ny);if(q>=0){spores.splice(q,1);score+=20;sparkle(nx,ny,'#ffffff',10);sfx('dot');}}
+  {const q=spores.findIndex(o=>o.x===nx&&o.y===ny);if(q>=0){spores.splice(q,1);ch.spore++;score+=20;sparkle(nx,ny,'#ffffff',10);sfx('dot');}}
   if(bossMode&&boss&&boss.state==='active')bossTouch();
   updHud();
   if(dotsLeft<=0&&!bossMode&&!LV.cancer&&phase==='playing')startBoss();
@@ -1372,7 +1382,7 @@ function drawGulps(pts,lift,w,rgb){
     ctx.globalAlpha=ga*.6;ctx.fillStyle=q.c;ctx.beginPath();ctx.ellipse(0,0,r*.8,r*.6,0,0,7);ctx.fill();ctx.globalAlpha=ga;ctx.restore();}}
 function eatEnemy(e){
   bite(colorOf(e));
-  combo++;const cmb=e.stunT>0&&!(e.crackT>T);const pts=200*Math.pow(2,combo-1)*(cmb?2:1);score+=pts;grow++;
+  combo++;const cmb=e.stunT>0&&!(e.crackT>T);ch.combo=Math.max(ch.combo,combo);if(cmb&&e.fright)ch.cmb++;if(e.cl)ch.mag++;if(starT>0)ch.star++;const pts=200*Math.pow(2,combo-1)*(cmb?2:1);score+=pts;grow++;
   // los letreros van a un lado para que se vea la boca
   const sd=e.x>COLS/2?-1:1;floatText(e.x+(dir.y?1.7*sd:0),e.y-(dir.x?1.1:0),(cmb?'¡COMBO! ':'')+'+'+pts,cmb?'#ffe14a':'#8ff5e6');
   const pn=pows.length;burst(e.x,e.y,['#bcd4ff','#ffffff','#8fb8ff']);if(pows.length>pn){const w=pows[pn];if(dir.y)w.x=Math.max(C*1.5,Math.min(W-C*1.5,w.x-C*1.9*sd));else w.y+=C*1.6;}
@@ -1419,12 +1429,12 @@ function hitEnemy(e){
   eatEnemy(e);
 }
 function killTrapped(e){
-  score+=500;floatText(e.x,e.y,'¡ENCERRADO! +500','#ffd479');burst(e.x,e.y,[colorOf(e),'#ffffff','#ffd479']);
+  ch.trap++;  score+=500;floatText(e.x,e.y,'¡ENCERRADO! +500','#ffd479');burst(e.x,e.y,[colorOf(e),'#ffffff','#ffd479']);
   e.state='dead';e.respawnAt=Infinity;e.fright=false;e.trapT=0;sfx('trap');updHud();
 }
 function die(){
   if(phase!=='playing')return;
-  setPhase('dying');sfx('die');
+  ch.die++;setPhase('dying');sfx('die');
   try{navigator.vibrate&&navigator.vibrate(180)}catch(e){}
   const h=snake[0];burst(h.x,h.y,['#2fd3c2','#8ff5e6','#ffffff']);
 }
@@ -1440,18 +1450,19 @@ function endGame(won){
   const o=ORG[LV.organ];
   if(won){
     let st='';for(let i=0;i<3;i++)st+=i<stars?'<b>★</b>':'★';
+    chkReto(true);const S0=STORY[o.id],news=S0?`<div class="news"><div class="face">${faceSVG(o.id,true)}</div><div>${S0.end[LV.n-1]}</div></div>`:'',R0=RETO[lvKey(LV)],reto=R0?`<div class="reto${retoDone(LV)?' on':''}">🏅 ${retoDone(LV)?'Reto logrado':'Reto'}: ${R0[0]}</div>`:'';
     const pos=o.lv.indexOf(levelIdx),key=o.id+'-'+LV.n,more=pos<o.lv.length-1;
     save.stars[key]=Math.max(save.stars[key]|0,stars);
     if(more)save.prog[o.id]=Math.max(save.prog[o.id]|0,pos+2);
     else save.saved[o.id]=true;
     store();
-    if(more)showCard(`<div class="tag">${o.name.toUpperCase()} · NIVEL ${LV.n}</div><h2>${LV.bossDone}</h2><div class="stars">${st}</div><div class="big">${score}</div><div class="rec">${rec?'¡Nuevo récord!':'Récord: '+best}</div>
+    if(more)showCard(`<div class="tag">${o.name.toUpperCase()} · NIVEL ${LV.n}</div><h2>${LV.bossDone}</h2><div class="stars">${st}</div>${news}<div class="rec">${score} puntos${rec?' · ¡récord!':''}</div>${reto}
       <button class="btn" data-act="next">SIGUIENTE NIVEL</button><button class="btn sec" data-act="play">REPETIR NIVEL ${LV.n}</button><button class="btn sec" data-act="map">MAPA</button>`);
     else{
       // el órgano queda salvado y se suma al cuerpo
-      showCard(`<div class="tag">${o.name.toUpperCase()} SALVADO</div><h2>¡Salvaste ${o.the}!</h2>
+      showCard(`<div class="tag">${o.name.toUpperCase()} SALVADO</div><h2>¡Salvaste a ${S0?S0.who:o.the}!</h2>
         <div class="bodybox sm">${bodySVG({fresh:o.id})}</div>
-        <div class="stars">${st}</div><div class="rec">${savedCount()}/${ORGANS.length} órganos · ${score} puntos${rec?' · ¡récord!':''}</div>
+        <div class="stars">${st}</div>${news}<div class="rec">${savedCount()}/${ORGANS.length} órganos · ${score} puntos${rec?' · ¡récord!':''}</div>${reto}
         <button class="btn" data-act="profile">MI CUERPO</button><button class="btn sec" data-act="map">MAPA</button>`);
     }
   }else{
@@ -1947,6 +1958,7 @@ function updateBoss(dt){
     {const h=snake[0],dx=h.x-(boss.x+.5),dy=h.y-(boss.y+.5);boss.ramDir=Math.abs(dx)>=Math.abs(dy)?{x:Math.sign(dx)||1,y:0}:{x:0,y:Math.sign(dy)||1};}}else{boss.acc=0;return;}}
   const fury=1-BOSS_FURY*Math.max(0,LV.bossHp-boss.hp);
   const st=fl?BOSS_FLEE:boss.dash>0?RAM_STEP:LV.bossSpeed*fury;
+  if(boss.holdT>0){boss.holdT-=dt;return;} // latido
   boss.acc+=dt;
   while(boss.acc>=st&&phase==='playing'&&boss.state==='active'){boss.acc-=st;stepBoss();if(boss.dash>0&&--boss.dash===0)boss.ramT=RAM_EVERY;}
   const has=bossPowers().some(boardHas);
@@ -2091,7 +2103,7 @@ function czRegion(sx,sy,limit){
 // a ratos el cáncer intenta rodearte: da vueltas a tu alrededor para encerrarte con su cuerpo
 const CZ_HUNT_EVERY=16,CZ_HUNT_TIME=9;
 // tras un golpe huye muy rápido hasta quedar lejos; luego vuelve a su ritmo
-function czSpeed(){return cz.scared?CZ_RUN:FR[NK]>0?CZ_FLEE:czHunting()?CZ_HUNTSTEP:CZ_STEP;}
+function czSpeed(){return(cz.scared?CZ_RUN:FR[NK]>0?CZ_FLEE:czHunting()?CZ_HUNTSTEP:CZ_STEP)*windMul(cz.dir);}
 // la primera cacería empieza a los pocos segundos y, una vez empezada, ya no para
 // (solo se interrumpe mientras huye de un golpe o tienes la célula NK)
 let czHuntOn=false;
@@ -2308,13 +2320,104 @@ function freezeAll(){
 // el disparo paraliza y rompe corazas; al que ya está paralizado, un segundo disparo lo elimina
 function shotEnemy(e){
   if(e.armor>0){e.armor--;floatText(e.x,e.y,'¡CORAZA ROTA!','#ffe08a');e.stunT=Math.max(e.stunT||0,STUN_TIME);shards(e.x,e.y);sparkle(e.x,e.y,'#d8e6ff',10);sfx('pop');return;}
-  if(e.stunT>0){score+=200;floatText(e.x,e.y,'¡ELIMINADO! +200','#d8e6ff');burst(e.x,e.y,[colorOf(e),'#ffffff','#d8e6ff']);
+  if(e.stunT>0){ch.shot++;score+=200;floatText(e.x,e.y,'¡ELIMINADO! +200','#d8e6ff');burst(e.x,e.y,[colorOf(e),'#ffffff','#d8e6ff']);
     e.state='dead';e.respawnAt=Infinity;e.fright=false;e.stunT=0;e.trapT=0;sfx('kill');return;}
   floatText(e.x,e.y,'¡PARALIZADO!','#d8e6ff');e.stunT=STUN_TIME;sparkle(e.x,e.y,'#d8e6ff',10);sfx('stun');
 }
 function shotCancer(x,y,k){
   if(cz.body.length>3){cz.body.length=Math.max(3,cz.body.length-k);cz.prev.length=Math.min(cz.prev.length,cz.body.length);score+=50*k;sparkle(x,y,'#d8e6ff',10);sfx('pop');czRebuild();}
   else czHit('¡DISPARO!'); // ya al mínimo: cuenta como golpe
+}
+/* ---------------- retos ----------------
+   Uno por nivel, opcional. La primera vez es secreto: se descubre al lograrlo o al ganar el nivel.
+   end:true = solo se puede saber al ganar. */
+let ch={};const CH0=()=>({die:0,combo:0,trap:0,cmb:0,shot:0,spore:0,wind:0,wave:0,acid:0,acidMe:0,mag:0,jaun:0,cyst:0,star:0});
+const RETO={
+  'corazon-1':['Come 2 virus con un solo anticuerpo',()=>ch.combo>=2],'corazon-2':['Encierra una bacteria con tu cuerpo',()=>ch.trap>=1],
+  'corazon-3':['Come un patógeno paralizado con su defensa puesta',()=>ch.cmb>=1],'corazon-4':['Elimina un parásito con el casco',()=>ch.shot>=1],
+  'corazon-5':['Cómete 3 esporas del jefe',()=>ch.spore>=3],
+  'pulmones-1':['Come 25 nutrientes con el viento a favor',()=>ch.wind>=25],'pulmones-2':['Come 3 neumococos con una sola defensa',()=>ch.combo>=3],
+  'pulmones-3':['Gana sin perder ninguna vida',()=>!ch.die,true],'pulmones-4':['Alcanza a 2 patógenos con una sola onda',()=>ch.wave>=2],
+  'pulmones-5':['Gana con el pulmón a más del 60 %',()=>orgHP>60,true],
+  'estomago-1':['Haz que 2 patógenos pisen el ácido',()=>ch.acid>=2],'estomago-2':['Encierra una salmonella con tu cuerpo',()=>ch.trap>=1],
+  'estomago-3':['Gana sin pisar el ácido',()=>!ch.acidMe,true],'estomago-4':['Cómete a 3 pegados con el imán',()=>ch.mag>=3],
+  'estomago-5':['Gana sin perder ninguna vida',()=>!ch.die,true],
+  'higado-1':['Gana sin comer comida contaminada',()=>!ch.jaun,true],'higado-2':['Come 3 virus con una sola defensa',()=>ch.combo>=3],
+  'higado-3':['Cómete 3 quistes',()=>ch.cyst>=3],'higado-4':['Cómete a 3 con la vacuna puesta',()=>ch.star>=3],
+  'higado-5':['Gana con el hígado a más del 60 %',()=>orgHP>60,true]};
+const lvKey=L=>L.organ+'-'+L.n,retoDone=L=>!!(save.retos&&save.retos[lvKey(L)]);
+function chkReto(won){
+  const r=RETO[lvKey(LV)];if(!r||retoDone(LV)||(r[2]&&!won)||!r[1]())return;
+  save.retos={...(save.retos||{}),[lvKey(LV)]:1};store();
+  if(!won){const h=snake[0];floatText(COLS/2-.5,Math.max(1.5,h.y>ROWS/2?ROWS*.25:ROWS*.7),stars(LV.organ,LV.n)?'🏅 ¡RETO LOGRADO!':'🏅 ¡RETO SECRETO!','#ffd479');sfx('win');sparkle(h.x,h.y,'#ffd479',20);}
+}
+/* ---------------- regla propia de cada órgano ----------------
+   corazón: cada latido frena a los patógenos un instante
+   pulmones: inhala (el aire baja) y exhala (sube); a favor vas rápido, en contra lento, tú y ellos
+   estómago: charcos de ácido que frenan a quien los pisa, tú o ellos
+   hígado: brota una célula regeneradora que devuelve una vida */
+const BEAT_EVERY=7,BEAT_HOLD=.8,WIND_CALM=5,WIND_BLOW=4,WIND_FAST=.82,WIND_SLOW=1.2;
+const ACID_FIRST=8,ACID_REST=6,ACID_WARN=1.6,ACID_ON=6,ACID_STUN=2,REGEN_FIRST=25,REGEN_EVERY=30,REGEN_LIFE=8;
+let ru={t:0,beat:9,wind:0,pool:null,cell:null,next:0};
+function ruleReset(){ru={t:0,beat:9,wind:0,pool:null,cell:null,next:LV.organ==='estomago'?ACID_FIRST:REGEN_FIRST};}
+const windMul=d=>!ru.wind||!d||!d.y?1:d.y===ru.wind?WIND_FAST:WIND_SLOW;
+const enemyStep=e=>e.tp.speed*(e.fright?1.6:1)*windMul(e.dir);
+const inPool=(x,y)=>!!ru.pool&&ru.pool.t>=ACID_WARN&&ru.pool.cells.some(c=>c.x===x&&c.y===y);
+function updRule(dt){
+  const h=snake[0],o=LV.organ;ru.t+=dt;ru.beat+=dt;
+  if(o==='corazon'){
+    if(ru.t>=BEAT_EVERY){ru.t=0;ru.beat=0;sfx('beat');
+      for(const e of enemies)if(e.state==='active')e.holdT=BEAT_HOLD;if(boss&&boss.state==='active'&&!(boss.dash>0))boss.holdT=BEAT_HOLD*.6;}
+  }else if(o==='pulmones'){
+    const u=ru.t%(2*(WIND_CALM+WIND_BLOW)),k=u<WIND_CALM?0:u<WIND_CALM+WIND_BLOW?1:u<2*WIND_CALM+WIND_BLOW?0:-1;
+    if(k!==ru.wind){ru.wind=k;ru.wt=0;if(k)tone(k>0?170:260,1.4,'sine',.05,k>0?260:150);}
+    ru.wt=(ru.wt||0)+dt;
+  }else if(o==='estomago'){
+    if(ru.pool){const p=ru.pool;p.t+=dt;if(p.t>ACID_WARN+ACID_ON){ru.pool=null;ru.next=ACID_REST;}
+      else if(p.t>=ACID_WARN){
+        if(!p.on){p.on=true;sfx('pop');}
+        for(const e of enemies)if(e.state==='active'&&!e.cl&&!p.hit.has(e)&&inPool(e.x,e.y)){p.hit.add(e);e.stunT=Math.max(e.stunT||0,ACID_STUN);ch.acid++;floatText(e.x,e.y-1,'¡ÁCIDO!','#d4ff4a');sparkle(e.x,e.y,'#d4ff4a',10);sfx('stun');}
+        if(boss&&boss.state==='active'&&!p.hit.has(boss)&&!(boss.dash>0)&&bossCells(boss.x,boss.y).some(c=>inPool(c[0],c[1]))){p.hit.add(boss);boss.frz=Math.max(boss.frz||0,1.5);floatText(boss.x+.5,boss.y-1,'¡ÁCIDO!','#d4ff4a');sfx('stun');}
+        if(cz&&cz.alive&&!(cz.inv>0)&&!p.hit.has(1)&&inPool(cz.body[0].x,cz.body[0].y)){p.hit.add(1);cz.frz=Math.max(cz.frz||0,1.5);floatText(cz.body[0].x,cz.body[0].y-1,'¡ÁCIDO!','#d4ff4a');sfx('stun');}
+        if(!p.hit.has(0)&&inPool(h.x,h.y)&&!(FR[ANTIBODY]>0)){p.hit.add(0);ch.acidMe++;weakT=WEAK_TIME;floatText(h.x,h.y-1,'¡ÁCIDO!','#d4ff4a');sparkle(h.x,h.y,'#d4ff4a',10);sfx('bad');try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}}}
+    else if((ru.next-=dt)<=0){let c=null;
+      for(let k=0;k<40&&!c;k++){const x=1+(Math.random()*(COLS-3)|0),y=1+(Math.random()*(ROWS-2)|0),cells=[];
+        for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1]])if(inB(x+a,y+b)&&!walls[idx(x+a,y+b)])cells.push({x:x+a,y:y+b});
+        if(cells.length>=5&&cells.every(q=>Math.abs(q.x-h.x)+Math.abs(q.y-h.y)>=4))c=cells;}
+      if(c)ru.pool={cells:c,t:0,on:false,hit:new Set()};else ru.next=1;}
+  }else if(o==='higado'){
+    if(ru.cell){ru.cell.t+=dt;if(ru.cell.t>REGEN_LIFE){ru.cell=null;ru.next=REGEN_EVERY;}}
+    else if((ru.next-=dt)<=0){const f=[];
+      for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const i=idx(x,y);if(!walls[i]&&!occ[i]&&!cocc[i]&&dots[i]<2&&!bossHas(x,y)&&Math.abs(x-h.x)+Math.abs(y-h.y)>=5)f.push({x,y});}
+      if(f.length){const q=f[Math.random()*f.length|0];ru.cell={...q,t:0};sparkle(q.x,q.y,'#7dffb0',12);sfx('good');}else ru.next=1;}
+  }
+  chkReto(false);
+}
+function eatRegen(x,y){
+  if(!ru.cell||ru.cell.x!==x||ru.cell.y!==y)return;ru.cell=null;ru.next=REGEN_EVERY;
+  if(lives<3){lives++;floatText(x,y-1,'¡+1 VIDA!','#7dffb0');}else{score+=300;floatText(x,y-1,'+300','#7dffb0');}
+  sparkle(x,y,'#7dffb0',18);sfx('power');
+}
+function drawRuleUnder(t){ // debajo de los personajes
+  if(phase==='menu')return;
+  if(ru.beat<1.1&&LV.organ==='corazon'){const x=ox+C*COLS/2,y=oy+C*ROWS/2;ctx.save();ctx.beginPath();ctx.rect(ox,oy,C*COLS,C*ROWS);ctx.clip();
+    for(const d of[0,.2]){const u=(ru.beat-d)/.85;if(u<=0||u>=1)continue;ctx.globalAlpha=.6*(1-u);ctx.beginPath();ctx.arc(x,y,C*(1+u*11),0,7);ctx.strokeStyle='rgb(255,90,120)';ctx.lineWidth=C*.5*(1-u)+1;ctx.stroke();}
+    ctx.restore();}
+  if(ru.wind){const k=Math.min(1,ru.wt*2,(WIND_BLOW-ru.wt)*2);if(k>0){ctx.save();ctx.beginPath();ctx.rect(ox,oy,C*COLS,C*ROWS);ctx.clip();ctx.lineCap='round';const HH=ROWS+5;
+    for(let i=0;i<22;i++){const x=ox+C*(((i*7.3)%COLS)+.2),l=C*(1.4+(i%4)*.6),v=7+(i%5)*1.6,p=((ru.wt*v+i*5.7)%HH)-2,y=oy+C*(ru.wind>0?p:ROWS-p);
+      ctx.strokeStyle=COMIC?'#fff6e2':'#d6f4ff';ctx.globalAlpha=(.34+.16*(i%3))*k;ctx.lineWidth=C*(i%3?.09:.15);ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+Math.sin(t*3+i)*C*.25,y-ru.wind*l/2,x,y-ru.wind*l);ctx.stroke();}
+    // flechas grandes que muestran hacia dónde sopla
+    ctx.lineJoin='round';for(const fx of[.2,.5,.8])for(let j=0;j<2;j++){const p=((ru.wt*6+j*ROWS/2+fx*5)%(ROWS+2))-1,x=ox+C*COLS*fx,y=oy+C*(ru.wind>0?p:ROWS-p),q=ru.wind*C*.32;ctx.globalAlpha=.5*k;ctx.strokeStyle=COMIC?'#fff6e2':'#d6f4ff';ctx.lineWidth=C*.17;ctx.beginPath();ctx.moveTo(x-C*.5,y-q);ctx.lineTo(x,y+q);ctx.lineTo(x+C*.5,y-q);ctx.stroke();}
+    ctx.restore();}}
+  if(ru.pool){const p=ru.pool,w=p.t<ACID_WARN,k=w?p.t/ACID_WARN:Math.min(1,(ACID_WARN+ACID_ON-p.t)*2),blob=(g)=>{ctx.beginPath();for(const c of p.cells){const x=ox+(c.x+.5)*C,y=oy+(c.y+.5)*C,r=C*(.62+.05*Math.sin(t*4+c.x*2+c.y))*g;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,7);}};
+    ctx.save();if(w){ctx.globalAlpha=.25+.25*Math.sin(t*14);ctx.fillStyle='#d4ff4a';blob(.5+.5*k);ctx.fill();}
+    else{ctx.globalAlpha=k;ctx.fillStyle=COMIC?'#0e070a':NEON?'#d4ff4a':'#5a7a10';blob(1.14);ctx.fill();ctx.fillStyle=NEON&&!COMIC?'#26380a':'#a8d82a';blob(1);ctx.fill();ctx.fillStyle=NEON&&!COMIC?'rgba(170,230,40,.35)':'#c8f04a';blob(.72);ctx.fill();}
+    for(const c of p.cells)for(let j=0;j<2;j++){const u=(t*.8+c.x*.37+c.y*.61+j*.5)%1,x=ox+(c.x+.25+j*.5)*C,y=oy+(c.y+.8-u*.7)*C;ctx.globalAlpha=k*(1-u);ctx.fillStyle='#f4ffc0';ctx.beginPath();ctx.arc(x,y,C*(.05+.07*u),0,7);ctx.fill();}
+    ctx.restore();}
+  if(ru.cell&&!(ru.cell.t>REGEN_LIFE-2&&((t*8|0)%2))){const x=ox+(ru.cell.x+.5)*C,y=oy+(ru.cell.y+.5)*C-C*.1+Math.sin(t*4)*C*.05,z=Math.min(1,ru.cell.t*3)*(1+.09*Math.sin(t*9));
+    glowPx(x,y,t,'rgba(125,255,176,.7)');ctx.save();ctx.translate(x,y);ctx.scale(z,z);const r=C*.44;ctx.beginPath();ctx.moveTo(0,r*.85);ctx.bezierCurveTo(-r*1.5,-r*.1,-r*.75,-r*1.05,0,-r*.35);ctx.bezierCurveTo(r*.75,-r*1.05,r*1.5,-r*.1,0,r*.85);ctx.closePath();
+    ctx.lineJoin='round';ctx.strokeStyle='#06281c';ctx.lineWidth=C*.14;ctx.stroke();ctx.fillStyle='#3fe08a';ctx.fill();ctx.strokeStyle='#d8ffe8';ctx.lineWidth=C*.04;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.fillRect(-r*.12,-r*.36,r*.24,r*.8);ctx.fillRect(-r*.4,-r*.08,r*.8,r*.24);ctx.restore();}
 }
 /* ---------------- poderes especiales ---------------- */
 function startSpecial(k,x,y){
@@ -2329,7 +2432,7 @@ function updSpecial(dt){
   if(waveN>0&&(waveT-=dt)<=0){waveN--;waveT=WAVE_EVERY;const h=snake[0];waves.push({x:h.x,y:h.y,dx:dir.x,dy:dir.y,d:0,hit:new Set()});sfx('shot');shakeT=Math.max(shakeT,.1);}
   for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.d+=WAVE_SPEED*dt;
     const inW=(x,y)=>{const a=(x-w.x)*w.dx+(y-w.y)*w.dy,b=Math.abs((x-w.x)*w.dy)+Math.abs((y-w.y)*w.dx);return b<=1&&a>0&&a<=w.d;};
-    for(const e of enemies)if(e.state==='active'&&!w.hit.has(e)&&inW(e.x,e.y)){w.hit.add(e);shotEnemy(e);}
+    for(const e of enemies)if(e.state==='active'&&!w.hit.has(e)&&inW(e.x,e.y)){w.hit.add(e);ch.wave=Math.max(ch.wave,w.n=(w.n||0)+1);shotEnemy(e);}
     if(boss&&boss.state==='active'&&!w.hit.has(boss)&&bossCells(boss.x,boss.y).some(c=>inW(c[0],c[1]))){w.hit.add(boss);shotBoss();}
     if(cz&&cz.alive&&!(cz.inv>0)&&!w.hit.has(1)){const q=cz.body.find(q=>inW(q.x,q.y));if(q){w.hit.add(1);shotCancer(q.x,q.y,2);}}
     updHud();if(phase!=='playing')return;
@@ -2531,7 +2634,7 @@ function update(dt){
   if(LV.cancer&&fast&&snake.length>START_LEN){spendT+=dt;if(spendT>=SPEND_EVERY){spendT=0;const tl=snake.pop();prev.pop();rebuildOcc();
       const i=idx(tl.x,tl.y);if(!dots[i]&&!cocc[i]){dots[i]=1;dotsLeft++;}sparkle(tl.x,tl.y,'#8ff5e6',5);}}
   else spendT=Math.max(0,spendT-dt);
-  acc+=dt;
+  curStep*=windMul(dir);acc+=dt;
   while(acc>=curStep&&phase==='playing'){acc-=curStep;if(stepPlayer()===true){acc=curStep;break;}}
   if(phase!=='playing')return;
   if(!bossMode&&!LV.cancer){
@@ -2542,6 +2645,7 @@ function update(dt){
   if(atpNext<ATP_AT.length&&T>=ATP_AT[atpNext]&&!LV.cancer&&unlocked('atp')){if(spawnAntibody([ATP]))atpNext++;}
   if(!capsFirst&&T>=CAPS_FIRST&&unlocked('caps')){if(spawnAntibody([HELMET])){capsFirst=true;helmetNext=Math.max(helmetNext,score+HELMET_EVERY);}}
   updHelmet(dt);if(phase!=='playing')return;
+  updRule(dt);
   if(LV.cancer){updateCancer(dt);if(phase==='playing')updEnemies(dt);return;}
   updCysts(dt);
   if(bossMode){updateBoss(dt);if(phase==='playing')updEnemies(dt);return;}
@@ -2564,11 +2668,12 @@ function updEnemies(dt){
   for(const e of enemies){
     if(e.state==='nest'){if(T>=e.releaseAt&&!occ[idx(e.x,e.y)]){e.state='active';e.born=T;e.acc=0;e.fright=frOn(e.tp.id);if(helmetT>0)e.stunT=helmetT;sfx('alert');sparkle(e.x,e.y,colorOf(e),10);}continue;}
     if(e.state==='dead'){if(T>=e.respawnAt){const c=nest[ETYPES.indexOf(e.tp)];if(!occ[idx(c.x,c.y)]){e.x=e.px=c.x;e.y=e.py=c.y;e.state='nest';e.releaseAt=T+1;}}continue;}
-    const st=e.tp.speed*(e.fright?1.6:1);
+    const st=enemyStep(e);
     if(e.tp.nausea){const h=snake[0];
       if(!frOn(e.tp.id)&&!e.cl&&helmetT<=0&&invCd<=0&&Math.max(Math.abs(e.x-h.x),Math.abs(e.y-h.y))<=1){invT=INV_TIME;invCd=INV_TIME+INV_REST;floatText(h.x,h.y-1,'¡MAREO!','#c6ff4a');sfx('pop');
         try{navigator.vibrate&&navigator.vibrate([30,30,30])}catch(err){}}}
     if(e.stunT>0){e.stunT-=dt;e.acc=0;}
+    else if(e.holdT>0)e.holdT-=dt; // latido
     else{e.acc+=dt;
     while(e.acc>=st&&phase==='playing'&&e.state==='active'){e.acc-=st;stepEnemy(e);}}
     if(e.state!=='active')continue;
@@ -2803,6 +2908,7 @@ function render(t){
   ctx.drawImage(boardCv,0,0);
   tilt(dpr);
   if(phase==='menu'){drawParticles();return;}
+  drawRuleUnder(t);
   // nutrientes y anticuerpos
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
     const v=dots[idx(x,y)];if(!v)continue;
@@ -2835,7 +2941,7 @@ function render(t){
   if(cz&&cz.alive&&!(cz.hole&&cz.inv>0)&&!(phase==='czIntro'&&!(czIn&&czIn.head)))drawCancer(phase==='playing'&&cz.inv<=0&&!(cz.frz>0)?Math.min(1,cz.acc/czSpeed()):(phase==='ready'?0:1),t);
   drawSnake(pt,t);
   drawClump(t);
-  for(const e of enemies)if(e.state==='active')if(e.cl&&clump)drawClumped(e,t);else drawEnemy(e,t,phase==='playing'?Math.min(1,e.acc/(e.tp.speed*(e.fright?1.6:1))):1);
+  for(const e of enemies)if(e.state==='active')if(e.cl&&clump)drawClumped(e,t);else drawEnemy(e,t,phase==='playing'?Math.min(1,e.acc/enemyStep(e)):1);
   if(boss&&boss.state==='active'){
     const st=(bossWeak()||boss.inv>0)?BOSS_FLEE:LV.bossSpeed;
     drawDNA(t);drawSpores(t);
@@ -2877,6 +2983,7 @@ function render(t){
     ctx.font=`900 ${Math.round(C*.42)}px system-ui,sans-serif`;ctx.lineWidth=5;ctx.strokeText(up,cx,cy-C*2.35);ctx.fillStyle='#8ff5e6';ctx.fillText(up,cx,cy-C*2.35);}
     ctx.font=`800 ${Math.round(C*.45)}px system-ui,sans-serif`;ctx.lineWidth=5;const sub=LV.introSub2||LV.introSub||(LV.power==='mix'?'Cada uno tiene su defensa':`Tu defensa: ${LV.powerName}`);
     ctx.strokeText(sub,cx,cy+C*1.3);ctx.fillStyle='#ffd479';ctx.fillText(sub,cx,cy+C*1.3);
+    const rt=RETO[lvKey(LV)];if(rt&&stars(LV.organ,LV.n)>0&&!retoDone(LV)){const tx='🏅 '+rt[0];ctx.font=`800 ${Math.round(Math.min(C*.42,C*COLS*.95/tx.length*1.9))}px system-ui,sans-serif`;ctx.strokeText(tx,cx,cy+C*2.2);ctx.fillStyle='#fff';ctx.fillText(tx,cx,cy+C*2.2);}
     ctx.restore();
   }
   if(phase==='ready'){
@@ -3952,12 +4059,13 @@ const TEST=/[?&]prueba/.test(location.search)||window.__PRUEBA===true;
 let jumpBoss=false,bossLv=-1;
 function organCard(id){
   const o=ORG[id],op=TEST?ORG[id].lv.length:opened(id);
-  const b=o.lv.map((li,k)=>{const L=LEVELS[li],st=stars(id,L.n);let ss='';for(let i=0;i<3;i++)ss+=i<st?'★':'☆';
+  const b=o.lv.map((li,k)=>{const L=LEVELS[li],st=stars(id,L.n);let ss='';for(let i=0;i<3;i++)ss+=i<st?'★':'☆';if(retoDone(L))ss+=' 🏅';
     const label=L.cancer?'SUPERJEFE':'NIVEL '+L.n;
     if(TEST&&!L.cancer)return `<div style="display:flex;gap:6px;align-items:stretch"><button class="btn lvb sec" style="flex:1" data-act="lvl" data-l="${li}"><span>${label} · ${L.name}</span></button><button class="btn" style="width:auto;padding:0 14px;font-size:15px" data-act="boss" data-l="${li}">👑 JEFE</button></div>`;
     return k<op?`<button class="btn lvb${k===op-1?'':' sec'}" data-act="lvl" data-l="${li}"><span>${label} · ${L.name}</span><span class="st">${ss}</span></button>`
                :`<button class="btn sec lvb lock" disabled><span>🔒 ${label}</span></button>`;}).join('');
   showCard(`<div class="tag" style="background:${o.col}">${o.name.toUpperCase()}${save.saved[id]?' · SALVADO':''}</div>${b}
+  ${STORY[id]?`<button class="btn sec" data-act="story" data-l="${o.lv[0]}">LA HISTORIA DE ${STORY[id].who.toUpperCase()}</button>`:''}
   <button class="btn sec" data-act="map">VOLVER</button>`);
 }
 function profile(){
@@ -3965,9 +4073,42 @@ function profile(){
   showCard(`<div class="tag">MI CUERPO</div><div class="bodybox">${bodySVG({})}</div>
   <div class="big">${n}<small style="font-size:20px;color:#ffc9d2"> / ${ORGANS.length}</small></div>
   <div class="sub" style="margin-top:0">${n?'órganos salvados':'Salva un órgano y aparecerá aquí'}</div>
-  <div class="rec">★ ${st} · Récord ${best}</div>
+  <div class="rec">★ ${st} · 🏅 ${Object.keys(save.retos||{}).length}/${LEVELS.length} · Récord ${best}</div>
   <button class="btn" data-act="map">MAPA</button><button class="btn sec" data-act="menu">VOLVER</button>`);
 }
+/* ---------------- historia ----------------
+   Cada órgano es un paciente. La historia sale una sola vez, al entrar al órgano; después, al ganar cada
+   nivel, una línea cuenta cómo sigue y anuncia la enfermedad siguiente. Elena cuida a los tres primeros
+   y es la última paciente. */
+const STORY={
+  corazon:{who:'Julio',job:'58 años · pescador',txt:['Un mosquito le contagió el dengue y la fiebre no baja.','Elena, su enfermera, no se aparta de la cama.'],rule:['💓','Cada latido frena a los patógenos.'],
+    end:['La fiebre bajó. Pero la herida de su mano se infectó y las bacterias llegaron a la sangre.','La sepsis cedió. Ahora Elena oye un soplo: algo se pegó a una válvula del corazón.','La válvula está limpia. Pero Julio tiembla: trajo malaria de su último viaje.','Se fueron los escalofríos. Está débil, y todos los microbios atacan a la vez.','Julio abrió los ojos y pidió ver el mar. Elena sonrió por primera vez en días.']},
+  pulmones:{who:'Carmen',job:'62 años · cantante',txt:['Cantó 30 años en bares llenos de humo. Una gripe la dejó sin voz.','Elena le tomó la mano: «Vas a volver a cantar».'],rule:['🌬️','El aire entra y sale: a favor corres, en contra vas lento.'],
+    end:['La gripe pasó. Pero dejó débiles sus pulmones y el neumococo aprovechó.','Carmen respira mejor. En la radiografía hay algo viejo: una tuberculosis dormida que despertó.','La tuberculosis retrocede. Pero esta noche le falta el aire: es neumonía.','El aire vuelve a entrar. Queda una mancha en la radiografía, y no es una infección.','La mancha desapareció. Carmen cantó bajito y todo el pasillo se quedó callado.']},
+  estomago:{who:'Tomás',job:'45 años · cocinero',txt:['Su hija le contagió un rotavirus y no retiene ni el agua.','Carmen le canta desde la cama de al lado.'],rule:['🧪','El ácido frena a quien lo pisa: a ti y a ellos.'],
+    end:['Tomás ya tolera el agua. Pero probó una salsa con huevo crudo: salmonella.','Volvió el apetito. El agua del pozo escondía otra cosa: una ameba.','La ameba se fue. Su intestino quedó tan débil que todo lo enferma a la vez.','El intestino descansa. Pero Elena encontró un pólipo que creció demasiado.','Tomás volvió con sopa para todos. Elena no quiso comer. Tiene los ojos amarillos.']},
+  higado:{who:'Elena',job:'34 años · enfermera',txt:['Cuidó a Julio, a Carmen y a Tomás. Hoy la cama es para ella: hepatitis A.','Los tres están en el pasillo, esperando.'],rule:['🌱','El hígado se regenera: sus células te devuelven una vida.'],
+    end:['Elena recuperó el color. Pero un análisis trae otra noticia: hepatitis B, en silencio desde hace años.','El virus está bajo control. La ecografía muestra quistes: los dejó un gusano que tenía su perro.','Los quistes se fueron. Su hígado está agotado y todo vuelve a la vez.','El hígado resiste. Pero la hepatitis B dejó algo creciendo.','Elena volvió a su turno. En la puerta la esperaban un pescador, una cantante y un cocinero.']}};
+const FACE={ // retratos de los pacientes (SVG 120x120)
+  corazon:`<path d="M22 120q4-30 38-30t38 30z" fill="#2f6f8f"/><path d="M50 78h20v16q-10 8-20 0z" fill="#b5784e"/><ellipse cx="60" cy="60" rx="24" ry="27" fill="#c98a5c"/><path d="M36 62q2 32 24 32t24-32q-6 12-24 11t-24-11z" fill="#e8e4dc"/><path d="M52 75q8 5 16 0" stroke="#9a5a3a" stroke-width="3" fill="none"/><path d="M24 46q36-14 72 0l-6 5q-30-10-60 0z" fill="#d9b65a"/><path d="M38 43q2-24 22-24t22 24q-22-7-44 0z" fill="#ecca6c"/><path d="M38 41q22-7 44 0" stroke="#a8432f" stroke-width="4" fill="none"/>`,
+  pulmones:`<path d="M20 120q4-28 40-28t40 28z" fill="#8a2a6a"/><circle cx="60" cy="50" r="35" fill="#3a2430"/><circle cx="30" cy="66" r="14" fill="#3a2430"/><circle cx="90" cy="66" r="14" fill="#3a2430"/><path d="M50 78h20v18q-10 9-20 0z" fill="#8a5636"/><ellipse cx="60" cy="61" rx="23" ry="26" fill="#a86c46"/><path d="M36 52q8-20 26-18 18 2 22 18-12-10-24-10t-24 10z" fill="#d8d0d6"/><path d="M52 76q8 6 16 0-8-4-16 0z" fill="#d23a5a"/><circle cx="36" cy="76" r="4" fill="#ffd479"/><circle cx="84" cy="76" r="4" fill="#ffd479"/>`,
+  estomago:`<path d="M20 120q4-28 40-28t40 28z" fill="#f2efe8"/><path d="M52 94l8 9 8-9" stroke="#c8402f" stroke-width="5" fill="none"/><path d="M50 78h20v15q-10 8-20 0z" fill="#d39a72"/><ellipse cx="60" cy="61" rx="26" ry="26" fill="#e8b48c"/><path d="M34 56q0-10 4-14h44q4 4 4 14-4-6-8-7H42q-4 1-8 7z" fill="#4a2c1c"/><path d="M44 73q8-7 16-1 8-6 16 1-8 5-16 1-8 4-16-1z" fill="#4a2c1c"/><path d="M38 42V30q-12-3-8-14 5-9 15-5 6-9 15-9t15 9q10-4 15 5 4 11-8 14v12q-22-6-44 0z" fill="#fff"/><path d="M38 36q22-6 44 0" stroke="#cfd4dc" stroke-width="2" fill="none"/>`,
+  higado:`<path d="M20 120q4-28 40-28t40 28z" fill="#3fb8b0"/><path d="M50 92l10 12 10-12" fill="#fff"/><path d="M30 92Q26 26 60 26t30 66q-10 6-16-4H46q-6 10-16 4z" fill="#6a2f1c"/><path d="M50 78h20v15q-10 9-20 0z" fill="#d6a468"/><ellipse cx="60" cy="61" rx="22" ry="25" fill="#eabf7e"/><path d="M38 56q2-22 24-22t22 22q-8-12-20-13-14 1-26 13z" fill="#6a2f1c"/><path d="M53 75q7 5 14 0" stroke="#a8503f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M40 33q20-13 40 0l-3 8q-17-9-34 0z" fill="#fff"/><path d="M60 27v9M55.500 31.500h9" stroke="#e23a55" stroke-width="3"/>`};
+function faceSVG(id,ok){ // ok: ya recuperado (ojos abiertos y sonrojo)
+  const e=ok?'<circle cx="51" cy="60" r="3" fill="#1c1014"/><circle cx="69" cy="60" r="3" fill="#1c1014"/><circle cx="52" cy="59" r="1" fill="#fff"/><circle cx="70" cy="59" r="1" fill="#fff"/><circle cx="45" cy="68" r="4" fill="#ff6b81" opacity=".35"/><circle cx="75" cy="68" r="4" fill="#ff6b81" opacity=".35"/>'
+    :'<path d="M46 60q5 4 10 0M64 60q5 4 10 0" stroke="#1c1014" stroke-width="2.500" fill="none" stroke-linecap="round"/>';
+  return `<svg viewBox="0 0 120 120"><defs><clipPath id="fc"><circle cx="60" cy="60" r="58"/></clipPath></defs><g clip-path="url(#fc)"><rect width="120" height="120" fill="${ORG[id].col}" opacity=".3"/>${FACE[id]}${e}</g><circle cx="60" cy="60" r="57" fill="none" stroke="${ORG[id].col}" stroke-width="4"/></svg>`;}
+function storyCard(li,back){
+  const id=LEVELS[li].organ,q=STORY[id];save.story={...(save.story||{}),[id]:1};store();setPhase('menu');updMusic();
+  showCard(`<div class="tag">${ORG[id].name.toUpperCase()}</div><div class="face">${faceSVG(id,!!save.saved[id])}</div><h2>${q.who}</h2><div class="sub" style="margin:0 0 6px">${q.job}</div>
+  <svg class="ecgl" viewBox="0 0 300 40"><path d="M0 22h60l8-6 8 6h14l6 8 9-28 9 34 6-14h20l9-7 9 7h52l6 8 9-28 9 34 6-14h60"/></svg>
+  <p class="st1">${q.txt[0]}</p><p class="st2">${q.txt[1]}</p><div class="srule"><span>${q.rule[0]}</span>${q.rule[1]}</div>
+  ${back?`<button class="btn" data-act="org" data-o="${id}">VOLVER</button>`:`<button class="btn" data-act="go" data-l="${li}">SALVAR A ${q.who.toUpperCase()}</button>`}`);
+}
+// entra a un nivel; la primera vez en cada órgano, antes sale su historia
+function startLevel(li,keep){const id=LEVELS[li].organ;storyKeep=!!keep;if(STORY[id]&&!(save.story&&save.story[id]))return storyCard(li);hideCard();newGame(li,keep);}
+let storyKeep=false;
+
 let paused=false;
 function pause(){if(phase==='playing'||phase==='ready'){paused=true;updMusic();showCard(`<h2>Pausa</h2><div class="sub">Puntos: ${score}</div><button class="btn" data-act="resume">CONTINUAR</button><button class="btn sec" data-act="restart">REINICIAR</button>`);}}
 function resume(){paused=false;hideCard();last=performance.now();updMusic();}
@@ -3975,9 +4116,11 @@ $('card').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;audioInit();
   const a=b.dataset.act;
   if(a==='play'||a==='restart'){paused=false;hideCard();newGame(levelIdx);if(TEST&&levelIdx===bossLv)jumpBoss=true;} // en modo prueba, "otra vez" vuelve al jefe
-  else if(a==='lvl'){paused=false;hideCard();newGame(+b.dataset.l);bossLv=-1;}
+  else if(a==='lvl'){paused=false;bossLv=-1;startLevel(+b.dataset.l);}
+  else if(a==='go'){paused=false;hideCard();newGame(+b.dataset.l,storyKeep);}
+  else if(a==='story')storyCard(+b.dataset.l,true);
   else if(a==='boss'){paused=false;hideCard();newGame(+b.dataset.l);jumpBoss=true;bossLv=levelIdx;}
-  else if(a==='next'){maybeAd(()=>{hideCard();newGame(levelIdx+1,true);});}
+  else if(a==='next'){maybeAd(()=>startLevel(levelIdx+1,true));}
   else if(a==='menu'){setPhase('menu');menu();updMusic();}
   else if(a==='map'){setPhase('menu');mapScreen();updMusic();}
   else if(a==='profile'){setPhase('menu');profile();updMusic();}
