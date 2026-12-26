@@ -644,7 +644,7 @@ const TRAP_MAX=30, TRAP_TIME=1.3;
 const LEVELS=[
   {n:1,name:'VIRUS',foe:'virus',foes:'virus',map:MAP1,power:'antibody',powerName:'anticuerpo',
    boss:'MEGAVIRUS',bossKind:'virus',bossHp:3,bossSpeed:0.42,merge:'¡LOS VIRUS SE UNEN!',bossDone:'¡Megavirus derrotado!',
-   bossMsg2:'Dispara de lado: si te da en el cuerpo, te acelera',
+   bossTip:'Come el ADN que deja: crea tu defensa',
    pal:{o:'#5a3500',a:'#ffc94a',b:'#ffb020',h:'#fff1b8',s:'rgba(150,90,0,.5)',g0:'#fffbe6',g1:'#ffc94a',g2:'#b07a12'},
    enemies:[
     {id:'virus',ai:'chase', speed:0.285,corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
@@ -660,7 +660,7 @@ const LEVELS=[
     {id:'bact',pat:'spiral',ai:'shy',   speed:0.30, corner:'bl',release:42,col:'#c6e04e',dark:'#5a6b12',light:'#f4ffc8'}]},
   {n:3,name:'MEZCLA',foe:'mix',foes:'invasores',map:MAP3,power:'mix',powerName:'la defensa correcta',
    boss:'MEGAINFECCIÓN',bossKind:'mix',bossHp:4,bossSpeed:0.40,merge:'¡TODOS SE UNEN!',bossDone:'¡Megainfección derrotada!',
-   bossMsg:'Cambia de forma: usa la defensa que le toque',bossMsg2:'Dispara de lado o hacia arriba según su forma',
+   bossTip:'Su defensa es el anticuerpo',
    enemies:[
     {id:'virus',ai:'chase', speed:0.28, corner:'tr',release:3, col:'#ff4d3d',dark:'#7a0e08',light:'#ffc2b8'},
     {id:'bact', pat:'zig',ai:'ambush',speed:0.28, corner:'tl',release:16,col:'#8be04e',dark:'#2f6b12',light:'#e3ffc8'},
@@ -976,7 +976,11 @@ let invT=0;const INV_TIME=3,INV_CD=7;
 // hígado: comida contaminada (ictericia = vas más lento) y quistes del equinococo
 let jaunT=0,bad=new Uint8Array(1),cysts=[];const JAUN_TIME=3,JAUN_SLOW=1.45,BAD_MAX=16,CYST_T=8,CYST_DROP=7;
 // cápsula: la primera de cada nivel sale a los CAPS_FIRST s de juego; luego cada HELMET_EVERY puntos
-const CAPS_FIRST=45;let capsFirst=false;
+const CAPS_FIRST=45;
+/* una sola cosa nueva por nivel del Corazón: 1 comer, huir y anticuerpo · 2 ATP · 3 cápsula ·
+   4 casco · 5 el jefe que muta. En los demás órganos ya sale todo. */
+const NEW_AT={atp:2,caps:3,gun:4,mutate:5},unlocked=k=>(LV.organ&&LV.organ!=='corazon')||LV.n>=NEW_AT[k];
+let capsFirst=false;
 let helmetT=0,helmetNext=HELMET_EVERY,fireT=0,pshots=[];
 /* casco que dispara (desde el nivel 4 del Corazón, prueba): sale 1 vez por nivel a los GUN_AT s.
    Mientras dura, la serpiente dispara sola hacia el frente: paraliza patógenos, rompe corazas,
@@ -1276,11 +1280,17 @@ function regionSize(sx,sy,limit){
    1 naranja  = persigue, pero a ratos se distrae y se va a su esquina;
    2 rojo     = persigue sin descanso y se anticipa a donde vas. */
 const RANK_COL=['#ffe14a','#ff8a1a','#ff2a2a'];
+// cada patógeno tiene un solo color en todos los estilos (los virus del Corazón, el de su peligro)
+const VIR_COL=[['#ffd92e','#6e5200','#fff6bd'],['#ff8a1a','#7a3a06','#ffd9b0'],['#ff3a34','#7a0e08','#ffc2b8']];
+const KIND_COL={bact:['#5fd45a','#1f5e1c','#dcffd6'],para:['#a55cff','#3d0f73','#ecd6ff'],ameba:['#4fd8c4','#12594f','#dcfffa'],flu:['#ff6a4d','#7a1a08','#ffd0c0'],
+  rota:['#ff9a3d','#7a3a06','#ffe0b8'],hepa:['#e8c040','#6a4a08','#fff0b8'],hepb:['#b08cff','#3a1a7a','#ece0ff'],diplo:['#7fd858','#2a6410','#e3ffc8'],
+  rod:['#d8a83a','#5e4210','#fff0c0'],salm:['#f0904a','#6a3410','#ffe4cc'],equi:['#f0dca0','#6a5420','#fffaf0']};
+function kindCol(o){const c=!o.shape&&o.id==='virus'?VIR_COL[o.rank]:KIND_COL[o.shape||(o.ghost?'ameba':o.id)];if(c)[o.col,o.dark,o.light]=c;return o;}
 function rankTp(tp,i,n){
   const rank=Math.min(2,Math.floor(i*3/n)),o={...tp,rank};delete o.axis;
   if(rank===0){o.pat=tp.pat||((LV.n+i)%2?'spiral':'zig');}
   else{delete o.pat;if(tp.ai!=='follow')o.ai=rank===1?'lazy':'hunter';}
-  return o;
+  return kindCol(o);
 }
 function enemyTarget(e){
   const h=snake[0];
@@ -1661,7 +1671,7 @@ function updateBoss(dt){
   if(boss.hole){boss.hole.t+=dt;if(boss.hole.t>.9)boss.hole=null;else return;} // reaparece: un instante quieto
   boss.inv=Math.max(0,boss.inv-dt);boss.sInv=Math.max(0,(boss.sInv||0)-dt);
   if(boss.frz>0){boss.frz-=dt;return;} // congelado: ni se mueve ni dispara
-  if(LV.bossKind==='mix')updSpores(dt);
+  if(LV.bossKind==='mix'&&unlocked('mutate'))updSpores(dt);
   boss.morph=Math.max(0,(boss.morph||0)-dt);
   updateShots(dt);
   const fl=bossWeak()||boss.inv>0;
@@ -2098,9 +2108,9 @@ function update(dt){
     const alive=enemies.filter(e=>e.state!=='dead'&&DEF[e.tp.id]).map(e=>DEF[e.tp.id]);
     const any=[ANTIBODY,NEUTRO,EOSINO].some(k=>boardHas(k)||FR[k]>0);
     if(any||!alive.length)defT=DEF_EVERY;else{defT-=dt;if(defT<=0){defT=DEF_EVERY;spawnAntibody([alive[(Math.random()*alive.length)|0]]);}}}
-  if(!gunDone&&T>=GUN_AT&&((LV.organ&&LV.organ!=='corazon')||LV.n>=4)){gunDone=true;spawnAntibody([GUN]);}
-  if(atpNext<ATP_AT.length&&T>=ATP_AT[atpNext]&&!LV.cancer){atpNext++;spawnAntibody([ATP]);}
-  if(!capsFirst&&T>=CAPS_FIRST&&!(LV.n===1&&(!LV.organ||LV.organ==='corazon'))){capsFirst=true;helmetNext=Math.max(helmetNext,score+HELMET_EVERY);spawnAntibody([HELMET]);}
+  if(!gunDone&&T>=GUN_AT&&unlocked('gun')){gunDone=true;spawnAntibody([GUN]);}
+  if(atpNext<ATP_AT.length&&T>=ATP_AT[atpNext]&&!LV.cancer&&unlocked('atp')){atpNext++;spawnAntibody([ATP]);}
+  if(!capsFirst&&T>=CAPS_FIRST&&unlocked('caps')){capsFirst=true;helmetNext=Math.max(helmetNext,score+HELMET_EVERY);spawnAntibody([HELMET]);}
   updHelmet(dt);if(phase!=='playing')return;
   if(LV.cancer){updateCancer(dt);if(phase==='playing')updEnemies(dt);return;}
   updCysts(dt);
@@ -2416,8 +2426,7 @@ function render(t){
   }
   if(phase==='ready'&&bossMode&&boss&&boss.hp===LV.bossHp&&lives>0){
     ctx.save();ctx.textAlign='center';ctx.font=`800 ${Math.round(C*.45)}px system-ui,sans-serif`;ctx.lineWidth=5;ctx.strokeStyle='rgba(4,6,12,.9)';
-    const msg=LV.bossMsg||`Come un ${LV.powerName} y chócalo ${LV.bossHp} veces`;ctx.strokeText(msg,ox+C*COLS/2,oy+C*ROWS/2+C*1.3);ctx.fillStyle='#fff';ctx.fillText(msg,ox+C*COLS/2,oy+C*ROWS/2+C*1.3);
-    if(LV.bossMsg2){const m2=LV.bossMsg2,y2=oy+C*ROWS/2+C*2;ctx.font=`800 ${Math.round(C*.4)}px system-ui,sans-serif`;ctx.strokeText(m2,ox+C*COLS/2,y2);ctx.fillStyle='#ffb38f';ctx.fillText(m2,ox+C*COLS/2,y2);}
+    const msg=LV.bossTip||LV.bossMsg||LV.bossMsg2||`Come un ${LV.powerName} y chócalo ${LV.bossHp} veces`;ctx.strokeText(msg,ox+C*COLS/2,oy+C*ROWS/2+C*1.3);ctx.fillStyle='#fff';ctx.fillText(msg,ox+C*COLS/2,oy+C*ROWS/2+C*1.3);
     ctx.restore();
   }
   if(phase==='ready'&&introShow){
@@ -2428,9 +2437,8 @@ function render(t){
     ctx.strokeText(ttl,cx,cy-C*1.5);ctx.fillStyle=LV.cancer?'#ff6b81':'#fff';ctx.fillText(ttl,cx,cy-C*1.5);
     const up=LV.cancer?'SUPERJEFE':(ORG[LV.organ]||ORG.corazon).name.toUpperCase();
     ctx.font=`900 ${Math.round(C*.42)}px system-ui,sans-serif`;ctx.lineWidth=5;ctx.strokeText(up,cx,cy-C*2.35);ctx.fillStyle='#8ff5e6';ctx.fillText(up,cx,cy-C*2.35);
-    ctx.font=`800 ${Math.round(C*.45)}px system-ui,sans-serif`;ctx.lineWidth=5;const sub=LV.introSub||(LV.power==='mix'?'Anticuerpo → virus · Glóbulo blanco → bacterias':`Tu defensa: ${LV.powerName}`);
+    ctx.font=`800 ${Math.round(C*.45)}px system-ui,sans-serif`;ctx.lineWidth=5;const sub=LV.introSub2||LV.introSub||(LV.power==='mix'?'Cada uno tiene su defensa':`Tu defensa: ${LV.powerName}`);
     ctx.strokeText(sub,cx,cy+C*1.3);ctx.fillStyle='#ffd479';ctx.fillText(sub,cx,cy+C*1.3);
-    if(LV.introSub2){ctx.font=`800 ${Math.round(Math.min(C*.4,C*COLS*.92/LV.introSub2.length*1.9))}px system-ui,sans-serif`;ctx.strokeText(LV.introSub2,cx,cy+C*2);ctx.fillStyle='#ffe9ee';ctx.fillText(LV.introSub2,cx,cy+C*2);}
     ctx.restore();
   }
   if(phase==='ready'){
@@ -3299,7 +3307,7 @@ function askQuestion(bonus){
   const opts=shuffle(q.slice(1).map((_,k)=>k));
   qCur={q,opts};
   setPhase('question');sfx('pop');
-  showCard(`${bonus?'<div class="qbonus">ENERGÍA EXTRA<b>+1 ATP</b><small>Para tu turbo · Si fallas no pierdes nada</small></div>':'<div class="qt">ÚLTIMA OPORTUNIDAD</div>'}<div class="q">${q[0]}</div>
+  showCard(`${bonus?'<div class="qbonus">'+(unlocked('atp')?'ENERGÍA EXTRA<b>+1 ATP</b><small>Para tu turbo · Si fallas no pierdes nada</small>':'PUNTOS EXTRA<b>+1000</b><small>Si fallas no pierdes nada</small>')+'</div>':'<div class="qt">ÚLTIMA OPORTUNIDAD</div>'}<div class="q">${q[0]}</div>
   <div class="fuse" id="fuse" style="--qt:${Q_TIME}s"><b><i></i></b></div>
   ${opts.map((o,k)=>`<button class="ans" data-act="ans" data-i="${k}">${q[o+1]}</button>`).join('')}
   ${bonus?'':'<div class="hint">Acierta antes de que se queme la mecha y sigues con 1 vida</div>'}`);
@@ -3311,10 +3319,10 @@ function answer(k){
   const f=$('fuse');if(f)f.classList.add('stop');
   document.querySelectorAll('.ans').forEach((b,i)=>{b.disabled=true;if(qCur.opts[i]===0)b.classList.add('ok');else if(i===k)b.classList.add('bad');});
   sfx(qOk?'ok':'bad');
-  if(qBonus){const c=document.querySelector('.qbonus b');if(c)c.textContent=qOk?'¡+1 ATP!':'+0';}
+  if(qBonus){const c=document.querySelector('.qbonus b');if(c)c.textContent=qOk?(unlocked('atp')?'¡+1 ATP!':'¡+1000!'):'+0';}
 }
 function finishQuestion(){
-  if(qBonus){if(qOk)addATP(1);endGame(true);return;}
+  if(qBonus){if(qOk){if(unlocked('atp'))addATP(1);else{score+=1000;updHud();}}endGame(true);return;}
   if(qOk){hideCard();lives=1;updHud();resetActors();setPhase('ready');floatText(snake[0].x,snake[0].y-1,'¡+1 VIDA!','#8ff5e6');}
   else outOfLives();
 }
@@ -3421,7 +3429,7 @@ function updHud(){
   $('score').textContent=score;
   let h='';for(let i=0;i<3;i++){const on=i<lives;h+=`<svg viewBox="0 0 24 22" class="${on?'':'off'}"><defs><radialGradient id="hg${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9fff7"/><stop offset=".45" stop-color="#2fd3c2"/><stop offset="1" stop-color="#0b6f66"/></radialGradient></defs><path d="M12 21C5 15.5 1 11.8 1 7.2 1 3.8 3.6 1.2 6.8 1.2c2.1 0 4 1.1 5.2 2.8 1.2-1.7 3.1-2.8 5.2-2.8 3.2 0 5.8 2.6 5.8 6 0 4.6-4 8.3-11 13.8z" fill="${on?`url(#hg${i})`:'rgba(255,255,255,.12)'}"/></svg>`;}
   $('lives').innerHTML=h;
-  {let a='ATP';for(let i=0;i<ATP_MAX;i++)a+=`<i class="${i<atpN()?'on':''}"></i>`;const el=$('atp');if(el._h!==a){el._h=a;el.innerHTML=a;}el.classList.toggle('use',turboT>0);updFuel();}
+  {let a='ATP';for(let i=0;i<ATP_MAX;i++)a+=`<i class="${i<atpN()?'on':''}"></i>`;const el=$('atp');if(el._h!==a){el._h=a;el.innerHTML=a;}el.style.visibility=save.atpSeen||atpN()>0?'':'hidden';el.classList.toggle('use',turboT>0);updFuel();}
   const bf=$('barFill');bf.classList.toggle('boss',bossMode&&!LV.cancer);
   bf.style.background=LV.cancer?`hsl(${Math.round(orgHP*1.2)},85%,55%)`:'';bf.style.boxShadow=LV.cancer?`0 0 8px hsl(${Math.round(orgHP*1.2)},85%,55%)`:'';
   bf.style.width=(LV.cancer?orgHP:bossMode?(boss?100*Math.max(0,boss.hp)/LV.bossHp:0):(dotsTotal?(100*(dotsTotal-dotsLeft)/dotsTotal):0))+'%';
