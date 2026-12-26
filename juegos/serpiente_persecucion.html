@@ -930,6 +930,9 @@ let helmetT=0,helmetNext=HELMET_EVERY,fireT=0,pshots=[];
    Mientras dura, la serpiente dispara sola hacia el frente: paraliza patógenos, rompe corazas,
    quita media vida al jefe y un segmento al cáncer. */
 const GUN=9,GUN_TIME=8,GUN_AT=40;let gunT=0,gunDone=false;
+// antes del jefe: si no queda ninguna defensa en el mapa ni puesta, sale una nueva cada DEF_EVERY s
+// (de un patógeno que siga vivo)
+const DEF_EVERY=20;let defT=DEF_EVERY;
 const FR0=()=>({2:0,3:0,4:0,5:0});
 let FR=FR0();
 const frOn=id=>FR[DEF[id]]>0;
@@ -1072,7 +1075,7 @@ function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i
 function newGame(li,keepScore){
   levelIdx=li|0;LV=LEVELS[levelIdx];ETYPES=LV.enemies;MAP=LV.map;introShow=true;cz=null;bonusDone=false;
   buildLevel();layout();
-  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;atpNext=0;turboT=0;fuelT=0;gunDone=false;gunT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
+  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;atpNext=0;defT=DEF_EVERY;turboT=0;fuelT=0;gunDone=false;gunT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;
   resetActors();
   setPhase('ready');updHud();updMusic();
 }
@@ -2036,6 +2039,10 @@ function update(dt){
   acc+=dt;
   while(acc>=curStep&&phase==='playing'){acc-=curStep;stepPlayer();}
   if(phase!=='playing')return;
+  if(!bossMode&&!LV.cancer){
+    const alive=enemies.filter(e=>e.state!=='dead'&&DEF[e.tp.id]).map(e=>DEF[e.tp.id]);
+    const any=[ANTIBODY,NEUTRO,EOSINO].some(k=>boardHas(k)||FR[k]>0);
+    if(any||!alive.length)defT=DEF_EVERY;else{defT-=dt;if(defT<=0){defT=DEF_EVERY;spawnAntibody([alive[(Math.random()*alive.length)|0]]);}}}
   if(!gunDone&&T>=GUN_AT&&LV.organ&&LV.organ!=='corazon'){gunDone=true;spawnAntibody([GUN]);}
   if(atpNext<ATP_AT.length&&T>=ATP_AT[atpNext]&&!LV.cancer){atpNext++;spawnAntibody([ATP]);}
   if(!capsFirst&&T>=CAPS_FIRST){capsFirst=true;helmetNext=Math.max(helmetNext,score+HELMET_EVERY);spawnAntibody([HELMET]);}
