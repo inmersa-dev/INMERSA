@@ -1188,16 +1188,19 @@ function stepPlayer(){
   if(dotsLeft<=0&&!bossMode&&!LV.cancer&&phase==='playing')startBoss();
 }
 function bump(x,y){const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C;for(let k=0;k<8;k++)particles.push({x:cx,y:cy,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,life:.5,max:.5,c:'#ff8a9a',s:3});}
+// si todos los patógenos del nivel llevan coraza (dos mordiscos), la defensa dura más
+const FRIGHT_ARMOR=10,CRACK_STUN=2;
+const frTime=k=>!bossMode&&LV.enemies.length&&LV.enemies.every(tp=>tp.armor&&DEF[tp.id]===k)?FRIGHT_ARMOR:FRIGHT;
 function startFright(kind){
   const k=kind||ANTIBODY;frightKind=k;
   if(!frActive().length)combo=0;
-  FR[k]=FR[k]>0?Math.min(FRIGHT*2,FR[k]+FRIGHT):FRIGHT;
+  FR[k]=FR[k]>0?Math.min(FRIGHT*2,FR[k]+frTime(k)):frTime(k);
   if(k===ANTIBODY){invT=0;jaunT=0;bad.fill(0);} // el anticuerpo también limpia la comida contaminada; // el anticuerpo te protege del mareo del rotavirus // otra igual suma tiempo (máx. 14 s)
   sfx('power');
   for(const e of enemies){if(e.state!=='active')continue;const m=frOn(e.tp.id);if(m&&!e.fright)e.dir={x:-e.dir.x,y:-e.dir.y};e.fright=m;}
 }
 function eatEnemy(e){
-  combo++;const cmb=e.stunT>0;const pts=200*Math.pow(2,combo-1)*(cmb?2:1);score+=pts;grow++;
+  combo++;const cmb=e.stunT>0&&!(e.crackT>T);const pts=200*Math.pow(2,combo-1)*(cmb?2:1);score+=pts;grow++;
   floatText(e.x,e.y,(cmb?'¡COMBO! ':'')+'+'+pts,cmb?'#ffe14a':'#8ff5e6');burst(e.x,e.y,['#bcd4ff','#ffffff','#8fb8ff']);
   e.state='dead';e.respawnAt=Infinity;e.fright=false;sfx('eat');updHud();
   if(e.tp.split&&!e.tp.small)splitEnemy(e);
@@ -1219,7 +1222,13 @@ function splitEnemy(e){
       fright:frOn(kid.id),trapT:0,respawnAt:Infinity,born:T,armor:0});}
   if(c.length)floatText(e.x,e.y-1,'¡SE DIVIDE!','#ffb38f');
 }
-// la tuberculosis tiene coraza: el primer mordisco la rompe y la empuja
+// pedazos de coraza que saltan y caen
+function shards(x,y){
+  const cx=ox+(x+.5)*C,cy=oy+(y+.5)*C;
+  for(let k=0;k<12;k++){const a=k/12*Math.PI*2+Math.random()*.4,v=C*(3+Math.random()*4);
+    particles.push({x:cx+Math.cos(a)*C*.35,y:cy+Math.sin(a)*C*.35,vx:Math.cos(a)*v,vy:Math.sin(a)*v-C*3,g:C*18,life:.9,max:.9,c:k%3?'#ffe08a':'#fff6d0',s:C*(.13+Math.random()*.1),sh:1,r:Math.random()*7,w:(Math.random()-.5)*16});}
+}
+// la tuberculosis tiene coraza: el primer mordisco la rompe, la empuja y la deja aturdida un momento
 function hitEnemy(e){
   if(e.armor>0){
     e.armor--;const h=snake[0];let best=null,bd=-1;
@@ -1228,7 +1237,8 @@ function hitEnemy(e){
       if(enemies.some(o=>o!==e&&o.state==='active'&&o.x===x&&o.y===y))continue;
       const dd=Math.abs(x-h.x)+Math.abs(y-h.y);if(dd>bd){bd=dd;best={x,y,d};}}
     if(best){e.px=e.x;e.py=e.y;e.x=best.x;e.y=best.y;e.dir=best.d;e.acc=-.35;
-      floatText(e.x,e.y,'¡CORAZA ROTA!','#ffe08a');sparkle(e.x,e.y,'#ffe08a',14);sfx('pop');
+      e.stunT=Math.max(e.stunT||0,CRACK_STUN);e.crackT=T+CRACK_STUN;shakeT=Math.max(shakeT,.12);
+      floatText(e.x,e.y,'¡CORAZA ROTA!','#ffe08a');shards(h.x,h.y);sfx('stun');
       try{navigator.vibrate&&navigator.vibrate(40)}catch(err){}
       return;}
   }
@@ -2017,7 +2027,7 @@ function updHelmet(dt){
     let hit=false;
     for(const e of enemies){if(e.state!=='active'||e.x!==cx||e.y!==cy)continue;hit=true;
       // el disparo paraliza: mientras está quieto te lo puedes comer
-      if(e.armor>0){e.armor--;floatText(e.x,e.y,'¡CORAZA ROTA!','#ffe08a');e.stunT=STUN_TIME;sparkle(e.x,e.y,'#d8e6ff',10);sfx('pop');break;}
+      if(e.armor>0){e.armor--;floatText(e.x,e.y,'¡CORAZA ROTA!','#ffe08a');e.stunT=STUN_TIME;shards(e.x,e.y);sparkle(e.x,e.y,'#d8e6ff',10);sfx('pop');break;}
       // ya paralizado: un segundo disparo lo elimina
       if(e.stunT>0){score+=200;floatText(e.x,e.y,'¡ELIMINADO! +200','#d8e6ff');burst(e.x,e.y,[colorOf(e),'#ffffff','#d8e6ff']);
         e.state='dead';e.respawnAt=Infinity;e.fright=false;e.stunT=0;e.trapT=0;sfx('kill');break;}
@@ -2494,7 +2504,9 @@ function drawPows(){
     ctx.font=`italic 900 ${Math.round(C*.92)}px Impact,"Arial Black",system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=C*.24;ctx.strokeStyle='#0e070a';ctx.strokeText(p.s,0,0);ctx.fillStyle='#ff2f3f';ctx.fillText(p.s,0,0);ctx.restore();}
 }
 function drawParticles(){
-  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill();}
+  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.c;
+    if(p.sh){const a=p.r+(p.max-p.life)*p.w;ctx.beginPath();for(let k=0;k<3;k++){const b=a+k*2.1+(k===1?.5:0),q=p.s*(k===2?.7:1.2);ctx.lineTo(p.x+Math.cos(b)*q,p.y+Math.sin(b)*q);}ctx.closePath();ctx.fill();ctx.strokeStyle=COMIC?'#0c0a10':'#8a6a1a';ctx.lineWidth=Math.max(1,C*.04);ctx.stroke();continue;}
+    ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill();}
   ctx.globalAlpha=1;
 }
 function drawNeutro(x,y,t){return NEON?drawNeutroN(x,y,t):drawNeutroC(x,y,t);}
@@ -2762,7 +2774,7 @@ function drawEnemyN(e,t,et){
   ctx.save();ctx.translate(cx+shake,y);ctx.rotate(a);ctx.scale(sx*flip,sy);
   if(!putSpr(nm,flash?'w':fr?'f':'',sz)){ctx.fillStyle=fr?'#8fb8ff':colorOf(e);ctx.beginPath();ctx.arc(0,0,sz*.32,0,7);ctx.fill();}
   ctx.restore();
-  if(e.armor>0&&!fr){ // coraza de la tuberculosis: escudo de seis lados
+  if(e.armor>0){ // coraza de la tuberculosis: escudo de seis lados (también asustada: falta romperla)
     ctx.beginPath();for(let k=0;k<=6;k++){const b=k*Math.PI/3+t*.6;k?ctx.lineTo(cx+Math.cos(b)*C*.66,y+Math.sin(b)*C*.66):ctx.moveTo(cx+Math.cos(b)*C*.66,y+Math.sin(b)*C*.66);}neoStroke(ctx,'255,224,130',Math.max(1.2,C*.05));}
   if(fr&&!stun)for(let k=0;k<2;k++){const u=(t*1.6+k*.5)%1;ctx.globalAlpha=ga0*(1-u);ctx.fillStyle='#bfe6ff';ctx.beginPath();ctx.ellipse(cx+(k?1:-1)*C*(.36+.2*u),y-C*(.36-.25*u),C*.05,C*.09,0,0,7);ctx.fill();} // sudor
   ctx.globalAlpha=ga0;
