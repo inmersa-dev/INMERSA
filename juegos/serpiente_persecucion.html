@@ -2325,7 +2325,7 @@ function startSpecial(k,x,y){
   else startClump();
 }
 function updSpecial(dt){
-  if(starT>0){starT=Math.max(0,starT-dt);if(Math.random()<dt*22){const q=snake[(Math.random()*snake.length)|0];sparkle(q.x,q.y,['#ffc43c','#d6c8ff','#ff7850','#beff46'][(Math.random()*4)|0],1);}}
+  if(starT>0){starT=Math.max(0,starT-dt);if(Math.random()<dt*22){const q=snake[(Math.random()*snake.length)|0];sparkle(q.x,q.y,`rgb(${vivid(Math.random()*360)})`,1);}}
   if(waveN>0&&(waveT-=dt)<=0){waveN--;waveT=WAVE_EVERY;const h=snake[0];waves.push({x:h.x,y:h.y,dx:dir.x,dy:dir.y,d:0,hit:new Set()});sfx('shot');shakeT=Math.max(shakeT,.1);}
   for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.d+=WAVE_SPEED*dt;
     const inW=(x,y)=>{const a=(x-w.x)*w.dx+(y-w.y)*w.dy,b=Math.abs((x-w.x)*w.dy)+Math.abs((y-w.y)*w.dx);return b<=1&&a>0&&a<=w.d;};
@@ -2362,15 +2362,27 @@ function clumpEnd(){ // los que queden se sueltan, cada uno a una casilla libre 
 }
 // trazo que sirve en los tres estilos
 function stk(rgb,w){if(NEON)return neoStroke(ctx,rgb,w);ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle='rgba(10,20,40,.55)';ctx.lineWidth=w*1.9;ctx.stroke();ctx.strokeStyle=`rgb(${rgb})`;ctx.lineWidth=w;ctx.stroke();}
-function starPath(r,k){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*k:r;ctx.lineTo(Math.cos(a)*q,Math.sin(a)*q);}ctx.closePath();}
-const STAR_COL=['255,196,60','214,200,255','255,120,80','190,255,70'];
+// colores vivos de la superdefensa (h = tono en grados, l = luz de 0 a 1)
+function vivid(h,l=.56){const z=((h%360)+360)%360;if(z>215&&z<290)l+=.1;const f=n=>{const k=(n+(((h%360)+360)%360)/30)%12;return Math.round(255*(l-Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1))));};return f(0)+','+f(8)+','+f(4);}
+const starOn=t=>starT>0&&!(starT<2&&((t*8|0)%2)); // al final parpadea
+const starHue=(i,t)=>i*28-t*300;
+function drawStarGlow(pts,lift,t){ // aura de colores alrededor de toda la serpiente
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';const ga=ctx.globalAlpha;
+  for(const[w,a]of[[1.75,.2],[1.3,.38]]){ctx.globalAlpha=ga*a*(1+.25*Math.sin(t*14));for(let i=pts.length-2;i>=0;i--){const p=pts[i],q=pts[i+1];ctx.strokeStyle=`rgb(${vivid(starHue(i,t))})`;ctx.lineWidth=C*w;ctx.beginPath();ctx.moveTo(q.x,q.y-lift);ctx.lineTo(p.x,p.y-lift);ctx.stroke();}}
+  ctx.restore();
+}
 function drawSpecialItem(x,y,t,v){
-  const rgb=v===WAVE?'127,224,255':v===MAG?'125,255,196':STAR_COL[(t*5|0)%4];
+  const rgb=v===WAVE?'127,224,255':v===MAG?'125,255,196':vivid(t*260);
   glowPx(x,y,t,rgba(rgb,.6));ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+C*.4,C*.34,C*.12,0,0,7);ctx.fill();
   ctx.save();ctx.translate(x,y-C*.12+Math.sin(t*4)*C*.05);const w=Math.max(2,C*.1);
   if(v===WAVE){ctx.translate(-C*.32,0);for(let k=0;k<3;k++){const on=(t*4|0)%3===k;ctx.beginPath();ctx.arc(0,0,C*(.2+k*.22),-.75,.75);stk(on?'255,255,255':rgb,w*(on?1.25:1));}}
-  else if(v===STAR){ctx.rotate(Math.sin(t*2)*.2);const z=1+.08*Math.sin(t*8);ctx.scale(z,z);starPath(C*.48,.5);ctx.fillStyle=`rgb(${rgb})`;ctx.fill();stk(NEON&&!COMIC?rgb:'255,255,255',w*.7);
-    ctx.fillStyle='#1a0c10';for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*C*.09,-C*.02,C*.035,C*.08,0,0,7);ctx.fill();}}
+  else if(v===STAR){ // jeringa de vacuna: el líquido cambia de color
+    ctx.rotate(-.75+Math.sin(t*2)*.1);const z=1.12+.07*Math.sin(t*8),q=C*.1,dk='#10182a',liq=`rgb(${vivid(t*260)})`;ctx.scale(z,z);ctx.lineCap='round';ctx.lineJoin='round';
+    const ln=(x1,y1,x2,y2,w)=>{for(const[c,k]of[[dk,C*.09],['#eef4ff',0]]){ctx.strokeStyle=c;ctx.lineWidth=w+k;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}};
+    ln(q*2.4,0,q*5,0,C*.04);ln(-q*2.6,0,-q*4.4,0,C*.07);ln(-q*4.5,-q*1.1,-q*4.5,q*1.1,C*.08);
+    rr(ctx,-q*2.6,-q*1.5,q*5,q*3,[q*.5,q*.5,q*.5,q*.5]);ctx.fillStyle='#f4f8ff';ctx.fill();ctx.save();ctx.clip();ctx.fillStyle=liq;ctx.fillRect(-q*1.3,-q*1.5,q*3.8,q*3);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(-q*2.6,-q*1.05,q*5,q*.55);ctx.restore();
+    ctx.strokeStyle=dk;ctx.lineWidth=C*.05;ctx.stroke();ctx.lineWidth=C*.035;for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(-q*.5+k*q,q*1.4);ctx.lineTo(-q*.5+k*q,q*.6);ctx.stroke();}
+    ln(-q*2.6,-q*2.1,-q*2.6,q*2.1,C*.05);}
   else{ctx.rotate(Math.sin(t*3)*.18);const R=C*.24,leg=C*.26;ctx.lineCap='butt';
     const U=()=>{ctx.beginPath();ctx.moveTo(-R,leg);ctx.lineTo(-R,0);ctx.arc(0,0,R,Math.PI,0);ctx.lineTo(R,leg);};
     U();ctx.strokeStyle='#0c1c18';ctx.lineWidth=C*.29;ctx.stroke();U();ctx.strokeStyle=`rgb(${rgb})`;ctx.lineWidth=C*.18;ctx.stroke();
@@ -3069,8 +3081,9 @@ function drawSnakeN(pt,t){
   const BASE=weakT>0?'255,138,192':jaunT>0&&!(FR[ANTIBODY]>0)?'224,204,58':COMIC?'34,190,178':'70,232,255'; // ictericia : cian
   const NEOD={2:'255,196,60',3:'214,200,255',4:'255,120,80',5:'190,255,70'};
   const act=dying?[]:frActive(),blink=(t*6|0)%2,palOf=k=>(FR[k]<2&&blink)?BASE:NEOD[k],fl=act.length>0;
-  const lead=starT>0&&act.length?act[(t*6|0)%act.length]:act.includes(frightKind)?frightKind:act[0],P=fl?palOf(lead):BASE;
-  const colAt=act.length>1?i=>palOf(act[((i>>2)+(starT>0?t*9|0:0))%act.length]):()=>P;
+  const lead=act.includes(frightKind)?frightKind:act[0],star=!dying&&starOn(t),P=star?vivid(starHue(0,t)):fl?palOf(lead):BASE;
+  const colAt=star?i=>vivid(starHue(i,t)):act.length>1?i=>palOf(act[(i>>2)%act.length]):()=>P;
+  if(star)drawStarGlow(pts,lift,t);
   tube(pts,colAt,1,'#06141f',alpha);
   // placas: un eslabón brillante en cada casilla y un reflejo entre ellos
   for(let i=n-1;i>=1;i--){const a=segs[i],q=segs[i-1];let ux=q.x-a.x,uy=q.y-a.y;const l=Math.hypot(ux,uy);if(l<.01)continue;ux/=l;uy/=l;
@@ -3347,12 +3360,15 @@ function drawSnakeC(pt,t){
   const act=dying?[]:frActive(),blink=(t*6|0)%2;
   const palOf=k=>(FR[k]<2&&blink)?BASE:PALS[k];
   const fl=act.length>0;
-  const lead=starT>0&&act.length?act[(t*6|0)%act.length]:act.includes(frightKind)?frightKind:act[0];
+  const lead=act.includes(frightKind)?frightKind:act[0];
   const SILVER={o:'#26344e',a:'#cfdcf0',b:'#a6b8d6',h:'#ffffff',s:'rgba(60,80,120,.4)',g0:'#ffffff',g1:'#d4e0f2',g2:'#5a6e94'};
   const helm=false;
-  const P=fl?palOf(lead):helm?SILVER:BASE;
+  const star=!dying&&starOn(t),vv=(h,l)=>`rgb(${vivid(h,l)})`,h0=starHue(0,t);
+  const P=star?{o:'#1a0c2e',a:vv(h0),b:vv(h0,.46),h:'#ffffff',s:'rgba(255,255,255,.35)',g0:'#ffffff',g1:vv(h0),g2:vv(h0,.38)}:fl?palOf(lead):helm?SILVER:BASE;
+  if(star)drawStarGlow(pts,lift,t);
   seg(P.o,1.12,0,0);
-  if(act.length>1)seg(i=>{const Q=palOf(act[((i>>2)+(starT>0?t*9|0:0))%act.length]);return((i>>1)%2)?Q.b:Q.a;},1,0,0);
+  if(star)seg(i=>vv(starHue(i,t)),1,0,0);
+  else if(act.length>1)seg(i=>{const Q=palOf(act[(i>>2)%act.length]);return((i>>1)%2)?Q.b:Q.a;},1,0,0);
   else seg(i=>((i>>1)%2)?P.b:P.a,1,0,0);
   seg(P.h,.32,-C*.06,-C*.1);
   // manchas
@@ -3976,7 +3992,7 @@ $('card').addEventListener('click',e=>{
 $('bPause').addEventListener('click',()=>{audioInit();if(paused)resume();else pause();});
 // modo prueba: atajos para probar poderes sin jugar tanto
 if(TEST){const bar=document.createElement('div');bar.id='testbar';
-  bar.innerHTML='<button class="ib" data-t="gun" title="Casco">🪖</button><button class="ib" data-t="atp" title="+1 ATP">⚡</button><button class="ib" data-t="caps" title="Cápsula">💊</button><button class="ib" data-t="wave" title="Onda">🌊</button><button class="ib" data-t="star" title="Superdefensa">⭐</button><button class="ib" data-t="mag" title="Imán">🧲</button>';
+  bar.innerHTML='<button class="ib" data-t="gun" title="Casco">🪖</button><button class="ib" data-t="atp" title="+1 ATP">⚡</button><button class="ib" data-t="caps" title="Cápsula">💊</button><button class="ib" data-t="wave" title="Onda">🌊</button><button class="ib" data-t="star" title="Superdefensa">💉</button><button class="ib" data-t="mag" title="Imán">🧲</button>';
   bar.style.cssText='position:fixed;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:5;pointer-events:auto';
   document.body.appendChild(bar);
   bar.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||phase!=='playing')return;const k=b.dataset.t,h=snake[0];
