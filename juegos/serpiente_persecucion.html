@@ -2357,20 +2357,20 @@ function chkReto(won){
    estómago: charcos de ácido que frenan a quien los pisa, tú o ellos
    hígado: brota una célula regeneradora que devuelve una vida */
 const BEAT_EVERY=7,BEAT_HOLD=.8,WIND_CALM=5,WIND_BLOW=4,WIND_FAST=.82,WIND_SLOW=1.2;
-const ACID_FIRST=8,ACID_REST=6,ACID_WARN=1.6,ACID_ON=6,ACID_STUN=2,REGEN_FIRST=25,REGEN_EVERY=30,REGEN_LIFE=8;
+const ACID_FIRST=8,ACID_REST=6,ACID_WARN=1.6,ACID_ON=6,ACID_STUN=2,REGEN_FIRST=25,REGEN_EVERY=30,REGEN_LIFE=8,FLOW_EVERY=10;
 let ru={t:0,beat:9,wind:0,pool:null,cell:null,next:0};
 function ruleReset(){ru={t:0,beat:9,wind:0,pool:null,cell:null,next:LV.organ==='estomago'?ACID_FIRST:REGEN_FIRST};}
 const windMul=d=>!ru.wind||!d||!d.y?1:d.y===ru.wind?WIND_FAST:WIND_SLOW;
 const enemyStep=e=>e.tp.speed*(e.fright?1.6:1)*windMul(e.dir);
 const inPool=(x,y)=>!!ru.pool&&ru.pool.t>=ACID_WARN&&ru.pool.cells.some(c=>c.x===x&&c.y===y);
 function updRule(dt){
-  const h=snake[0],o=LV.organ;ru.t+=dt;ru.beat+=dt;
+  const h=snake[0],o=LV.organ;ru.t+=dt;ru.beat+=dt;const peak=ecgPeak;ecgPeak=false;
   if(o==='corazon'){
-    if(ru.t>=BEAT_EVERY){ru.t=0;ru.beat=0;sfx('beat');
+    if(ru.t>=BEAT_EVERY&&(peak||ru.t>BEAT_EVERY+1.5)){ru.t=0;ru.beat=0;sfx('beat'); // el latido fuerte cae en el pico del monitor
       for(const e of enemies)if(e.state==='active')e.holdT=BEAT_HOLD;if(boss&&boss.state==='active'&&!(boss.dash>0))boss.holdT=BEAT_HOLD*.6;}
   }else if(o==='pulmones'){
     const u=ru.t%(2*(WIND_CALM+WIND_BLOW)),k=u<WIND_CALM?0:u<WIND_CALM+WIND_BLOW?1:u<2*WIND_CALM+WIND_BLOW?0:-1;
-    if(k!==ru.wind){ru.wind=k;ru.wt=0;if(k)tone(k>0?170:260,1.4,'sine',.05,k>0?260:150);}
+    if(k!==ru.wind){ru.wind=k;ru.wt=0;if(k)sfx(k>0?'inhala':'exhala');}
     ru.wt=(ru.wt||0)+dt;
   }else if(o==='estomago'){
     if(ru.pool){const p=ru.pool;p.t+=dt;if(p.t>ACID_WARN+ACID_ON){ru.pool=null;ru.next=ACID_REST;}
@@ -2384,8 +2384,9 @@ function updRule(dt){
       for(let k=0;k<40&&!c;k++){const x=1+(Math.random()*(COLS-3)|0),y=1+(Math.random()*(ROWS-2)|0),cells=[];
         for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1]])if(inB(x+a,y+b)&&!walls[idx(x+a,y+b)])cells.push({x:x+a,y:y+b});
         if(cells.length>=5&&cells.every(q=>Math.abs(q.x-h.x)+Math.abs(q.y-h.y)>=4))c=cells;}
-      if(c)ru.pool={cells:c,t:0,on:false,hit:new Set()};else ru.next=1;}
+      if(c){ru.pool={cells:c,t:0,on:false,hit:new Set()};sfx('tripas');}else ru.next=1;}
   }else if(o==='higado'){
+    if((ru.flow=(ru.flow===undefined?3:ru.flow)-dt)<=0){ru.flow=FLOW_EVERY;sfx('flujo');}
     if(ru.cell){ru.cell.t+=dt;if(ru.cell.t>REGEN_LIFE){ru.cell=null;ru.next=REGEN_EVERY;}}
     else if((ru.next-=dt)<=0){const f=[];
       for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const i=idx(x,y);if(!walls[i]&&!occ[i]&&!cocc[i]&&dots[i]<2&&!bossHas(x,y)&&Math.abs(x-h.x)+Math.abs(y-h.y)>=5)f.push({x,y});}
@@ -3945,6 +3946,8 @@ function adLife(){
    Igual que en los otros juegos: el trazo cambia de color con las vidas y el
    pulso se acelera con el peligro. Cada órgano añade su propio dato. */
 const ecgCv=$('ecg'),ecx=ecgCv.getContext('2d');
+const ECG_R=.35,ECG_T=.58; // punto del ciclo donde suena cada golpe del latido: el pico y la onda T
+let ecgPeak=false,ecgSkip=false;
 let ecgBuf=[],ecgPh=0,ecgAcc=0,bpm=75,vit2=98,vitTxt=0,flat=0;
 function ecgWave(t){
   let v=0;
@@ -3960,6 +3963,13 @@ function nearFoes(){if(!snake.length)return 0;const h=snake[0];let n=0;
   if(boss&&boss.state==='active'&&!bossWeak()&&Math.abs(boss.x-h.x)+Math.abs(boss.y-h.y)<=4)n++;
   if(cz&&cz.alive&&Math.abs(cz.body[0].x-h.x)+Math.abs(cz.body[0].y-h.y)<=4)n++;
   return n;}
+// en el corazón el latido suena a la vez que el trazo del monitor, y más fuerte cuanto más rápido va el pulso
+function heartSound(a,b){
+  if(LV.organ!=='corazon'||(phase!=='playing'&&phase!=='ready')||flat)return;
+  const vol=Math.min(1,.6+Math.max(0,bpm-72)/110);
+  if(a<ECG_R&&b>=ECG_R){ecgPeak=true;ecgSkip=phase==='playing'&&ru.t>=BEAT_EVERY;if(!ecgSkip)sfx('lub',vol);} // si toca el latido fuerte, suena ese
+  if(a<ECG_T&&b>=ECG_T&&!ecgSkip)sfx('dub',vol);
+}
 function updVitals(dt){
   const inGame=phase!=='menu'&&phase!=='over';
   const lost=3-Math.max(0,lives),czOn=cz&&cz.alive;
@@ -3982,7 +3992,7 @@ function updVitals(dt){
   if(Math.abs(t2-vit2)>45)vit2=t2; else vit2+=(t2-vit2)*Math.min(1,dt*1.5); // al cambiar de órgano cambia de signo vital: sin transición
   // trazo
   ecgAcc+=dt*60;
-  while(ecgAcc>=1){ecgAcc--;ecgPh+=bpm/60/60;if(ecgPh>=1)ecgPh-=1;
+  while(ecgAcc>=1){ecgAcc--;const p0=ecgPh;ecgPh+=bpm/60/60;heartSound(p0,ecgPh);if(ecgPh>=1)ecgPh-=1;
     let v=flat?0:ecgWave(ecgPh);if(lives<=1&&!flat)v+=(Math.random()-.5)*.12;
     ecgBuf.push(v);if(ecgBuf.length>90)ecgBuf.shift();}
   vitTxt-=dt;
@@ -4215,7 +4225,11 @@ const SND={dot:['SFX/serpiente/comer.mp3',.45,.35],power:['SFX/serpiente/poder.m
   over:['SFX/serpiente/fin.mp3',.9],win:['SFX/serpiente/victoria.mp3',.9],
   good:['SFX/serpiente/bonus.mp3',.7],alert:['SFX/serpiente/alerta.mp3',.5],shot:['SFX/serpiente/disparo.mp3',.45],stun:['SFX/serpiente/escudo.mp3',.6],
   kill:['SFX/serpiente/eliminar.mp3',.8],bossHit:['SFX/serpiente/golpe_jefe.mp3',.9],bossDie:['SFX/serpiente/jefe_muere.mp3',1],bossIn:['SFX/serpiente/jefe_aparece.mp3',.9],
-  czIn:['SFX/serpiente/cancer_entra.mp3',.9],czHit:['SFX/serpiente/golpe_cancer.mp3',.9],bossBack:['SFX/serpiente/jefe_vuelve.mp3',.7],czBack:['SFX/serpiente/cancer_vuelve.mp3',.8]};
+  czIn:['SFX/serpiente/cancer_entra.mp3',.9],czHit:['SFX/serpiente/golpe_cancer.mp3',.9],bossBack:['SFX/serpiente/jefe_vuelve.mp3',.7],czBack:['SFX/serpiente/cancer_vuelve.mp3',.8],
+  // sonidos de los órganos
+  lub:['SFX/serpiente/latido_lub.mp3',.6],dub:['SFX/serpiente/latido_dub.mp3',.6],beat:['SFX/serpiente/latido_fuerte.mp3',.9],
+  inhala:['SFX/serpiente/pulmon_inhala.mp3',.6],exhala:['SFX/serpiente/pulmon_exhala.mp3',.6],
+  tripas:['SFX/serpiente/estomago_tripas.mp3',.6],flujo:['SFX/serpiente/higado_flujo.mp3',.5]};
 const sndBuf={};let ac=null,dotAlt=0,sndLoaded=false,lastDot=0;
 // si el juego se abre fuera de su carpeta (por ejemplo, en un enlace de prueba), los audios se piden a la página publicada
 const AUDIO_WEB='https://inmersa-dev.github.io/INMERSA/juegos/';
@@ -4251,9 +4265,9 @@ function updMusic(){
   const hush=(phase==='bossIntro'&&bulge&&!bulge.pop)||(phase==='czIntro'&&!(czIn&&czIn.head)),want=!muted&&!paused&&phase!=='menu'&&!hush;
   try{if(want&&music.paused)music.play().catch(()=>{});else if(!want&&!music.paused)music.pause();}catch(e){}
 }
-function playBuf(k){
+function playBuf(k,vol=1){
   const b=sndBuf[k];if(!b||!ac||muted)return !!b;
-  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;g.gain.value=SND[k][1];
+  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;g.gain.value=SND[k][1]*vol;
   src.connect(g).connect(ac.destination);
   const len=SND[k][2];
   if(len){const t0=ac.currentTime;g.gain.setValueAtTime(SND[k][1],t0+len*.6);g.gain.linearRampToValueAtTime(0,t0+len);src.start(t0,0,len);}else src.start();
@@ -4270,9 +4284,13 @@ function noise(dur,vol,f,f2,delay){ // ruido filtrado: golpes y crujidos
   if(!ac||muted)return;const t0=ac.currentTime+(delay||0),n=Math.ceil(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
   const o=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();o.buffer=b;q.type='lowpass';q.frequency.setValueAtTime(f,t0);q.frequency.exponentialRampToValueAtTime(f2,t0+dur);
   g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(q).connect(g).connect(ac.destination);o.start(t0);}
-function sfx(n){
+function sfx(n,vol){
   if(n==='dot'){const t=performance.now();if(t-lastDot<90)return;lastDot=t;}
-  if(playBuf(n))return;
+  if(playBuf(n,vol))return;
+  if(n==='lub'){tone(72,.18,'sine',.3,38);return;}
+  if(n==='dub'){tone(110,.12,'sine',.2,60);return;}
+  if(n==='inhala'||n==='exhala'){tone(n==='inhala'?170:260,1.4,'sine',.05,n==='inhala'?260:150);return;}
+  if(n==='tripas'||n==='flujo'){tone(110,.5,'sine',.06,190);tone(90,.6,'sine',.06,160,.5);return;}
   if(n==='beat'){tone(72,.2,'sine',.5,38);tone(58,.24,'sine',.38,32,.13);return;} // latido del bulto
   if(n==='thud'){tone(130,.16,'triangle',.35,45);return;}
   if(n==='dot'){dotAlt^=1;tone(dotAlt?520:640,.06,'triangle',.05);}
