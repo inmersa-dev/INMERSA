@@ -31,6 +31,7 @@ html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple
 #lives svg.off{filter:none;opacity:.9}
 .q{font-size:19px;font-weight:800;line-height:1.3;margin:4px 0 14px;color:#fff}
 .ans{display:block;width:100%;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:13px;margin-top:9px;font-weight:800;font-size:16px;line-height:1.2;font-family:inherit;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.qvf{font-size:12px;font-weight:900;letter-spacing:1.5px;color:#8ff5e6;margin-top:4px}.vf{display:flex;gap:10px}.vf .ans{flex:1;padding:18px 6px}
 .ans:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
 .ans.ok{background:linear-gradient(180deg,#8ff5e6,#2fd3c2);color:#14030a}
 .ans.bad{background:linear-gradient(180deg,#ff8a9a,#e23a55)}
@@ -940,13 +941,135 @@ const LEVEL_INFO={
   ['¿Qué célula de defensa destruye células cancerosas?','La célula NK','El glóbulo rojo','La plaqueta','La neurona'],
   ['El colon es otra forma de llamar al…','Intestino grueso','Intestino delgado','Estómago','Esófago']]}
 };
-/* preguntas de cultura general (versión comercial): 5 por nivel, de más fáciles a más difíciles */
-const Q_CULTURA=[[["¿Cuál es el planeta más grande del sistema solar?", "Júpiter", "Saturno", "Neptuno", "La Tierra"], ["¿Cuántos continentes se suelen contar en el mundo?", "Siete", "Cinco", "Nueve", "Cuatro"], ["¿En qué país están las pirámides de Guiza?", "Egipto", "México", "Perú", "India"], ["¿Cuántas patas tiene una araña?", "Ocho", "Seis", "Diez", "Cuatro"], ["¿Cuál es el océano más grande del planeta?", "El Pacífico", "El Atlántico", "El Índico", "El Ártico"]], [["¿Quién pintó la Mona Lisa?", "Leonardo da Vinci", "Pablo Picasso", "Vincent van Gogh", "Miguel Ángel"], ["¿Cuál es el animal terrestre más rápido?", "El guepardo", "El león", "El caballo", "La gacela"], ["¿Cuántos lados tiene un hexágono?", "Seis", "Cinco", "Ocho", "Siete"], ["¿Qué gas necesitan las plantas para hacer la fotosíntesis?", "Dióxido de carbono", "Helio", "Nitrógeno", "Hidrógeno"], ["¿Cuál es el río más caudaloso del mundo?", "El Amazonas", "El Nilo", "El Misisipi", "El Danubio"]], [["¿En qué año llegó Cristóbal Colón a América?", "1492", "1592", "1392", "1500"], ["¿Cuál es la capital de Japón?", "Tokio", "Pekín", "Seúl", "Osaka"], ["¿Cuántos jugadores tiene un equipo de fútbol en el campo?", "Once", "Diez", "Nueve", "Doce"], ["¿Qué instrumento tiene teclas blancas y negras?", "El piano", "La guitarra", "El violín", "La flauta"], ["¿Cuál es el metal líquido a temperatura ambiente?", "El mercurio", "El hierro", "El oro", "El cobre"]], [["¿Quién escribió Don Quijote de la Mancha?", "Miguel de Cervantes", "Gabriel García Márquez", "Federico García Lorca", "Pablo Neruda"], ["¿Cuál es el país más grande del mundo por superficie?", "Rusia", "Canadá", "China", "Estados Unidos"], ["¿Cuántos minutos tiene un día completo?", "1440", "1200", "1000", "2400"], ["¿Qué animal es conocido como el rey de la selva?", "El león", "El tigre", "El elefante", "El gorila"], ["¿De qué color se forma al mezclar azul y amarillo?", "Verde", "Morado", "Naranja", "Marrón"]], [["¿Cuál es la montaña más alta del mundo?", "El Everest", "El Aconcagua", "El Kilimanjaro", "El Mont Blanc"], ["¿Qué científico formuló la teoría de la relatividad?", "Albert Einstein", "Isaac Newton", "Galileo Galilei", "Nikola Tesla"], ["¿Cuál es el idioma más hablado como lengua materna?", "El chino mandarín", "El inglés", "El español", "El hindi"], ["¿Cuántos años tiene un siglo?", "Cien", "Diez", "Mil", "Cincuenta"], ["¿Cuál es el símbolo químico del oro?", "Au", "Ag", "Or", "Go"]], [["¿Qué país regaló la Estatua de la Libertad a Estados Unidos?", "Francia", "Inglaterra", "España", "Italia"], ["¿Cuál es el desierto cálido más grande del mundo?", "El Sahara", "El Atacama", "El Gobi", "El de Sonora"], ["¿Cuántos huesos tiene aproximadamente un adulto?", "206", "106", "306", "156"], ["¿En qué continente está Kenia?", "África", "Asia", "Oceanía", "América"], ["¿Qué planeta es conocido como el planeta rojo?", "Marte", "Venus", "Mercurio", "Júpiter"]], [["¿Qué compositor siguió componiendo aunque se quedó sordo?", "Ludwig van Beethoven", "Wolfgang A. Mozart", "Johann S. Bach", "Frédéric Chopin"], ["¿Cuál es la capital de Australia?", "Canberra", "Sídney", "Melbourne", "Perth"], ["¿Cuánto es la raíz cuadrada de 144?", "12", "14", "11", "16"], ["¿Qué civilización construyó Machu Picchu?", "Los incas", "Los mayas", "Los aztecas", "Los olmecas"], ["¿Cuál es el mamífero más grande del mundo?", "La ballena azul", "El elefante africano", "La jirafa", "El tiburón ballena"]], [["¿Cada cuántos años se celebran los Juegos Olímpicos de verano?", "Cuatro", "Dos", "Cinco", "Tres"], ["¿Qué escritor creó a Macondo en Cien años de soledad?", "Gabriel García Márquez", "Mario Vargas Llosa", "Julio Cortázar", "Isabel Allende"], ["¿A qué temperatura hierve el agua al nivel del mar?", "100 °C", "90 °C", "120 °C", "80 °C"], ["¿Cuál es la moneda oficial de Japón?", "El yen", "El yuan", "El won", "La rupia"], ["¿Qué país tiene forma de bota en el mapa?", "Italia", "Grecia", "Portugal", "Chile"]], [["¿Quién fue el primer ser humano en pisar la Luna?", "Neil Armstrong", "Yuri Gagarin", "Buzz Aldrin", "Michael Collins"], ["¿Cuántos colores tiene el arcoíris tradicional?", "Siete", "Cinco", "Seis", "Ocho"], ["¿Cuál es el país con más habitantes del mundo?", "India", "China", "Estados Unidos", "Indonesia"], ["¿Qué número romano representa el 50?", "L", "C", "D", "X"], ["¿Qué cordillera recorre el oeste de América del Sur?", "Los Andes", "Los Alpes", "El Himalaya", "Los Urales"]], [["¿Qué inventó Johannes Gutenberg hacia 1450?", "La imprenta de tipos móviles", "El teléfono", "La brújula", "El telescopio"], ["¿Cuál es el elemento químico más abundante del universo?", "El hidrógeno", "El oxígeno", "El carbono", "El helio"], ["¿En qué ciudad está el Coliseo romano?", "Roma", "Atenas", "Madrid", "Estambul"], ["¿Cuántos grados suman los ángulos de un triángulo?", "180", "360", "90", "270"], ["¿Cuál es el lago navegable más alto del mundo?", "El Titicaca", "El Victoria", "El Baikal", "El Superior"]], [["¿Quién pintó La noche estrellada?", "Vincent van Gogh", "Claude Monet", "Salvador Dalí", "Rembrandt"], ["¿Cuál es la capital de Canadá?", "Ottawa", "Toronto", "Vancouver", "Montreal"], ["¿Qué partícula del átomo tiene carga negativa?", "El electrón", "El protón", "El neutrón", "El núcleo"], ["¿En qué año terminó la Segunda Guerra Mundial?", "1945", "1939", "1918", "1950"], ["¿Cuántos jugadores hay en un equipo de baloncesto en la cancha?", "Cinco", "Seis", "Siete", "Cuatro"]], [["¿Qué país tiene más pirámides antiguas en su territorio?", "Sudán", "Egipto", "México", "Perú"], ["¿Con qué órgano sentimos los olores?", "La nariz", "La lengua", "Los oídos", "La piel"], ["¿Cuál es el resultado de 7 × 8?", "56", "54", "64", "48"], ["¿Cómo se llama el satélite natural de la Tierra?", "La Luna", "Fobos", "Titán", "Europa"], ["¿Qué idioma se habla oficialmente en Brasil?", "Portugués", "Español", "Francés", "Brasileño"]], [["¿Quién propuso la teoría de la evolución por selección natural?", "Charles Darwin", "Gregor Mendel", "Louis Pasteur", "Isaac Newton"], ["¿Cuál es el país más pequeño del mundo?", "El Vaticano", "Mónaco", "San Marino", "Andorra"], ["¿Cuál es la velocidad de la luz aproximada?", "300 000 km por segundo", "300 km por segundo", "3000 km por hora", "30 000 km por hora"], ["¿Cuál es el continente más frío del planeta?", "La Antártida", "Europa", "Asia", "América del Norte"], ["¿Qué deporte practica un tenista?", "Tenis", "Golf", "Bádminton", "Squash"]], [["¿Cuántos planetas tiene el sistema solar?", "Ocho", "Nueve", "Siete", "Diez"], ["¿Quién escribió Romeo y Julieta?", "William Shakespeare", "Charles Dickens", "Lope de Vega", "Molière"], ["¿Qué gas forma la mayor parte del aire que respiramos?", "Nitrógeno", "Oxígeno", "Dióxido de carbono", "Argón"], ["¿Cuál es la capital de Argentina?", "Buenos Aires", "Córdoba", "Rosario", "Montevideo"], ["¿Cuál es el número primo más pequeño?", "2", "1", "3", "0"]], [["¿Qué muralla puede recorrerse por miles de kilómetros en Asia?", "La Gran Muralla China", "El Muro de Adriano", "El Muro de Berlín", "La Muralla de Ávila"], ["¿Cuál es el hueso más largo del cuerpo humano?", "El fémur", "La tibia", "El húmero", "La columna"], ["¿Qué país ganó la primera Copa del Mundo de fútbol en 1930?", "Uruguay", "Brasil", "Argentina", "Italia"], ["¿Cuántos centímetros tiene un metro?", "Cien", "Mil", "Diez", "Diez mil"], ["¿Cómo se llama el proceso del agua al pasar de líquido a gas?", "Evaporación", "Condensación", "Solidificación", "Fusión"]], [["¿Qué planeta tiene los anillos más visibles?", "Saturno", "Júpiter", "Urano", "Neptuno"], ["¿En qué país se originaron los Juegos Olímpicos antiguos?", "Grecia", "Italia", "Egipto", "China"], ["¿Cuál es el órgano más grande del cuerpo humano?", "La piel", "El hígado", "Los pulmones", "El intestino"], ["¿Cuál es la capital de Colombia?", "Bogotá", "Medellín", "Cali", "Cartagena"], ["¿Qué figura geométrica tiene todos sus puntos a la misma distancia del centro?", "El círculo", "El cuadrado", "El triángulo", "El rombo"]], [["¿Quién pintó el techo de la Capilla Sixtina?", "Miguel Ángel", "Rafael", "Botticelli", "Leonardo da Vinci"], ["¿Cuál es el país con más volcanes activos?", "Indonesia", "Italia", "Chile", "Islandia"], ["¿Qué vitamina produce tu piel cuando le da el sol?", "La vitamina D", "La vitamina C", "La vitamina A", "La vitamina B12"], ["¿Cuántos segundos tiene una hora?", "3600", "600", "6000", "360"], ["¿Qué científico descubrió la penicilina?", "Alexander Fleming", "Marie Curie", "Louis Pasteur", "Robert Koch"]], [["¿Cuál es la capital de Egipto?", "El Cairo", "Alejandría", "Luxor", "Casablanca"], ["¿Qué científica ganó dos premios Nobel en ciencias distintas?", "Marie Curie", "Rosalind Franklin", "Ada Lovelace", "Jane Goodall"], ["¿Qué tipo de animal es la ballena?", "Un mamífero", "Un pez", "Un reptil", "Un anfibio"], ["¿Cuál es el 10 % de 250?", "25", "2,5", "50", "15"], ["¿En qué continente está el río Nilo?", "África", "Asia", "Europa", "Oceanía"]], [["¿Cuál es el punto más profundo conocido del océano?", "La fosa de las Marianas", "La fosa de Puerto Rico", "El triángulo de las Bermudas", "El mar Muerto"], ["¿Qué invento se asocia con Alexander Graham Bell?", "El teléfono", "La bombilla", "La radio", "El avión"], ["¿Cuántos corazones tiene un pulpo?", "Tres", "Uno", "Dos", "Ocho"], ["¿Qué país tiene la mayor parte de la selva amazónica?", "Brasil", "Perú", "Colombia", "Venezuela"], ["¿Cuál es el resultado de 2 elevado a la 10?", "1024", "100", "512", "2048"]], [["¿Qué estrella es la más cercana a la Tierra?", "El Sol", "Próxima Centauri", "Sirio", "La Estrella Polar"], ["¿En qué año cayó el Muro de Berlín?", "1989", "1991", "1979", "1961"], ["¿Qué metal es el mejor conductor de electricidad?", "La plata", "El hierro", "El aluminio", "El plomo"], ["¿Qué pintor es famoso por el estilo cubista?", "Pablo Picasso", "Claude Monet", "Frida Kahlo", "Diego Rivera"], ["¿Cuántos milímetros tiene un centímetro?", "Diez", "Cien", "Mil", "Uno"]]];
-/* banco de preguntas: 'educativo' (sangre y órganos, para los colegios) o 'cultura' (cultura general,
-   para la versión de las tiendas). Se elige aquí o con ?cultura en la dirección. */
+/* preguntas del cuerpo humano (versión de las tiendas): 5 por nivel, 3 opciones o verdadero/falso.
+   La primera opción es siempre la correcta; el juego las baraja. */
+const Q_CUERPO={
+ 'corazon-1':[
+  ["¿Cuántas cámaras tiene el corazón?", "Cuatro", "Dos", "Tres"],
+  ["La sangre de las venas es azul.", "Falso", "Verdadero"],
+  ["¿Cuál es el hueso más largo del cuerpo?", "El fémur", "El húmero", "La tibia"],
+  ["¿Qué descubrió Alexander Fleming?", "La penicilina", "Los rayos X", "La vacuna"],
+  ["A un paciente con dengue, ¿qué le das para la fiebre?", "Paracetamol", "Aspirina", "Ibuprofeno"]],
+ 'corazon-2':[
+  ["¿Cuántos dientes tiene un adulto, contando las muelas del juicio?", "32", "24", "40"],
+  ["¿Qué significa «taquicardia»?", "Corazón acelerado", "Corazón lento", "Dolor de pecho"],
+  ["El corazón deja de latir un rato mientras duermes.", "Falso", "Verdadero"],
+  ["A un paciente con una infección por bacterias, ¿qué le das?", "Un antibiótico", "Un antiviral", "Un antialérgico"],
+  ["¿Cuál es la arteria más grande del cuerpo?", "La aorta", "La carótida", "La femoral"]],
+ 'corazon-3':[
+  ["En reposo, el corazón de un adulto late entre 60 y 100 veces por minuto.", "Verdadero", "Falso"],
+  ["¿Qué significa «hipertensión»?", "Presión arterial alta", "Presión arterial baja", "Azúcar alta"],
+  ["¿De dónde salió la penicilina que descubrió Fleming?", "De un hongo", "De una planta", "De un animal"],
+  ["Un paciente sangra mucho por el brazo. ¿Qué haces primero?", "Presionar la herida", "Darle agua", "Echarle café"],
+  ["¿Cuál es el órgano más grande del cuerpo?", "La piel", "El hígado", "El pulmón"]],
+ 'corazon-4':[
+  ["¿Cuántos huesos tiene un adulto?", "206", "150", "320"],
+  ["¿Qué significa «anemia»?", "Poca hemoglobina en la sangre", "Mucha azúcar en la sangre", "Muchas defensas en la sangre"],
+  ["Un bebé nace con más huesos que un adulto.", "Verdadero", "Falso"],
+  ["A un paciente con anemia por mala alimentación, ¿qué mineral le suele faltar?", "Hierro", "Calcio", "Yodo"],
+  ["La malaria la transmite un mosquito.", "Verdadero", "Falso"]],
+ 'corazon-5':[
+  ["¿Qué tipo de sangre se puede donar a casi todos?", "O negativo", "AB positivo", "A positivo"],
+  ["¿Quién descubrió los grupos sanguíneos?", "Karl Landsteiner", "Alexander Fleming", "Louis Pasteur"],
+  ["¿Qué significa «bradicardia»?", "Corazón lento", "Corazón acelerado", "Corazón grande"],
+  ["Un paciente tiene un dolor fuerte en el pecho que baja por el brazo. ¿Qué haces?", "Llamar a emergencias", "Esperar a mañana", "Ponerlo a caminar"],
+  ["El corazón late unas 100 000 veces al día.", "Verdadero", "Falso"]],
+ 'pulmones-1':[
+  ["¿Qué gas del aire necesitan tus células?", "Oxígeno", "Nitrógeno", "Helio"],
+  ["Los antibióticos curan la gripe.", "Falso", "Verdadero"],
+  ["¿Qué significa «disnea»?", "Dificultad para respirar", "Tos con sangre", "Dolor de garganta"],
+  ["A un paciente sano con una gripe común, ¿qué le das?", "Reposo y líquidos", "Antibióticos", "Insulina"],
+  ["¿Qué músculo te ayuda más a respirar?", "El diafragma", "El bíceps", "El trapecio"]],
+ 'pulmones-2':[
+  ["El pulmón derecho es más grande que el izquierdo.", "Verdadero", "Falso"],
+  ["¿Qué inventó el médico René Laennec?", "El estetoscopio", "El termómetro", "El microscopio"],
+  ["A un paciente con una crisis de asma, ¿qué le das?", "Un inhalador que abre los bronquios", "Un jarabe para dormir", "Un antibiótico"],
+  ["¿Qué significa «apnea»?", "Pausa en la respiración", "Respiración rápida", "Tos seca"],
+  ["¿Dónde pasa el oxígeno a la sangre?", "En los alvéolos", "En la tráquea", "En la laringe"]],
+ 'pulmones-3':[
+  ["¿Quién descubrió la bacteria de la tuberculosis?", "Robert Koch", "Alexander Fleming", "Edward Jenner"],
+  ["¿Qué es un neumólogo?", "Un médico de los pulmones", "Un médico del corazón", "Un médico de la piel"],
+  ["La tuberculosis se contagia por la picadura de un mosquito.", "Falso", "Verdadero"],
+  ["A un paciente con tuberculosis, ¿qué le das?", "Varios antibióticos por meses", "Un antiviral por una semana", "Solo jarabe y vitaminas"],
+  ["¿Cuántos lóbulos tiene el pulmón derecho?", "Tres", "Dos", "Cinco"]],
+ 'pulmones-4':[
+  ["¿Qué significa «cianosis»?", "Piel azulada", "Piel amarilla", "Piel enrojecida"],
+  ["¿Contra qué enfermedad fue la vacuna de Edward Jenner?", "La viruela", "La gripe", "La polio"],
+  ["Se puede vivir con un solo pulmón.", "Verdadero", "Falso"],
+  ["A un paciente con una alergia grave que no lo deja respirar, ¿qué le das?", "Adrenalina", "Insulina", "Penicilina"],
+  ["¿Qué tapa la vía del aire cuando tragas?", "La epiglotis", "La campanilla", "Las amígdalas"]],
+ 'pulmones-5':[
+  ["¿Qué es una «metástasis»?", "Un cáncer que pasó a otro órgano", "Un tumor que no crece", "Un cáncer ya curado"],
+  ["¿Qué es una «biopsia»?", "Estudiar una muestra de tejido", "Tomar una radiografía", "Medir la presión"],
+  ["Solo los fumadores pueden tener cáncer de pulmón.", "Falso", "Verdadero"],
+  ["¿Quién descubrió los rayos X?", "Wilhelm Röntgen", "Marie Curie", "Alexander Fleming"],
+  ["¿Dónde está el hueso más pequeño del cuerpo?", "En el oído", "En la nariz", "En el dedo meñique"]],
+ 'estomago-1':[
+  ["¿Qué ácido produce el estómago?", "Clorhídrico", "Sulfúrico", "Cítrico"],
+  ["A un paciente con diarrea y algo deshidratado, ¿qué le das?", "Suero oral", "Café", "Refresco"],
+  ["El rotavirus se cura con antibióticos.", "Falso", "Verdadero"],
+  ["¿Qué significa «gastritis»?", "Inflamación del estómago", "Cáncer de estómago", "Falta de hambre"],
+  ["¿Cuál es la parte más larga del sistema digestivo?", "El intestino delgado", "El intestino grueso", "El esófago"]],
+ 'estomago-2':[
+  ["¿Cuál es el tejido más duro del cuerpo?", "El esmalte de los dientes", "El hueso", "La uña"],
+  ["¿Qué pidió el doctor Semmelweis a los médicos para salvar vidas?", "Lavarse las manos", "Hervir la leche", "Usar lentes"],
+  ["La digestión empieza en el estómago.", "Falso", "Verdadero"],
+  ["A un paciente con acidez, ¿qué le das?", "Un antiácido", "Aspirina", "Un antialérgico"],
+  ["¿Para qué sirve un «antipirético»?", "Para bajar la fiebre", "Para quitar la tos", "Para matar bacterias"]],
+ 'estomago-3':[
+  ["A un paciente con amebas en el intestino, ¿qué le das?", "Un antiparasitario", "Un antiviral", "Insulina"],
+  ["¿Qué significa «hematemesis»?", "Vomitar sangre", "Orinar sangre", "Toser sangre"],
+  ["El apéndice suele estar en el lado izquierdo del vientre.", "Falso", "Verdadero"],
+  ["¿Qué bacteria causa muchas úlceras del estómago?", "Helicobacter pylori", "Neumococo", "Bacilo de Koch"],
+  ["¿Dónde se absorben casi todos los nutrientes?", "En el intestino delgado", "En el estómago", "En el intestino grueso"]],
+ 'estomago-4':[
+  ["A un paciente con escorbuto, ¿qué le das?", "Vitamina C", "Hierro", "Calcio"],
+  ["¿Qué significa «disfagia»?", "Dificultad para tragar", "Dificultad para hablar", "Dificultad para dormir"],
+  ["Fleming ganó el Premio Nobel por la penicilina.", "Verdadero", "Falso"],
+  ["¿Qué produce el páncreas?", "Insulina", "Bilis", "Glóbulos rojos"],
+  ["¿Qué vitamina fabrica tu piel con el sol?", "Vitamina D", "Vitamina C", "Vitamina B12"]],
+ 'estomago-5':[
+  ["¿Con qué examen se mira el colon por dentro?", "Colonoscopia", "Electrocardiograma", "Espirometría"],
+  ["¿Qué es un tumor «benigno»?", "Uno que no es cáncer", "Uno que se contagia", "Uno que se extiende"],
+  ["Comer fibra ayuda a reducir el riesgo de cáncer de colon.", "Verdadero", "Falso"],
+  ["¿Qué absorbe sobre todo el intestino grueso?", "Agua", "Proteínas", "Grasas"],
+  ["A un paciente despierto con el azúcar muy baja, ¿qué le das?", "Jugo con azúcar", "Insulina", "Agua sola"]],
+ 'higado-1':[
+  ["¿Qué produce el hígado para digerir las grasas?", "Bilis", "Insulina", "Saliva"],
+  ["El hígado puede volver a crecer si pierde una parte.", "Verdadero", "Falso"],
+  ["¿Qué significa «ictericia»?", "Piel y ojos amarillos", "Piel azulada", "Manchas rojas"],
+  ["¿Cómo se contagia la hepatitis A?", "Por agua o comida contaminada", "Por la picadura de un mosquito", "Por el frío"],
+  ["A un paciente con diabetes tipo 1, ¿qué le das cada día?", "Insulina", "Antibióticos", "Más azúcar"]],
+ 'higado-2':[
+  ["¿Qué órgano filtra la sangre y forma la orina?", "El riñón", "El bazo", "La vejiga"],
+  ["Hay una vacuna contra la hepatitis B.", "Verdadero", "Falso"],
+  ["¿Qué significa «hepatomegalia»?", "Hígado agrandado", "Hígado pequeño", "Dolor de riñón"],
+  ["A un paciente con hepatitis C, ¿qué le das?", "Antivirales", "Antibióticos", "Antiparasitarios"],
+  ["¿Quién demostró que el corazón hace circular la sangre?", "William Harvey", "Isaac Newton", "Alexander Fleming"]],
+ 'higado-3':[
+  ["¿Qué significa la terminación «-itis»?", "Inflamación", "Tumor", "Sangrado"],
+  ["El hígado está sobre todo en el lado izquierdo del cuerpo.", "Falso", "Verdadero"],
+  ["¿Dónde se guarda la bilis?", "En la vesícula", "En el bazo", "En la vejiga"],
+  ["A un paciente con una quemadura leve, ¿qué le pones primero?", "Agua fresca", "Pasta de dientes", "Hielo directo"],
+  ["¿Cuántos pares de costillas suele tener una persona?", "12", "10", "14"]],
+ 'higado-4':[
+  ["¿Qué antídoto le das a un paciente intoxicado con paracetamol?", "Acetilcisteína", "Naloxona", "Vitamina C"],
+  ["¿Qué es una «equimosis»?", "Un moretón", "Una ampolla", "Una cicatriz"],
+  ["Una persona viva puede donar parte de su hígado.", "Verdadero", "Falso"],
+  ["¿En qué año descubrió Fleming la penicilina?", "1928", "1828", "1978"],
+  ["¿Qué vitamina ayuda a que la sangre coagule?", "Vitamina K", "Vitamina C", "Vitamina A"]],
+ 'higado-5':[
+  ["¿Cuál es el órgano interno más pesado?", "El hígado", "El corazón", "El estómago"],
+  ["¿Qué es la «cirrosis»?", "Un hígado lleno de cicatrices", "Piedras en la vesícula", "Grasa en la sangre"],
+  ["La vacuna contra la hepatitis B ayuda a prevenir el cáncer de hígado.", "Verdadero", "Falso"],
+  ["A un paciente con sobredosis de morfina, ¿qué antídoto le das?", "Naloxona", "Insulina", "Adrenalina"],
+  ["Solo usamos el 10 % del cerebro.", "Falso", "Verdadero"]]};
+/* banco de preguntas: 'educativo' (sangre y patógenos, para los colegios) o 'cuerpo' (cuerpo humano,
+   para la versión de las tiendas). Se elige aquí, con ?cuerpo en la dirección o con window.__CUERPO.
+   En modo prueba sale 'cuerpo' y se cambia con el botón del menú. */
 let bancoPrueba=null;try{bancoPrueba=localStorage.getItem('serpiente_banco_prueba');}catch(e){}
-const BANCO_PREGUNTAS=/[?&]cultura/.test(location.search)||window.__CULTURA===true||((/[?&]prueba/.test(location.search)||window.__PRUEBA===true)&&bancoPrueba==='cultura')?'cultura':'educativo';
-LEVELS.forEach((L,k)=>{const i=LEVEL_INFO[L.organ+'-'+L.n]||{};L.cname=i.cname||L.boss;L.q=BANCO_PREGUNTAS==='cultura'?(Q_CULTURA[k%Q_CULTURA.length]):(i.q||[]);});
+const BANCO_PREGUNTAS=/[?&](cuerpo|cultura)/.test(location.search)||window.__CUERPO===true||((/[?&]prueba/.test(location.search)||window.__PRUEBA===true)&&bancoPrueba!=='educativo')?'cuerpo':'educativo';
+LEVELS.forEach(L=>{const id=L.organ+'-'+L.n,i=LEVEL_INFO[id]||{};L.cname=i.cname||L.boss;L.q=BANCO_PREGUNTAS==='cuerpo'&&Q_CUERPO[id]||i.q||[];});
 // aspecto del tablero en cada órgano
 const THEMES={
   higado:{neon:'165,120,255',bg:['#3a0e0e','#1c0606','#0a0202'],lob:'230,110,90',side:'#3a0c0c',rim:['#c0524a','#8a2a26','#5e1a18'],floor:['#5a1a18','#2c0a0a'],
@@ -3355,12 +3478,14 @@ function askQuestion(bonus){
   qBonus=!!bonus;if(!bonus)usedChance=true;qDone=false;
   if(!qDeck.length)qDeck=shuffle(qPool().slice());
   const q=qDeck.shift();
-  const opts=shuffle(q.slice(1).map((_,k)=>k));
+  // como máximo 3 opciones: la correcta y dos de las otras; verdadero/falso va siempre en el mismo orden
+  const tf=q.length===3&&/^(Verdadero|Falso)$/.test(q[1]);
+  const opts=tf?(q[1]==='Verdadero'?[0,1]:[1,0]):shuffle([0,...shuffle(q.slice(2).map((_,k)=>k+1)).slice(0,2)]);
   qCur={q,opts};
   setPhase('question');sfx('pop');
-  showCard(`${bonus?'<div class="qbonus">'+(unlocked('atp')?'ENERGÍA EXTRA<b>+1 ATP</b><small>Para tu turbo · Si fallas no pierdes nada</small>':'PUNTOS EXTRA<b>+1000</b><small>Si fallas no pierdes nada</small>')+'</div>':'<div class="qt">ÚLTIMA OPORTUNIDAD</div>'}<div class="q">${q[0]}</div>
+  showCard(`${bonus?'<div class="qbonus">'+(unlocked('atp')?'ENERGÍA EXTRA<b>+1 ATP</b><small>Para tu turbo · Si fallas no pierdes nada</small>':'PUNTOS EXTRA<b>+1000</b><small>Si fallas no pierdes nada</small>')+'</div>':'<div class="qt">ÚLTIMA OPORTUNIDAD</div>'}${tf?'<div class="qvf">¿VERDADERO O FALSO?</div>':''}<div class="q">${q[0]}</div>
   <div class="fuse" id="fuse" style="--qt:${Q_TIME}s"><b><i></i></b></div>
-  ${opts.map((o,k)=>`<button class="ans" data-act="ans" data-i="${k}">${q[o+1]}</button>`).join('')}
+  <div class="${tf?'vf':''}">${opts.map((o,k)=>`<button class="ans" data-act="ans" data-i="${k}">${q[o+1]}</button>`).join('')}</div>
   ${bonus?'':'<div class="hint">Acierta antes de que se queme la mecha y sigues con 1 vida</div>'}`);
 }
 function answer(k){
@@ -3526,7 +3651,7 @@ function menu(){
   <button class="btn" data-act="map">JUGAR</button>
   <button class="btn sec" data-act="profile">MI CUERPO · ${savedCount()}/${ORGANS.length}</button>
   <button class="btn sec" data-act="style">ESTILO: ${STYLE_TXT[styleMode()]}</button>
-  ${TEST?`<button class="btn sec" data-act="banco">PRUEBA · PREGUNTAS: ${BANCO_PREGUNTAS==='cultura'?'CULTURA GENERAL':'EDUCATIVAS'}</button>`:''}
+  ${TEST?`<button class="btn sec" data-act="banco">PRUEBA · PREGUNTAS: ${BANCO_PREGUNTAS==='cuerpo'?'CUERPO HUMANO':'EDUCATIVAS'}</button>`:''}
   <div class="hint">Desliza el dedo para moverte · Récord: ${best}</div>`);
 }
 function mapScreen(){
@@ -3575,7 +3700,7 @@ $('card').addEventListener('click',e=>{
   else if(a==='org'){const oid=b.dataset.o||b.getAttribute('data-o');if(orgUnlocked(oid))organCard(oid);}
   else if(a==='resume')resume();
   else if(a==='style'){save.style=STYLES[(STYLES.indexOf(styleMode())+1)%STYLES.length];store();prerender();menu();}
-  else if(a==='banco'){try{localStorage.setItem('serpiente_banco_prueba',BANCO_PREGUNTAS==='cultura'?'educativo':'cultura');}catch(e){}location.reload();}
+  else if(a==='banco'){try{localStorage.setItem('serpiente_banco_prueba',BANCO_PREGUNTAS==='cuerpo'?'educativo':'cuerpo');}catch(e){}location.reload();}
   else if(a==='adlife'&&phase==='ad')adLife();
   else if(a==='giveup'&&phase==='ad')endGame(false);
   else if(a==='ans'&&phase==='question')answer(+b.dataset.i);
