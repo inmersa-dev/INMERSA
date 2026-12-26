@@ -3946,8 +3946,8 @@ function adLife(){
    Igual que en los otros juegos: el trazo cambia de color con las vidas y el
    pulso se acelera con el peligro. Cada órgano añade su propio dato. */
 const ecgCv=$('ecg'),ecx=ecgCv.getContext('2d');
-const ECG_R=.35,ECG_T=.58; // punto del ciclo donde suena cada golpe del latido: el pico y la onda T
-let ecgPeak=false,ecgSkip=false;
+const ECG_R=.35; // punto del ciclo donde está el pico del trazo
+let ecgPeak=false;
 let ecgBuf=[],ecgPh=0,ecgAcc=0,bpm=75,vit2=98,vitTxt=0,flat=0;
 function ecgWave(t){
   let v=0;
@@ -3963,13 +3963,6 @@ function nearFoes(){if(!snake.length)return 0;const h=snake[0];let n=0;
   if(boss&&boss.state==='active'&&!bossWeak()&&Math.abs(boss.x-h.x)+Math.abs(boss.y-h.y)<=4)n++;
   if(cz&&cz.alive&&Math.abs(cz.body[0].x-h.x)+Math.abs(cz.body[0].y-h.y)<=4)n++;
   return n;}
-// en el corazón el latido suena a la vez que el trazo del monitor, y más fuerte cuanto más rápido va el pulso
-function heartSound(a,b){
-  if(LV.organ!=='corazon'||(phase!=='playing'&&phase!=='ready')||flat)return;
-  const vol=Math.min(1,.6+Math.max(0,bpm-72)/110);
-  if(a<ECG_R&&b>=ECG_R){ecgPeak=true;ecgSkip=phase==='playing'&&ru.t>=BEAT_EVERY;if(!ecgSkip)sfx('lub',vol);} // si toca el latido fuerte, suena ese
-  if(a<ECG_T&&b>=ECG_T&&!ecgSkip)sfx('dub',vol);
-}
 function updVitals(dt){
   const inGame=phase!=='menu'&&phase!=='over';
   const lost=3-Math.max(0,lives),czOn=cz&&cz.alive;
@@ -3992,7 +3985,7 @@ function updVitals(dt){
   if(Math.abs(t2-vit2)>45)vit2=t2; else vit2+=(t2-vit2)*Math.min(1,dt*1.5); // al cambiar de órgano cambia de signo vital: sin transición
   // trazo
   ecgAcc+=dt*60;
-  while(ecgAcc>=1){ecgAcc--;const p0=ecgPh;ecgPh+=bpm/60/60;heartSound(p0,ecgPh);if(ecgPh>=1)ecgPh-=1;
+  while(ecgAcc>=1){ecgAcc--;const p0=ecgPh;ecgPh+=bpm/60/60;if(p0<ECG_R&&ecgPh>=ECG_R)ecgPeak=true;if(ecgPh>=1)ecgPh-=1;
     let v=flat?0:ecgWave(ecgPh);if(lives<=1&&!flat)v+=(Math.random()-.5)*.12;
     ecgBuf.push(v);if(ecgBuf.length>90)ecgBuf.shift();}
   vitTxt-=dt;
@@ -4228,7 +4221,7 @@ const SND={dot:['SFX/serpiente/comer.mp3',.2,.35],power:['SFX/serpiente/poder.mp
   czIn:['SFX/serpiente/cancer_entra.mp3',.9],czHit:['SFX/serpiente/golpe_cancer.mp3',.9],bossBack:['SFX/serpiente/jefe_vuelve.mp3',.7],czBack:['SFX/serpiente/cancer_vuelve.mp3',.8],
   ram:['SFX/serpiente/jefe_acelera.mp3',.9],
   // sonidos de los órganos
-  lub:['SFX/serpiente/latido_lub.mp3',.6],dub:['SFX/serpiente/latido_dub.mp3',.6],beat:['SFX/serpiente/latido_fuerte.mp3',.9],
+  beat:['SFX/serpiente/latido_fuerte.mp3',.9],
   inhala:['SFX/serpiente/pulmon_inhala.mp3',.6],exhala:['SFX/serpiente/pulmon_exhala.mp3',.6],
   tripas:['SFX/serpiente/estomago_tripas.mp3',.6],flujo:['SFX/serpiente/higado_flujo.mp3',.5]};
 const sndBuf={};let ac=null,dotAlt=0,sndLoaded=false,lastDot=0;
@@ -4289,8 +4282,6 @@ function sfx(n,vol){
   if(n==='dot'){const t=performance.now();if(t-lastDot<90)return;lastDot=t;}
   if(playBuf(n,vol))return;
   if(n==='ram'){[0,.18,.36].forEach((d,i)=>tone(420+i*130,.16,'square',.09,620+i*160,d));return;} // peligro: el jefe va a acelerar
-  if(n==='lub'){tone(72,.18,'sine',.3,38);return;}
-  if(n==='dub'){tone(110,.12,'sine',.2,60);return;}
   if(n==='inhala'||n==='exhala'){tone(n==='inhala'?170:260,1.4,'sine',.05,n==='inhala'?260:150);return;}
   if(n==='tripas'||n==='flujo'){tone(110,.5,'sine',.06,190);tone(90,.6,'sine',.06,160,.5);return;}
   if(n==='beat'){tone(72,.2,'sine',.5,38);tone(58,.24,'sine',.38,32,.13);return;} // latido del bulto
