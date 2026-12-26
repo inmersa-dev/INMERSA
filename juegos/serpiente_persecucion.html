@@ -1282,7 +1282,7 @@ function resetActors(){
     if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
     const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0,armor:tp.armor|0}});
-  shots=[];pshots=[];helmetT=0;invT=0;invCd=0;jaunT=0;cysts=[];boostT=0;weakT=0;bioClear();spendT=0;turboT=0;fuelT=0;gunT=0;waves=[];waveN=0;starT=0;clump=null;for(const e of enemies)e.cl=false;ru.wind=0;ru.pool=null;ru.beat=9;if(LV.organ==='estomago')ru.next=Math.max(ru.next,3);if(LV.organ!=='higado')ru.t=0;
+  shots=[];pshots=[];helmetT=0;invT=0;invCd=0;jaunT=0;cysts=[];boostT=0;weakT=0;bioClear();spendT=0;turboT=0;fuelT=0;gunT=0;waves=[];waveN=0;starT=0;clump=null;for(const e of enemies)e.cl=false;scareT=0;ru.wind=0;ru.pool=null;ru.beat=9;if(LV.organ==='estomago')ru.next=Math.max(ru.next,3);if(LV.organ!=='higado')ru.t=0;
   if(LV.cancer)czReset();
   if(bossMode){enemies=[];placeBoss();boss.inv=1.5;abT=DNA_FIRST;boss.dna=null;boss.armed=false;boss.dropT=5;mdT=3;boss.shotT=SHOT_FIRST;boss.charge=0;}
 }
@@ -1650,7 +1650,7 @@ function updIntro(){
   if(!bulge)return;
   if(!bulge.pop){
     if(phaseT>=bulge.next){bulge.beat=phaseT;bulge.next=phaseT+Math.max(.2,.62-.17*phaseT);sfx('beat');shakeT=Math.max(shakeT,.03+.03*phaseT);}
-    if(phaseT>=INTRO_POP){bulge.pop=true;shakeT=.7;sfx('bossIn');updMusic();
+    if(phaseT>=INTRO_POP){bulge.pop=true;scareT=1;shakeT=.7;sfx('bossIn');updMusic();
       const cx=ox+(boss.x+1)*C,cy=oy+(boss.y+1)*C,W3=(THEMES[LV.organ]||THEMES.corazon).wall;
       for(let k=0;k<22;k++){const a=k/22*6.283+Math.random()*.3,v=C*(4+Math.random()*7);
         particles.push({x:cx+Math.cos(a)*C*.8,y:cy+Math.sin(a)*C*.6,vx:Math.cos(a)*v,vy:Math.sin(a)*v-C*4,g:C*20,life:1,max:1,c:W3[k%2],s:C*(.16+Math.random()*.16),sh:2,r:Math.random()*7,w:(Math.random()-.5)*14});}
@@ -2028,7 +2028,7 @@ function updCzIntro(){
     if(q.st===0&&phaseT>=q.bad){q.st=1;sfx('beat');sparkle(q.x,q.y,'#8a0f1c',5);}
     if(q.st===1&&phaseT>=q.go){q.st=2;if(c.kind==='higado'){burst2(q.x,q.y,(THEMES.higado).wall);shakeT=Math.max(shakeT,.12);}}
     if(q.st===2&&phaseT>=q.go+q.dur){q.st=3;sfx('thud');shakeT=Math.max(shakeT,.14);sparkle(q.tx,q.ty,'#ff3a50',7);}}
-  if(!c.head&&phaseT>=CI_HEAD){c.head=true;shakeT=.8;sfx('bossIn');updMusic();const h=cz.body[0];burst2(h.x,h.y,['#9a1424','#2a0006','#ff6b81']);sparkle(h.x,h.y,'#ffd23f',18);
+  if(!c.head&&phaseT>=CI_HEAD){c.head=true;scareT=1;shakeT=.8;sfx('bossIn');updMusic();const h=cz.body[0];burst2(h.x,h.y,['#9a1424','#2a0006','#ff6b81']);sparkle(h.x,h.y,'#ffd23f',18);
     try{navigator.vibrate&&navigator.vibrate([80,40,160])}catch(e){}}
   if(phaseT>CI_END){czIn=null;setPhase('ready');}
 }
@@ -2615,7 +2615,7 @@ function update(dt){
   T+=dt;
   for(const k of frActive()){FR[k]-=dt;if(FR[k]<=0){FR[k]=0;for(const e of enemies)if(DEF[e.tp.id]===k)e.fright=false;}}
   boostT=Math.max(0,boostT-dt);weakT=FR[ANTIBODY]>0?0:Math.max(0,weakT-dt);updBios(dt);invT=Math.max(0,invT-dt);invCd=Math.max(0,invCd-dt);jaunT=Math.max(0,jaunT-dt);
-  brakeT=Math.max(0,brakeT-dt);hitG=Math.max(0,hitG-dt);
+  scareT=Math.max(0,scareT-dt);brakeT=Math.max(0,brakeT-dt);hitG=Math.max(0,hitG-dt);
   let hk=false;for(const d of held.values())if(d.x===dir.x&&d.y===dir.y){hk=true;break;}
   const wantFast=(boostT>0||hk)&&!queue.length;
   if(turboT>0){turboT=Math.max(0,turboT-dt);if(turboT<=0||fuelT<=0){turboT=0;fuelT=0;updHud();}}
@@ -3170,6 +3170,23 @@ function tube(pts,rgbAt,wm,inner,alpha){
 }
 const HEXRGB={};const rgbOf=h=>HEXRGB[h]||(HEXRGB[h]=[1,3,5].map(i=>parseInt(h.substr(i,2),16)).join(','));
 function drawSnake(pt,t){return NEON?drawSnakeN(pt,t):drawSnakeC(pt,t);}
+/* susto: cuando sale el jefe (o el cáncer) la serpiente se asusta; se le pasa al segundo de empezar la pelea */
+let scareT=0;
+function scare(){
+  if(phase==='bossIntro')return bulge&&bulge.pop?1:Math.min(.45,phaseT*.25);
+  if(phase==='czIntro')return czIn&&czIn.head?1:Math.min(.45,phaseT*.15);
+  return phase==='ready'||phase==='playing'?Math.min(1,scareT*2):0;}
+function drawScare(x,y,hr,dx,dy,t,k){ // ojos como platos, boca en O y sudor; k: 0 a 1
+  if(k<=0)return;const ink='#0b1018',e=hr*(.26+.2*k);
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));ctx.globalAlpha*=Math.min(1,k*3);
+  if(k>.5){ctx.fillStyle='#5a0a1c';ctx.strokeStyle=ink;ctx.lineWidth=C*.06;ctx.beginPath();ctx.ellipse(hr*.92,0,hr*.2*k,hr*(.24+.04*Math.sin(t*22))*k,0,0,7);ctx.fill();ctx.stroke();}
+  for(const s of[-1,1]){const X=hr*.22,Y=s*hr*.5;ctx.fillStyle='#fff';ctx.strokeStyle=ink;ctx.lineWidth=C*.06;ctx.beginPath();ctx.arc(X,Y,e,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=ink;ctx.beginPath();ctx.arc(X+e*.3+Math.sin(t*31+s)*e*.08,Y+Math.cos(t*27)*e*.08,e*(.42-.18*k),0,7);ctx.fill();}
+  ctx.restore();
+  if(k<=.5)return;
+  for(let j=0;j<4;j++){const u=(t*1.6+j*.27)%1,a=j*1.57+.6,r=hr*(1.05+u*.9);ctx.save();ctx.translate(x+Math.cos(a)*r,y+Math.sin(a)*r*.8+u*u*hr*.7);ctx.globalAlpha*=1-u;ctx.fillStyle='#8fe3ff';ctx.strokeStyle=ink;ctx.lineWidth=C*.035;ctx.beginPath();ctx.moveTo(0,-hr*.24);ctx.quadraticCurveTo(hr*.2,hr*.1,0,hr*.14);ctx.quadraticCurveTo(-hr*.2,hr*.1,0,-hr*.24);ctx.fill();ctx.stroke();ctx.restore();}
+  const b=Math.abs(Math.sin(t*9))*C*.12,sd=x>ox+C*COLS*.7?-1:1;ctx.save();ctx.translate(x+sd*hr*1.75,y-hr*1.1-b);ctx.rotate(sd*.2);ctx.font=`900 ${Math.round(C*1.1)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=C*.2;ctx.strokeStyle=ink;ctx.strokeText('!',0,0);ctx.fillStyle='#ffe14a';ctx.fillText('!',0,0);ctx.restore();
+}
 function drawSnakeN(pt,t){
   if(!snake.length)return;
   // trayecto continuo por el centro de las casillas: cada segmento interpolado
@@ -3207,10 +3224,10 @@ function drawSnakeN(pt,t){
   const h=pts[0],h2=pts[1]||{x:h.x-dir.x,y:h.y-dir.y};
   let dx=h.x-h2.x,dy=h.y-h2.y,dl=Math.hypot(dx,dy);if(dl<.01){dx=dir.x;dy=dir.y;dl=1;}dx/=dl;dy/=dl;
   drawGulps(pts,lift,COMIC?'#0e070a':rgba(P,.9),COMIC?rgba(P,1):'#123048');
-  const mo=dying?0:mouthA,hr=C*(.5+.14*mo),hx=h.x+dx*C*.05,hy=h.y-lift+dy*C*.05;
+  const sk=dying?0:scare(),mo=dying||sk>0?0:mouthA,hr=C*(.5+.14*mo+.1*sk),hx=h.x+dx*C*.05+(sk?Math.sin(t*47)*C*.05*sk:0),hy=h.y-lift+dy*C*.05;
   ctx.save();ctx.translate(hx,hy);ctx.rotate(Math.atan2(dy,dx));
   // lengua de luz
-  if(!dying&&!(mo>0)&&(t%2.2)<.25){ctx.beginPath();ctx.moveTo(hr*1.1,0);ctx.lineTo(hr*1.6,0);ctx.lineTo(hr*1.9,-hr*.2);ctx.moveTo(hr*1.6,0);ctx.lineTo(hr*1.9,hr*.2);neoStroke(ctx,'255,77,109',Math.max(1.2,C*.05));}
+  if(!dying&&!sk&&!(mo>0)&&(t%2.2)<.25){ctx.beginPath();ctx.moveTo(hr*1.1,0);ctx.lineTo(hr*1.6,0);ctx.lineTo(hr*1.9,-hr*.2);ctx.moveTo(hr*1.6,0);ctx.lineTo(hr*1.9,hr*.2);neoStroke(ctx,'255,77,109',Math.max(1.2,C*.05));}
   const q=1+(fl?.05*Math.sin(t*12):0);ctx.scale(q,q);
   const fin=s=>{ctx.beginPath();ctx.moveTo(-hr*.05,s*hr*.62);ctx.lineTo(-hr*1.15,s*hr*1.02);ctx.lineTo(-hr*.62,s*hr*.45);ctx.closePath();ctx.fillStyle=rgba(P,COMIC?1:.35);ctx.fill();neoStroke(ctx,P,Math.max(1.2,C*.05));};fin(-1);fin(1);
   if(mo>.03){ctx.beginPath();ctx.moveTo(-hr*.1,0);ctx.lineTo(hr*1.1,-hr*.62*mo);ctx.lineTo(hr*1.1,hr*.62*mo);ctx.closePath();ctx.fillStyle=COMIC?'#7a0a1c':'rgba(255,40,80,.55)';ctx.fill();}
@@ -3227,6 +3244,7 @@ function drawSnakeN(pt,t){
     ctx.strokeStyle=`rgba(198,255,74,${.5+.3*Math.sin(t*10)})`;ctx.lineWidth=Math.max(1.5,C*.06);
     for(let k=0;k<2;k++){ctx.beginPath();for(let j=0;j<=24;j++){const a=t*6+k*Math.PI+j*.35,rr2=hr*(.3+j*.045);const xx=hx+Math.cos(a)*rr2,yy=hy-hr*1.3+Math.sin(a)*rr2*.5;j?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.stroke();}
   }
+  drawScare(hx,hy,hr,dx,dy,t,sk);
   if(gunT>0&&!dying)drawHelmetOn(hx,hy,C*.46,dx,dy,t);
   ctx.globalAlpha=1;
 }
@@ -3491,7 +3509,7 @@ function drawSnakeC(pt,t){
   const h=pts[0],h2=pts[1]||{x:h.x-dir.x,y:h.y-dir.y};
   let dx=h.x-h2.x,dy=h.y-h2.y,dl=Math.hypot(dx,dy);if(dl<.01){dx=dir.x;dy=dir.y;dl=1;}dx/=dl;dy/=dl;
   drawGulps(pts,lift,P.o,P.a);
-  const mo=dying?0:mouthA,hr=C*(.46+.14*mo),hx=h.x+dx*C*.05,hy=h.y-lift+dy*C*.05;
+  const sk=dying?0:scare(),mo=dying||sk>0?0:mouthA,hr=C*(.46+.14*mo+.1*sk),hx=h.x+dx*C*.05+(sk?Math.sin(t*47)*C*.05*sk:0),hy=h.y-lift+dy*C*.05;
   ctx.fillStyle=P.o;ctx.beginPath();ctx.arc(hx,hy,hr+C*.05,0,7);ctx.fill();
   const g=ctx.createRadialGradient(hx-hr*.35,hy-hr*.45,hr*.1,hx,hy,hr*1.1);g.addColorStop(0,P.g0);g.addColorStop(.5,P.g1);g.addColorStop(1,P.g2);
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,hr,0,7);ctx.fill();
@@ -3503,7 +3521,7 @@ function drawSnakeC(pt,t){
     ctx.fillStyle='#fff';for(const s of[-1,1]){const a=A*s;ctx.beginPath();ctx.moveTo(Math.cos(a)*R*.98,Math.sin(a)*R*.98);ctx.lineTo(Math.cos(a)*R*.62,Math.sin(a)*R*.62);ctx.lineTo(Math.cos(a*.52)*R*.86,Math.sin(a*.52)*R*.86);ctx.closePath();ctx.fill();}
     ctx.restore();}
   // lengua
-  if(!dying&&!(mo>0)&&(t%2.2)<.25){ctx.strokeStyle='#ff4d6d';ctx.lineWidth=Math.max(1.5,C*.06);ctx.beginPath();const tx=hx+dx*hr*1.5,ty=hy+dy*hr*1.5;ctx.moveTo(hx+dx*hr*.9,hy+dy*hr*.9);ctx.lineTo(tx,ty);ctx.lineTo(tx+dx*C*.12-dy*C*.08,ty+dy*C*.12+dx*C*.08);ctx.moveTo(tx,ty);ctx.lineTo(tx+dx*C*.12+dy*C*.08,ty+dy*C*.12-dx*C*.08);ctx.stroke();}
+  if(!dying&&!sk&&!(mo>0)&&(t%2.2)<.25){ctx.strokeStyle='#ff4d6d';ctx.lineWidth=Math.max(1.5,C*.06);ctx.beginPath();const tx=hx+dx*hr*1.5,ty=hy+dy*hr*1.5;ctx.moveTo(hx+dx*hr*.9,hy+dy*hr*.9);ctx.lineTo(tx,ty);ctx.lineTo(tx+dx*C*.12-dy*C*.08,ty+dy*C*.12+dx*C*.08);ctx.moveTo(tx,ty);ctx.lineTo(tx+dx*C*.12+dy*C*.08,ty+dy*C*.12-dx*C*.08);ctx.stroke();}
   // ojos
   const px=-dy,py=dx;
   for(const s of [-1,1]){
@@ -3516,6 +3534,7 @@ function drawSnakeC(pt,t){
     ctx.strokeStyle=`rgba(198,255,74,${.5+.3*Math.sin(t*10)})`;ctx.lineWidth=Math.max(1.5,C*.06);
     for(let k=0;k<2;k++){ctx.beginPath();for(let j=0;j<=24;j++){const a=t*6+k*Math.PI+j*.35,rr2=hr*(.3+j*.045);const xx=hx+Math.cos(a)*rr2,yy=hy-hr*1.3+Math.sin(a)*rr2*.5;j?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.stroke();}
   }
+  drawScare(hx,hy,hr,dx,dy,t,sk);
   if(gunT>0&&!dying)drawHelmetOn(hx,hy,hr,dx,dy,t);
   ctx.globalAlpha=1;
 }
@@ -4078,17 +4097,17 @@ function profile(){
 }
 /* ---------------- historia ----------------
    Cada órgano es un paciente. La historia sale una sola vez, al entrar al órgano; después, al ganar cada
-   nivel, una línea cuenta cómo sigue y anuncia la enfermedad siguiente. Elena cuida a los tres primeros
+   nivel, una línea cuenta cómo sigue y anuncia la enfermedad siguiente. Amber cuida a los tres primeros
    y es la última paciente. */
 const STORY={
-  corazon:{who:'Julio',job:'58 años · pescador',txt:['Un mosquito le contagió el dengue y la fiebre no baja.','Elena, su enfermera, no se aparta de la cama.'],rule:['💓','Cada latido frena a los patógenos.'],
-    end:['La fiebre bajó. Pero la herida de su mano se infectó y las bacterias llegaron a la sangre.','La sepsis cedió. Ahora Elena oye un soplo: algo se pegó a una válvula del corazón.','La válvula está limpia. Pero Julio tiembla: trajo malaria de su último viaje.','Se fueron los escalofríos. Está débil, y todos los microbios atacan a la vez.','Julio abrió los ojos y pidió ver el mar. Elena sonrió por primera vez en días.']},
-  pulmones:{who:'Carmen',job:'62 años · cantante',txt:['Cantó 30 años en bares llenos de humo. Una gripe la dejó sin voz.','Elena le tomó la mano: «Vas a volver a cantar».'],rule:['🌬️','El aire entra y sale: a favor corres, en contra vas lento.'],
-    end:['La gripe pasó. Pero dejó débiles sus pulmones y el neumococo aprovechó.','Carmen respira mejor. En la radiografía hay algo viejo: una tuberculosis dormida que despertó.','La tuberculosis retrocede. Pero esta noche le falta el aire: es neumonía.','El aire vuelve a entrar. Queda una mancha en la radiografía, y no es una infección.','La mancha desapareció. Carmen cantó bajito y todo el pasillo se quedó callado.']},
-  estomago:{who:'Tomás',job:'45 años · cocinero',txt:['Su hija le contagió un rotavirus y no retiene ni el agua.','Carmen le canta desde la cama de al lado.'],rule:['🧪','El ácido frena a quien lo pisa: a ti y a ellos.'],
-    end:['Tomás ya tolera el agua. Pero probó una salsa con huevo crudo: salmonella.','Volvió el apetito. El agua del pozo escondía otra cosa: una ameba.','La ameba se fue. Su intestino quedó tan débil que todo lo enferma a la vez.','El intestino descansa. Pero Elena encontró un pólipo que creció demasiado.','Tomás volvió con sopa para todos. Elena no quiso comer. Tiene los ojos amarillos.']},
-  higado:{who:'Elena',job:'34 años · enfermera',txt:['Cuidó a Julio, a Carmen y a Tomás. Hoy la cama es para ella: hepatitis A.','Los tres están en el pasillo, esperando.'],rule:['🌱','El hígado se regenera: sus células te devuelven una vida.'],
-    end:['Elena recuperó el color. Pero un análisis trae otra noticia: hepatitis B, en silencio desde hace años.','El virus está bajo control. La ecografía muestra quistes: los dejó un gusano que tenía su perro.','Los quistes se fueron. Su hígado está agotado y todo vuelve a la vez.','El hígado resiste. Pero la hepatitis B dejó algo creciendo.','Elena volvió a su turno. En la puerta la esperaban un pescador, una cantante y un cocinero.']}};
+  corazon:{who:'Julio',job:'58 años · pescador',txt:['Un mosquito le contagió el dengue y la fiebre no baja.','Yolanda, su esposa, no le suelta la mano. Amber, su enfermera, tampoco se va.'],rule:['💓','Cada latido frena a los patógenos.'],
+    end:['La fiebre bajó. Pero la herida de su mano se infectó y las bacterias llegaron a la sangre.','La sepsis cedió. Ahora el doctor Miguel oye un soplo: algo se pegó a una válvula del corazón.','La válvula está limpia. Pero Julio tiembla: trajo malaria de su último viaje.','Se fueron los escalofríos. Está débil, y todos los microbios atacan a la vez.','Julio abrió los ojos y pidió ver el mar. Yolanda lloró de alegría y Amber sonrió.']},
+  pulmones:{who:'Carmen',job:'62 años · cantante',txt:['Cantó 30 años en bares llenos de humo. Una gripe la dejó sin voz.','Su nieta Maya le pregunta a Amber: «¿Volverá a cantar?».'],rule:['🌬️','El aire entra y sale: a favor corres, en contra vas lento.'],
+    end:['La gripe pasó. Pero dejó débiles sus pulmones y el neumococo aprovechó.','Carmen respira mejor. Miguel ve algo viejo en la radiografía: una tuberculosis dormida que despertó.','La tuberculosis retrocede. Pero esta noche le falta el aire: es neumonía.','El aire vuelve a entrar. Queda una mancha en la radiografía, y no es una infección.','La mancha desapareció. Carmen cantó bajito para Maya y todo el pasillo se quedó callado.']},
+  estomago:{who:'Tomás',job:'45 años · cocinero',txt:['Su hijo Joshua le contagió un rotavirus y no retiene ni el agua.','Carmen le canta desde la cama de al lado.'],rule:['🧪','El ácido frena a quien lo pisa: a ti y a ellos.'],
+    end:['Tomás ya tolera el agua. Pero probó una salsa con huevo crudo: salmonella.','Volvió el apetito. El agua del pozo escondía otra cosa: una ameba.','La ameba se fue. Su intestino quedó tan débil que todo lo enferma a la vez.','El intestino descansa. Pero Miguel encontró un pólipo que creció demasiado.','Tomás y Joshua volvieron con sopa para todos. Amber no quiso comer. Tiene los ojos amarillos.']},
+  higado:{who:'Amber',job:'34 años · enfermera',txt:['Cuidó a Julio, a Carmen y a Tomás. Hoy la cama es para ella: hepatitis A.','Su compañera Bertha toma el turno: «Ahora te cuido yo».'],rule:['🌱','El hígado se regenera: sus células te devuelven una vida.'],
+    end:['Amber recuperó el color. Pero un análisis trae otra noticia: hepatitis B, en silencio desde hace años.','El virus está bajo control. La ecografía muestra quistes: los dejó un gusano que tenía su perro.','Los quistes se fueron. Su hígado está agotado y todo vuelve a la vez.','El hígado resiste. Pero la hepatitis B dejó algo creciendo.','Amber volvió a su turno con Bertha. En la puerta la esperaban un pescador, una cantante y un cocinero.']}};
 const FACE={ // retratos de los pacientes (SVG 120x120)
   corazon:`<path d="M22 120q4-30 38-30t38 30z" fill="#2f6f8f"/><path d="M50 78h20v16q-10 8-20 0z" fill="#b5784e"/><ellipse cx="60" cy="60" rx="24" ry="27" fill="#c98a5c"/><path d="M36 62q2 32 24 32t24-32q-6 12-24 11t-24-11z" fill="#e8e4dc"/><path d="M52 75q8 5 16 0" stroke="#9a5a3a" stroke-width="3" fill="none"/><path d="M24 46q36-14 72 0l-6 5q-30-10-60 0z" fill="#d9b65a"/><path d="M38 43q2-24 22-24t22 24q-22-7-44 0z" fill="#ecca6c"/><path d="M38 41q22-7 44 0" stroke="#a8432f" stroke-width="4" fill="none"/>`,
   pulmones:`<path d="M20 120q4-28 40-28t40 28z" fill="#8a2a6a"/><circle cx="60" cy="50" r="35" fill="#3a2430"/><circle cx="30" cy="66" r="14" fill="#3a2430"/><circle cx="90" cy="66" r="14" fill="#3a2430"/><path d="M50 78h20v18q-10 9-20 0z" fill="#8a5636"/><ellipse cx="60" cy="61" rx="23" ry="26" fill="#a86c46"/><path d="M36 52q8-20 26-18 18 2 22 18-12-10-24-10t-24 10z" fill="#d8d0d6"/><path d="M52 76q8 6 16 0-8-4-16 0z" fill="#d23a5a"/><circle cx="36" cy="76" r="4" fill="#ffd479"/><circle cx="84" cy="76" r="4" fill="#ffd479"/>`,
@@ -4191,7 +4210,7 @@ window.addEventListener('keydown',e=>{
    Usa la música y los efectos de Serpiente Sanguínea (carpeta Audio/).
    Si un archivo no carga, se usa un sonido sintetizado de respaldo. */
 const SND={dot:['SFX/snake_engullir_bueno.mp3',.45,.35],power:['SFX/snake_engullir_leucocito.mp3',.8],eat:['SFX/snake_engullir_enfermedad_inmune.mp3',.8],
-  trap:['SFX/snake_rescate_correcto.mp3',.8],die:['SFX/snake_corte_cuerpo.mp3',.8],pop:['SFX/snake_rescate_aparece.mp3',.6],
+  trap:['SFX/snake_rescate_correcto.mp3',.8],pop:['SFX/snake_rescate_aparece.mp3',.6],
   boss:['SFX/snake_disparo_enfermedad.mp3',.9],ok:['SFX/snake_rescate_correcto.mp3',.9],bad:['SFX/snake_rescate_incorrecto.mp3',.9],
   over:['SFX/snake_game_over.mp3',.9],win:['SFX/snake_pildora_consumida.mp3',.9],
   good:['SFX/checkpoint.mp3',.7],alert:['SFX/siren_short.mp3',.5],shot:['SFX/shoot.mp3',.45],stun:['SFX/shield_activate.mp3',.6],
@@ -4246,6 +4265,10 @@ function tone(f,dur,type,vol,f2,delay){
   g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
   o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+dur+.02);
 }
+function noise(dur,vol,f,f2,delay){ // ruido filtrado: golpes y crujidos
+  if(!ac||muted)return;const t0=ac.currentTime+(delay||0),n=Math.ceil(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const o=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();o.buffer=b;q.type='lowpass';q.frequency.setValueAtTime(f,t0);q.frequency.exponentialRampToValueAtTime(f2,t0+dur);
+  g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(q).connect(g).connect(ac.destination);o.start(t0);}
 function sfx(n){
   if(n==='dot'){const t=performance.now();if(t-lastDot<90)return;lastDot=t;}
   if(playBuf(n))return;
@@ -4255,7 +4278,8 @@ function sfx(n){
   else if(n==='power'){tone(300,.35,'sine',.12,1100);tone(450,.35,'triangle',.06,1600,.05);}
   else if(n==='eat'){tone(220,.25,'square',.06,1300);}
   else if(n==='trap'){[523,659,784,1046].forEach((f,i)=>tone(f,.14,'triangle',.08,0,i*.07));}
-  else if(n==='die'){tone(520,.8,'sawtooth',.07,70);}
+  else if(n==='die'){ // choque: golpe seco, crujido y un tono que cae
+    noise(.22,.55,1400,180);tone(170,.24,'sine',.6,38);tone(95,.3,'square',.12,30);tone(420,.6,'triangle',.13,80,.16);noise(.1,.2,3000,900,.09);}
   else if(n==='win'){[523,659,784,1046,1318].forEach((f,i)=>tone(f,.22,'triangle',.09,0,i*.1));}
   else if(n==='boss'){tone(90,1.2,'sawtooth',.09,40);tone(180,1,'square',.04,60,.1);}
   else if(n==='pop'){tone(180,.12,'sine',.08,420);}
