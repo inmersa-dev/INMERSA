@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#04060c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Serpiente Sanguínea</title>
-<meta name="claude:search" content="Juego de arcade para celular: una serpiente recorre los órganos del cuerpo (corazón y vasos, pulmones) comiendo nutrientes mientras virus, bacterias y parásitos la persiguen, con un jefe por nivel y una serpiente rival de cáncer como superjefe. Se juega deslizando el dedo o, si se prefiere, tocando la pantalla; cada enemigo tiene su defensa (anticuerpo, glóbulo blanco, eosinófilo, célula NK), hay un monitor de signos vitales y un perfil donde el cuerpo se arma con los órganos salvados. Estilo falso 3D, parecido a snake mezclado con un juego de laberinto.">
+<meta name="claude:search" content="Juego de arcade para celular: una serpiente recorre los órganos del cuerpo (corazón y vasos, pulmones) comiendo nutrientes mientras virus, bacterias y parásitos la persiguen, con un jefe por nivel y una serpiente rival de cáncer como superjefe. Se juega deslizando el dedo o, si se prefiere, tocando a los lados de la serpiente; cada enemigo tiene su defensa (anticuerpo, glóbulo blanco, eosinófilo, célula NK), hay un monitor de signos vitales y un perfil donde el cuerpo se arma con los órganos salvados. Estilo falso 3D, parecido a snake mezclado con un juego de laberinto.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#14030a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;position:fixed;width:100%}
@@ -649,7 +649,6 @@ const FLU={id:'virus',shape:'flu',split:true};
 const FLU_SMALL={id:'virus',shape:'flu',ai:'chase',speed:0.33,small:true,corner:'tr',col:'#ff6a4d',dark:'#7a1a08',light:'#ffd0c0'};
 const NEU={id:'bact',shape:'diplo'};
 const TBC={id:'bact',shape:'rod',armor:1};
-const STEP=0.2;              // segundos por casilla de la serpiente
 const FRIGHT=7;              // duración de la defensa (anticuerpo)
 const START_LEN=4;
 const DOTS_PER_GROW=5;
@@ -816,6 +815,18 @@ const LEVELS=[
    introSub:'Tu defensa: célula NK',introSub2:'Encuéntralo entre los bloques',enemies:[]}
 ];
 LEVELS.forEach(L=>{if(!L.organ)L.organ='corazon';});
+/* curva de dificultad: el Corazón empieza suave y sube nivel a nivel; el resto usa EASE_REST.
+   step = s por casilla de la serpiente · foe y boss = lentitud de patógenos y jefe (1 = velocidad de la tabla) ·
+   hp = golpes del jefe · shot = s entre disparos · ram = s entre embestidas (0 = no embiste) ·
+   life = s que duran el ADN y la defensa del jefe · brake = s para girar antes de chocar (freno) · maxRank = peligro máximo ·
+   drop = s entre los patógenos pequeños que suelta el jefe · minis = máximo de ellos a la vez */
+const EASE_REST={step:.2,foe:1.06,boss:1.08,shot:3.5,ram:9,life:7,brake:.4,drop:10,minis:2};
+const EASE={'corazon-1':{step:.225,foe:1.3,boss:1.35,hp:2,shot:5,ram:0,life:10,brake:.8,maxRank:1},
+  'corazon-2':{step:.215,foe:1.2,boss:1.25,hp:3,shot:4.5,ram:0,life:9,brake:.7},
+  'corazon-3':{step:.21,foe:1.18,boss:1.2,hp:3,shot:4,ram:11,life:8,brake:.6},
+  'corazon-4':{step:.21,foe:1.16,boss:1.18,hp:3,shot:4,ram:11,life:8,brake:.6,drop:16,minis:1},
+  'corazon-5':{step:.205,foe:1.14,boss:1.15,hp:4,shot:4,ram:10,life:8,brake:.5,drop:14,minis:1}};
+LEVELS.forEach(L=>{L.ease=EASE[L.organ+'-'+L.n]||EASE_REST;if(L.ease.hp)L.bossHp=L.ease.hp;});
 /* ---------------- órganos ----------------
    Cada órgano es un mundo con sus niveles. Al ganar el último nivel, el órgano
    queda salvado y aparece en el perfil ("Mi cuerpo"). */
@@ -1141,6 +1152,12 @@ const FR0=()=>({2:0,3:0,4:0,5:0});
 let FR=FR0();
 const frOn=id=>FR[DEF[id]]>0;
 const frActive=()=>[ANTIBODY,NEUTRO,EOSINO,NK].filter(k=>FR[k]>0);
+/* ayuda discreta: si pierdes varias veces seguidas el mismo nivel, el siguiente intento es más fácil.
+   Cada derrota suma un punto (máx. HELP_MAX): patógenos, jefe y cáncer un HELP_SLOW más lentos por punto,
+   y desde 2 puntos empiezas con una vida extra. Al ganar el nivel vuelve a 0. */
+const HELP_MAX=3,HELP_SLOW=.07,LIVES=3;let help=0;
+const maxLives=()=>LIVES+(help>=2?1:0);
+const slowFoe=()=>LV.ease.foe*(1+HELP_SLOW*help),slowBoss=()=>LV.ease.boss*(1+HELP_SLOW*help);
 let levelIdx=0,LV=LEVELS[0],ETYPES=LV.enemies,MAP=LV.map,introShow=false;
 const SAVE_KEY='serpiente_persecucion_v1';
 
@@ -1160,15 +1177,15 @@ let enemies=[],combo=0;
 let qDeck=[],qAsked=[],usedChance=false,qCur=null,qDone=false,qOk=false,qDoneAt=0;
 const Q_TIME=10;
 let bossMerge=true,bossMode=false,boss=null,abT=0,shakeT=0,mdT=3,minionK=0;
-const BOSS_FLEE=0.5,BOSS_POW_LIFE=6;
+const BOSS_FLEE=0.5;
 // jefes: el jefe deja un rastro de ADN; al comerlo se crea su defensa, que también hay que comer.
 // Nunca hay dos rastros a la vez. Tras un golpe, el siguiente ADN sale a los DNA_FIRST s;
 // si desperdicias el ADN o la defensa, hay que esperar DNA_WASTE s.
-const DNA_FIRST=4,DNA_WASTE=6,DNA_LIFE=6;
+const DNA_FIRST=4,DNA_WASTE=6;
 // jefes: se anticipan, se enfurecen con cada golpe y embisten cada cierto tiempo
-const BOSS_AHEAD=3,BOSS_FURY=.08,RAM_EVERY=8,RAM_WARN=.6,RAM_LEN=3,RAM_STEP=.1;
+const BOSS_AHEAD=3,BOSS_FURY=.08,RAM_WARN=.6,RAM_LEN=3,RAM_STEP=.1;
 // disparos de los jefes: el Megavirus dispara de lado y la Megabacteria hacia arriba y abajo
-const SHOT_SPEED=2.6,SHOT_EVERY=3,SHOT_FIRST=1.5,SHOT_CHARGE=.7;
+const SHOT_SPEED=2.6,SHOT_FIRST=1.5,SHOT_CHARGE=.7;
 let shots=[];
 // acelerar: repetir la dirección actual (mantener la tecla o volver a deslizar igual); con toques, mantener el botón ⚡
 const BOOST=0.55,BOOST_SWIPE=0.9;
@@ -1185,7 +1202,7 @@ function eatATP(x,y){
   const full=atpN()>=ATP_MAX;addATP(1);sparkle(x,y,'#ff9a4a',16);sfx('power');
   floatText(x,y-1,full?'ATP AL MÁXIMO':'+1 ATP','#ff9a4a');
   if(!save.atpSeen){save.atpSeen=1;store();paused=true;updMusic();
-    showCard(`<div class="qbonus">¡ATP!<b>⚡</b></div><div class="q">Es energía.<br>${turboBtn()?'Mantén apretado ⚡ para acelerar.':'Repite la dirección para acelerar.'}</div><button class="btn" data-act="resume">¡VAMOS!</button>`);}
+    showCard(`<div class="qbonus">¡ATP!<b>⚡</b></div><div class="q">Es energía.<br>${tapMode()?'Mantén apretado ⚡ para acelerar.':'Repite la dirección para acelerar.'}</div><button class="btn" data-act="resume">¡VAMOS!</button>`);}
 }
 function addATP(n){save.atp=Math.min(ATP_MAX,atpN()+n);store();updHud();}
 // si un disparo del virus te da en el cuerpo no quita vida, pero te debilita: vas lento un rato
@@ -1208,7 +1225,7 @@ function updBios(dt){
     walls[b.i]=2;b.solid=true;                               // 2 = pared temporal: no se pinta con el tablero
     if(regionSize(h.x,h.y,40)<40)bioDrop(k);}                // nunca te deja sin espacio
 }
-let boostT=0,boostHold=false,weakT=0,curStep=STEP;const held=new Map();
+let boostT=0,boostHold=false,weakT=0,curStep=.2;const held=new Map();
 let phase='menu',phaseT=0,T=0,acc=0,lives=3,score=0,best=save.best|0;
 let particles=[],texts=[],drift=[];
 let W=0,H=0,dpr=1,C=20,ox=0,oy=0,D=4,hudH=60,safe={t:0,r:0,b:0,l:0};
@@ -1297,20 +1314,20 @@ function rebuildOcc(){occ.fill(0);for(let i=0;i<snake.length;i++)occ[idx(snake[i
 function newGame(li,keepScore){
   levelIdx=li|0;LV=LEVELS[levelIdx];ETYPES=LV.enemies;MAP=LV.map;introShow=true;cz=null;bonusDone=false;
   buildLevel();layout();
-  lives=3;usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;atpNext=0;defT=DEF_EVERY;turboT=0;fuelT=0;gunDone=false;gunT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;ch=CH0();ruleReset();
+  help=Math.min(HELP_MAX,(save.fails&&save.fails[LV.organ+'-'+LV.n])|0);lives=maxLives();usedChance=false;usedAdLife=false;orgHP=100;orgWarn=false;orgLost=false;qAsked=[];qDeck=shuffle(LV.q.slice());helmetT=0;capsFirst=false;atpNext=0;defT=DEF_EVERY;turboT=0;fuelT=0;gunDone=false;gunT=0;helmetNext=(Math.floor(score/HELMET_EVERY)+1)*HELMET_EVERY;if(!keepScore)score=0;T=0;eatenCount=0;particles=[];texts=[];enemies=[];bossMode=false;boss=null;ch=CH0();ruleReset();
   resetActors();
   czIn=null;if(LV.cancer&&cz)czIntroStart();else setPhase('ready');updHud();updMusic();
 }
 function setPhase(p){phase=p;phaseT=0;if(p==='won'||p==='czDead'||p==='ready'||p==='playing')updMusic();}
 
-/* freno: cuando vas a morder al jefe o al cáncer (defensa puesta) y justo después de golpearlo,
-   chocar con una pared o con tu cuerpo no mata al instante: te detienes un momento para poder girar */
+/* freno: chocar con una pared o con tu cuerpo no mata al instante: te detienes un momento para poder girar.
+   Dura LV.ease.brake s; cuando vas a morder al jefe o al cáncer (defensa puesta) y justo después de golpearlo, BRAKE */
 const BRAKE=.8,HIT_GRACE=2;let brakeT=0,braking=false,hitG=0;
-function canBrake(){return braking||(bossMode&&boss&&boss.state==='active'&&(bossWeak()||hitG>0))||!!(cz&&cz.alive&&(FR[NK]>0||hitG>0));}
+function longBrake(){return (bossMode&&boss&&boss.state==='active'&&(bossWeak()||hitG>0))||!!(cz&&cz.alive&&(FR[NK]>0||hitG>0));}
 function freeTurn(d){const h=snake[0],x=h.x+d.x,y=h.y+d.y;if(!inB(x,y)||walls[idx(x,y)])return false;const o=occ[idx(x,y)];return !o||(o===snake.length&&!(grow>0));}
 function brake(d0){
-  if(!canBrake()||braking&&brakeT<=0)return false;
-  if(!braking){braking=true;brakeT=BRAKE;sfx('stun');try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}}
+  if(braking&&brakeT<=0)return false;
+  if(!braking){braking=true;brakeT=longBrake()?BRAKE:LV.ease.brake;sfx('stun');try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}}
   dir=d0;return true;}
 function drawBrake(t){ // flechas hacia los lados libres
   if(!braking||phase!=='playing')return;const h=snake[0],k=.5+.5*Math.sin(t*18);
@@ -1450,7 +1467,8 @@ function win(){
 function endGame(won){
   const rec=score>best;if(rec){best=score;save.best=best;store();}
   updHud();
-  const stars=won?Math.max(1,lives):0;
+  const stars=won?Math.min(3,Math.max(1,lives)):0;
+  {const k=LV.organ+'-'+LV.n;save.fails={...(save.fails||{}),[k]:won?0:((save.fails&&save.fails[k])|0)+1};store();}
   if(!won)sfx('over');
   const o=ORG[LV.organ];
   if(won){
@@ -1507,7 +1525,7 @@ const KIND_COL={bact:['#5fd45a','#1f5e1c','#dcffd6'],para:['#a55cff','#3d0f73','
   rod:['#d8a83a','#5e4210','#fff0c0'],salm:['#f0904a','#6a3410','#ffe4cc'],equi:['#f0dca0','#6a5420','#fffaf0']};
 function kindCol(o){const c=!o.shape&&o.id==='virus'?VIR_COL[o.rank]:KIND_COL[o.shape||(o.ghost?'ameba':o.id)];if(c)[o.col,o.dark,o.light]=c;return o;}
 function rankTp(tp,i,n){
-  const rank=Math.min(2,Math.floor(i*3/n)),o={...tp,rank};delete o.axis;
+  const rank=Math.min(LV.ease.maxRank??2,Math.floor(i*3/n)),o={...tp,rank};delete o.axis;
   if(rank===0){o.pat=tp.pat||((LV.n+i)%2?'spiral':'zig');}
   else{delete o.pat;if(tp.ai!=='follow')o.ai=rank===1?'lazy':'hunter';}
   return kindCol(o);
@@ -1753,7 +1771,7 @@ function bossEmerge(){
     let v=1e9;for(const[cx,cy]of bossCells(x,y)){const q=dm[idx(cx,cy)];v=Math.min(v,q<0?Math.abs(cx-h.x)+Math.abs(cy-h.y):q);}
     if(v>bv){bv=v;best={x,y};}}
   if(!best)return;
-  burst(boss.x+.5,boss.y+.5,['#ffffff','#ffd479']);boss.x=boss.px=best.x;boss.y=boss.py=best.y;boss.acc=0;boss.grace=false;boss.hole={t:0};boss.charge=0;boss.rw=0;boss.dash=0;boss.ramT=RAM_EVERY;
+  burst(boss.x+.5,boss.y+.5,['#ffffff','#ffd479']);boss.x=boss.px=best.x;boss.y=boss.py=best.y;boss.acc=0;boss.grace=false;boss.hole={t:0};boss.charge=0;boss.rw=0;boss.dash=0;boss.ramT=LV.ease.ram;
   setTimeout(()=>{if(boss&&boss.state==='active')burst(boss.x+.5,boss.y+.5,['#ffffff','#ff8ac0','#ffd479']);},500);
 }
 // un disparo del casco le quita media vida al jefe
@@ -1776,7 +1794,7 @@ function bossDefeat(cx,cy){
 function dropMinion(){
   if(!LV.minions||!boss||boss.state!=='active')return;
   if(LV.bossKind==='mix'&&bossForm()!=='para')return; // en el jefe final solo los suelta en forma de parásito
-  if(enemies.filter(e=>e.state==='active').length>=2)return;
+  if(enemies.filter(e=>e.state==='active').length>=LV.ease.minis)return;
   const h=snake[0],c=[];
   for(let y=boss.y-1;y<=boss.y+2;y++)for(let x=boss.x-1;x<=boss.x+2;x++){
     if(!inB(x,y)||bossHas(x,y))continue;const i=idx(x,y);if(walls[i]||occ[i])continue;
@@ -1796,7 +1814,7 @@ function updateShots(dt){
   const ax=shotAxis();
   if(ax){
     if(boss.charge>0){boss.charge-=dt;if(boss.charge<=0){boss.charge=0;fireShots(ax);}}
-    else{boss.shotT-=dt;if(boss.shotT<=0){boss.shotT=SHOT_EVERY;boss.charge=SHOT_CHARGE;}}
+    else{boss.shotT-=dt;if(boss.shotT<=0){boss.shotT=LV.ease.shot;boss.charge=SHOT_CHARGE;}}
   }else boss.charge=0; // dispara siempre, también mientras huye
   const h=snake[0];
   for(let i=shots.length-1;i>=0;i--){const b=shots[i];
@@ -1910,7 +1928,7 @@ function dropDNA(){
     const v=Math.abs(x+.5-(bx-bd.x*2.6))+Math.abs(y+.5-(by-bd.y*2.6))+Math.random()*.4;
     if(v<bv){bv=v;best=i;}}
   if(best==null){abT=1;return;}
-  boss.dna={i:best,k:DEF[bossForm()]||ANTIBODY,t:DNA_LIFE};
+  boss.dna={i:best,k:DEF[bossForm()]||ANTIBODY,t:LV.ease.life};
   sparkle(best%COLS,(best/COLS)|0,'#8ff5e6',10);sfx('good');
 }
 function eatDNA(x,y){
@@ -1956,25 +1974,25 @@ function updateBoss(dt){
   boss.morph=Math.max(0,(boss.morph||0)-dt);
   updateShots(dt);
   const fl=bossWeak()||boss.inv>0;
-  // embestida: cada RAM_EVERY s avisa parpadeando y corre RAM_LEN casillas hacia ti
-  if(fl){boss.ramT=RAM_EVERY;boss.rw=0;boss.dash=0;}
-  else if(!(boss.rw>0)&&!(boss.dash>0)){boss.ramT=(boss.ramT==null?RAM_EVERY:boss.ramT)-dt;if(boss.ramT<=0){boss.rw=RAM_WARN;sfx('ram');}}
+  // embestida: cada ram s (EASE) avisa parpadeando y corre RAM_LEN casillas hacia ti
+  if(fl){boss.ramT=LV.ease.ram;boss.rw=0;boss.dash=0;}
+  else if(LV.ease.ram&&!(boss.rw>0)&&!(boss.dash>0)){boss.ramT=(boss.ramT==null?LV.ease.ram:boss.ramT)-dt;if(boss.ramT<=0){boss.rw=RAM_WARN;sfx('ram');}}
   if(boss.rw>0){boss.rw-=dt;if(boss.rw<=0){boss.rw=0;boss.dash=RAM_LEN;boss.acc=0;
     {const h=snake[0],dx=h.x-(boss.x+.5),dy=h.y-(boss.y+.5);boss.ramDir=Math.abs(dx)>=Math.abs(dy)?{x:Math.sign(dx)||1,y:0}:{x:0,y:Math.sign(dy)||1};}}else{boss.acc=0;return;}}
   const fury=1-BOSS_FURY*Math.max(0,LV.bossHp-boss.hp);
-  const st=fl?BOSS_FLEE:boss.dash>0?RAM_STEP:LV.bossSpeed*fury;
+  const st=fl?BOSS_FLEE:boss.dash>0?RAM_STEP:LV.bossSpeed*slowBoss()*fury;
   if(boss.holdT>0){boss.holdT-=dt;return;} // latido
   boss.acc+=dt;
-  while(boss.acc>=st&&phase==='playing'&&boss.state==='active'){boss.acc-=st;stepBoss();if(boss.dash>0&&--boss.dash===0)boss.ramT=RAM_EVERY;}
+  while(boss.acc>=st&&phase==='playing'&&boss.state==='active'){boss.acc-=st;stepBoss();if(boss.dash>0&&--boss.dash===0)boss.ramT=LV.ease.ram;}
   const has=bossPowers().some(boardHas);
   // la defensa del jefe desaparece si no la tomas a tiempo
   if(boss.dna){boss.dna.t-=dt;if(boss.dna.t<=0){const i=boss.dna.i;sparkle(i%COLS,(i/COLS)|0,'#ffffff',8);boss.dna=null;abT=DNA_WASTE;}}
-  else if(has){boss.pwT=(boss.pwT==null?BOSS_POW_LIFE:boss.pwT)-dt;
+  else if(has){boss.pwT=(boss.pwT==null?LV.ease.life:boss.pwT)-dt;
     if(boss.pwT<=0){boss.pwT=null;abT=DNA_WASTE;for(let i=0;i<dots.length;i++)if(bossPowers().includes(dots[i])){dots[i]=0;sparkle(i%COLS,(i/COLS)|0,'#ffffff',8);}}}
   else if(bossPowers().some(k=>FR[k]>0)){boss.pwT=null;boss.armed=true;}
   else{boss.pwT=null;if(boss.armed){boss.armed=false;abT=DNA_WASTE;}abT-=dt;if(abT<=0)dropDNA();}
   if(LV.minions){
-    boss.dropT-=dt;if(boss.dropT<=0){boss.dropT=9;dropMinion();}
+    boss.dropT-=dt;if(boss.dropT<=0){boss.dropT=LV.ease.drop;dropMinion();}
     // defensa para los pequeños que estén sueltos
     const need=[...new Set(enemies.filter(e=>e.state==='active').map(e=>DEF[e.tp.id]))].filter(k=>!boardHas(k)&&!(FR[k]>0));
     if(need.length){mdT-=dt;if(mdT<=0){mdT=3;spawnAntibody(need);}}else mdT=3;
@@ -2108,7 +2126,7 @@ function czRegion(sx,sy,limit){
 // a ratos el cáncer intenta rodearte: da vueltas a tu alrededor para encerrarte con su cuerpo
 const CZ_HUNT_EVERY=16,CZ_HUNT_TIME=9;
 // tras un golpe huye muy rápido hasta quedar lejos; luego vuelve a su ritmo
-function czSpeed(){return(cz.scared?CZ_RUN:FR[NK]>0?CZ_FLEE:czHunting()?CZ_HUNTSTEP:CZ_STEP)*windMul(cz.dir);}
+function czSpeed(){return(cz.scared?CZ_RUN:FR[NK]>0?CZ_FLEE:czHunting()?CZ_HUNTSTEP:CZ_STEP)*(1+HELP_SLOW*help)*windMul(cz.dir);}
 // la primera cacería empieza a los pocos segundos y, una vez empezada, ya no para
 // (solo se interrumpe mientras huye de un golpe o tienes la célula NK)
 let czHuntOn=false;
@@ -2366,7 +2384,7 @@ const ACID_FIRST=8,ACID_REST=6,ACID_WARN=1.6,ACID_ON=6,ACID_STUN=2,REGEN_FIRST=2
 let ru={t:0,beat:9,wind:0,pool:null,cell:null,next:0};
 function ruleReset(){ru={t:0,beat:9,wind:0,pool:null,cell:null,next:LV.organ==='estomago'?ACID_FIRST:REGEN_FIRST};}
 const windMul=d=>!ru.wind||!d||!d.y?1:d.y===ru.wind?WIND_FAST:WIND_SLOW;
-const enemyStep=e=>e.tp.speed*(e.fright?1.6:1)*windMul(e.dir);
+const enemyStep=e=>e.tp.speed*slowFoe()*(e.fright?1.6:1)*windMul(e.dir);
 const inPool=(x,y)=>!!ru.pool&&ru.pool.t>=ACID_WARN&&ru.pool.cells.some(c=>c.x===x&&c.y===y);
 function updRule(dt){
   const h=snake[0],o=LV.organ;ru.t+=dt;ru.beat+=dt;const peak=ecgPeak;ecgPeak=false;
@@ -2624,8 +2642,8 @@ function update(dt){
   boostT=Math.max(0,boostT-dt);weakT=FR[ANTIBODY]>0?0:Math.max(0,weakT-dt);updBios(dt);invT=Math.max(0,invT-dt);invCd=Math.max(0,invCd-dt);jaunT=Math.max(0,jaunT-dt);
   scareT=Math.max(0,scareT-dt);brakeT=Math.max(0,brakeT-dt);hitG=Math.max(0,hitG-dt);
   let hk=false;for(const d of held.values())if(d.x===dir.x&&d.y===dir.y){hk=true;break;}
-  const wantFast=(boostT>0||hk||boostHold)&&!queue.length;
-  if(turboT>0){turboT=Math.max(0,turboT-dt);if(turboT<=0||fuelT<=0){turboT=0;fuelT=0;holdTurbo(false);updHud();}}
+  let wantFast=(boostT>0||hk||boostHold)&&!queue.length;
+  if(turboT>0){turboT=Math.max(0,turboT-dt);if(turboT<=0||fuelT<=0){turboT=0;fuelT=0;if(boostHold){wantFast=false;holdTurbo(false);}updHud();}} // al acabarse hay que soltar ⚡: no gasta otro ATP solo
   if(wantFast&&turboT<=0){
     if(atpN()>0){save.atp=atpN()-1;store();turboT=ATP_WINDOW;fuelT=ATP_FUEL;const h=snake[0];floatText(h.x,h.y-1,'¡ATP ACTIVO!','#ff9a4a');sfx('power');updHud();}
     else if(boostT>0){boostT=0;const h=snake[0];floatText(h.x,h.y-1,'SIN ATP','#9aa4b0');updHud();}}
@@ -2633,7 +2651,7 @@ function update(dt){
   const fast=turboT>0&&fuelT>0&&wantFast;
   if(fast){fuelT=Math.max(0,fuelT-dt);}
   if(turboT>0)updFuel();
-  curStep=fast?STEP*BOOST:STEP;
+  curStep=LV.ease.step*(fast?BOOST:1);
   if(weakT>0)curStep*=WEAK_SLOW; // debilitada por el virus
   else if(jaunT>0&&!(FR[ANTIBODY]>0)&&helmetT<=0)curStep*=JAUN_SLOW; // ictericia: más lenta
   if(fast&&Math.random()<dt*25){const h=snake[0];particles.push({x:ox+(h.x+.5)*C-dir.x*C*.4,y:oy+(h.y+.5)*C-dir.y*C*.4-C*.12,vx:-dir.x*120+(Math.random()-.5)*40,vy:-dir.y*120+(Math.random()-.5)*40,life:.3,max:.3,c:'#bffcf3',s:Math.max(1.5,C*.07)});}
@@ -2950,7 +2968,7 @@ function render(t){
   drawClump(t);
   for(const e of enemies)if(e.state==='active')if(e.cl&&clump)drawClumped(e,t);else drawEnemy(e,t,phase==='playing'?Math.min(1,e.acc/enemyStep(e)):1);
   if(boss&&boss.state==='active'){
-    const st=(bossWeak()||boss.inv>0)?BOSS_FLEE:LV.bossSpeed;
+    const st=(bossWeak()||boss.inv>0)?BOSS_FLEE:LV.bossSpeed*slowBoss();
     drawDNA(t);drawSpores(t);
     drawBulge(t);
     if(!(boss.hole&&boss.hole.t<.5)&&!(phase==='bossIntro'&&phaseT<INTRO_POP))drawBoss(t,phase==='playing'?Math.min(1,boss.acc/st):1,boss.hole?Math.min(1,(boss.hole.t-.5)/.4):bossGrow());
@@ -3001,21 +3019,12 @@ function render(t){
     if(tapMode())drawTapHint(k);
   }
 }
-// control por toques: en ¡LISTO! se ve qué hace cada toque
+// control por toques: en ¡LISTO! sale una flecha a cada lado de la cabeza
 function drawTapHint(a){
-  if(save.ctrl==='zonas'){ // las cuatro zonas, separadas por una X
-    const hh=H-hudH,cy=hudH+hh/2,L=C*.9;ctx.save();ctx.globalAlpha=a*.9;ctx.lineCap=ctx.lineJoin='round';
-    ctx.setLineDash([C*.3,C*.35]);ctx.lineWidth=2;ctx.strokeStyle='rgba(143,245,230,.45)';ctx.beginPath();
-    for(const[x,y]of[[-1,-1],[1,-1],[-1,1],[1,1]]){ctx.moveTo(W/2+x*W*.5,cy+y*hh*.5);ctx.lineTo(W/2+x*W*.24,cy+y*hh*.24);}ctx.stroke();ctx.setLineDash([]);
-    for(const[x,y,g]of[[W/2,hudH+hh*.25,0],[W*.86,cy+C*3.6,1],[W/2,hudH+hh*.93,2],[W*.14,cy+C*3.6,3]]){
-      ctx.save();ctx.translate(x,y);ctx.rotate(g*Math.PI/2);ctx.beginPath();ctx.moveTo(0,L);ctx.lineTo(0,-L);ctx.moveTo(-L*.7,-L*.3);ctx.lineTo(0,-L);ctx.lineTo(L*.7,-L*.3);
-      ctx.lineWidth=C*.42;ctx.strokeStyle='rgba(4,6,12,.9)';ctx.stroke();ctx.lineWidth=C*.2;ctx.strokeStyle='#8ff5e6';ctx.stroke();ctx.restore();}
-    ctx.restore();return;}
-  if(save.ctrl==='lado'){ // una flecha a cada lado de la cabeza
-    const h=snake[0];ctx.save();ctx.globalAlpha=a*.9;ctx.lineCap=ctx.lineJoin='round';ctx.translate(ox+C*(h.x+.5),oy+C*(h.y+.5));if(dir.x)ctx.rotate(Math.PI/2);
-    for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(s*C*1.4,0);ctx.lineTo(s*C*3.2,0);ctx.moveTo(s*C*2.6,-C*.6);ctx.lineTo(s*C*3.2,0);ctx.lineTo(s*C*2.6,C*.6);
-      ctx.lineWidth=C*.42;ctx.strokeStyle='rgba(4,6,12,.9)';ctx.stroke();ctx.lineWidth=C*.2;ctx.strokeStyle='#8ff5e6';ctx.stroke();}
-    ctx.restore();return;}
+  const h=snake[0];ctx.save();ctx.globalAlpha=a*.9;ctx.lineCap=ctx.lineJoin='round';ctx.translate(ox+C*(h.x+.5),oy+C*(h.y+.5));if(dir.x)ctx.rotate(Math.PI/2);
+  for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(s*C*1.4,0);ctx.lineTo(s*C*3.2,0);ctx.moveTo(s*C*2.6,-C*.6);ctx.lineTo(s*C*3.2,0);ctx.lineTo(s*C*2.6,C*.6);
+    ctx.lineWidth=C*.42;ctx.strokeStyle='rgba(4,6,12,.9)';ctx.stroke();ctx.lineWidth=C*.2;ctx.strokeStyle='#8ff5e6';ctx.stroke();}
+  ctx.restore();
 }
 const pows=[],POW_W=['¡PUM!','¡ZAS!','¡CRAC!','¡PAF!'];
 function drawPows(){
@@ -3241,7 +3250,7 @@ function drawSnakeN(pt,t){
     ctx.lineCap='round';ctx.strokeStyle=rgba(rgb,.95);ctx.lineWidth=Math.max(1.4,C*.08);ctx.beginPath();ctx.moveTo(x-uy*w-ux*w*.5,y+ux*w-uy*w*.5);ctx.lineTo(x+ux*w*.35,y+uy*w*.35);ctx.lineTo(x+uy*w-ux*w*.5,y-ux*w-uy*w*.5);ctx.stroke();}
   // energía del ATP: una franja naranja por el lomo, desde la cabeza; se apaga desde la cola al gastarla
   if(turboT>0&&fuelT>0&&!dying&&m>1&&!(turboT<2&&((t*8|0)%2))){
-    const k=Math.max(1,Math.ceil((m-1)*fuelT/ATP_FUEL)),hot=curStep<STEP*.9;
+    const k=Math.max(1,Math.ceil((m-1)*fuelT/ATP_FUEL)),hot=curStep<LV.ease.step*.9;
     ctx.beginPath();for(let i=0;i<=k&&i<m;i++){const q=pts[i];i?ctx.lineTo(q.x,q.y-lift):ctx.moveTo(q.x,q.y-lift);}
     neoStroke(ctx,hot?'255,176,96':'255,122,26',C*(hot?.2:.15));}
   // cabeza angular vista desde arriba
@@ -3524,7 +3533,7 @@ function drawSnakeC(pt,t){
   for(let i=1;i<n-1;i+=2){const p=segs[i];ctx.fillStyle=P.s;ctx.beginPath();ctx.arc(p.x+C*.08,p.y-lift+C*.12,wAt(i)*.12,0,7);ctx.fill();}
   // energía del ATP: una franja naranja por el lomo, desde la cabeza; se apaga desde la cola al gastarla
   if(turboT>0&&fuelT>0&&!dying&&m>1&&!(turboT<2&&((t*8|0)%2))){
-    const k=Math.max(1,Math.ceil((m-1)*fuelT/ATP_FUEL)),hot=curStep<STEP*.9;
+    const k=Math.max(1,Math.ceil((m-1)*fuelT/ATP_FUEL)),hot=curStep<LV.ease.step*.9;
     ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor='#ff7a1a';ctx.shadowBlur=C*(hot?.6:.35);
     ctx.strokeStyle=hot?'#ffb060':'#ff7a1a';ctx.lineWidth=C*.26;ctx.beginPath();
     for(let i=0;i<=k&&i<m;i++){const q=pts[i];i?ctx.lineTo(q.x,q.y-lift):ctx.moveTo(q.x,q.y-lift);}ctx.stroke();
@@ -3988,7 +3997,7 @@ function nearFoes(){if(!snake.length)return 0;const h=snake[0];let n=0;
   return n;}
 function updVitals(dt){
   const inGame=phase!=='menu'&&phase!=='over';
-  const lost=3-Math.max(0,lives),czOn=cz&&cz.alive;
+  const lost=Math.max(0,LIVES-Math.max(0,lives)),czOn=cz&&cz.alive;
   let tgt=72+lost*14;
   if(bossMode||czOn)tgt+=16;
   tgt+=nearFoes()*10;
@@ -4039,10 +4048,10 @@ function drawECG(){
 /* ---------------- HUD y pantallas ---------------- */
 function updHud(){
   $('score').textContent=score;
-  let h='';for(let i=0;i<3;i++){const on=i<lives;h+=`<svg viewBox="0 0 24 22" class="${on?'':'off'}"><defs><radialGradient id="hg${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9fff7"/><stop offset=".45" stop-color="#2fd3c2"/><stop offset="1" stop-color="#0b6f66"/></radialGradient></defs><path d="M12 21C5 15.5 1 11.8 1 7.2 1 3.8 3.6 1.2 6.8 1.2c2.1 0 4 1.1 5.2 2.8 1.2-1.7 3.1-2.8 5.2-2.8 3.2 0 5.8 2.6 5.8 6 0 4.6-4 8.3-11 13.8z" fill="${on?`url(#hg${i})`:'rgba(255,255,255,.12)'}"/></svg>`;}
+  let h='';for(let i=0;i<maxLives();i++){const on=i<lives;h+=`<svg viewBox="0 0 24 22" class="${on?'':'off'}"><defs><radialGradient id="hg${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9fff7"/><stop offset=".45" stop-color="#2fd3c2"/><stop offset="1" stop-color="#0b6f66"/></radialGradient></defs><path d="M12 21C5 15.5 1 11.8 1 7.2 1 3.8 3.6 1.2 6.8 1.2c2.1 0 4 1.1 5.2 2.8 1.2-1.7 3.1-2.8 5.2-2.8 3.2 0 5.8 2.6 5.8 6 0 4.6-4 8.3-11 13.8z" fill="${on?`url(#hg${i})`:'rgba(255,255,255,.12)'}"/></svg>`;}
   $('lives').innerHTML=h;
   {let a='ATP';for(let i=0;i<ATP_MAX;i++)a+=`<i class="${i<atpN()?'on':''}"></i>`;const el=$('atp');if(el._h!==a){el._h=a;el.innerHTML=a;}el.style.visibility=save.atpSeen||atpN()>0?'':'hidden';el.classList.toggle('use',turboT>0);updFuel();
-   const tb=turboBtn()&&(atpN()>0||turboT>0);$('bTurbo').classList.toggle('on',tb);if(!tb)holdTurbo(false);}
+   const tb=tapMode()&&(atpN()>0||turboT>0);$('bTurbo').classList.toggle('on',tb);if(!tb)holdTurbo(false);}
   const bf=$('barFill');bf.classList.toggle('boss',bossMode&&!LV.cancer);
   bf.style.background=LV.cancer?`hsl(${Math.round(orgHP*1.2)},85%,55%)`:'';bf.style.boxShadow=LV.cancer?`0 0 8px hsl(${Math.round(orgHP*1.2)},85%,55%)`:'';
   bf.style.width=(LV.cancer?orgHP:bossMode?(boss?100*Math.max(0,boss.hp)/LV.bossHp:0):(dotsTotal?(100*(dotsTotal-dotsLeft)/dotsTotal):0))+'%';
@@ -4090,7 +4099,7 @@ function menu(){
   <button class="btn sec" data-act="style">ESTILO: ${STYLE_TXT[styleMode()]}</button>
   <button class="btn sec" data-act="ctrl">${CTRL_TXT()}</button>
   ${TEST?`<button class="btn sec" data-act="banco">PRUEBA · PREGUNTAS: ${BANCO_PREGUNTAS==='cuerpo'?'CUERPO HUMANO':'EDUCATIVAS'}</button>`:''}
-  <div class="hint">${ctrlHint()} · Récord: ${best}</div>`);
+  <div class="hint">${tapMode()?'Toca al lado de la serpiente hacia donde quieres ir':'Desliza el dedo para moverte'} · Récord: ${best}</div>`);
 }
 function mapScreen(){
   const chips=ROUTE.map(k=>ORG[k]).filter(o=>o.lv.length).map(o=>{const d=o.lv.filter(li=>stars(o.id,LEVELS[li].n)>0).length;
@@ -4175,7 +4184,7 @@ $('card').addEventListener('click',e=>{
   else if(a==='org'){const oid=b.dataset.o||b.getAttribute('data-o');if(orgUnlocked(oid))organCard(oid);}
   else if(a==='resume')resume();
   else if(a==='style'){save.style=STYLES[(STYLES.indexOf(styleMode())+1)%STYLES.length];store();prerender();menu();}
-  else if(a==='ctrl'){save.ctrl=CTRLS[(CTRLS.indexOf(save.ctrl||'')+1)%CTRLS.length];store();updHud();if(paused)pauseCard();else menu();}
+  else if(a==='ctrl'){save.ctrl=tapMode()?'':'toques';store();updHud();if(paused)pauseCard();else menu();}
   else if(a==='banco'){try{localStorage.setItem('serpiente_banco_prueba',BANCO_PREGUNTAS==='cuerpo'?'educativo':'cuerpo');}catch(e){}location.reload();}
   else if(a==='adlife'&&phase==='ad')adLife();
   else if(a==='giveup'&&phase==='ad')endGame(false);
@@ -4205,20 +4214,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 const _update=update;update=function(dt){if(paused)return;_update(dt);};
 
 /* ---------------- controles ----------------
-   Formas de jugar (save.ctrl): deslizar (por defecto) y dos de toques, en prueba para comparar.
-   'zonas': la pantalla se divide en X y cada zona (arriba, abajo, izquierda, derecha) es una dirección;
-   tocar otra vez la que llevas acelera, igual que al deslizar.
-   'lado': cuenta desde la cabeza. Si va en vertical, solo puede girar a la izquierda o a la derecha de ella; si va en
-   horizontal, arriba o abajo. Así no hay esquinas dudosas. Todo toque gira, y el turbo se usa con el botón ⚡. */
-const CTRLS=['','zonas','lado'];
-function tapMode(){return CTRLS.indexOf(save.ctrl)>0;}
-function turboBtn(){return save.ctrl==='lado';}
-function CTRL_TXT(){return save.ctrl==='zonas'?'TOQUES A: 4 ZONAS':save.ctrl==='lado'?'TOQUES B: DESDE LA CABEZA':'CONTROL: DESLIZAR';}
-function ctrlHint(){return save.ctrl==='zonas'?'Toca arriba, abajo, izquierda o derecha':save.ctrl==='lado'?'Toca al lado de la serpiente hacia donde quieres ir':'Desliza el dedo para moverte';}
+   Dos formas de jugar (save.ctrl): deslizar (por defecto) o toques. El toque cuenta desde la cabeza: si va en vertical,
+   solo puede girar a la izquierda o a la derecha de ella; si va en horizontal, arriba o abajo. Así no hay esquinas dudosas.
+   Todo toque gira, y el turbo se usa con el botón ⚡. */
+function tapMode(){return !!save.ctrl;}                     // quien eligió los toques anteriores ('zonas') sigue con toques
+function CTRL_TXT(){return 'CONTROL: '+(tapMode()?'TOQUES':'DESLIZAR');}
 function tapTurn(px,py){
   if(phase==='ready'&&phaseT<.25)return;                    // un toque que venía de antes no gira al empezar
-  if(save.ctrl==='zonas'){const x=px/W-.5,y=(py-hudH)/(H-hudH)-.5;
-    return enqueue(Math.abs(x)>Math.abs(y)?{x:Math.sign(x),y:0}:{x:0,y:Math.sign(y)||1});}
   const d=queue.length?queue[queue.length-1]:dir,h=snake[0];
   enqueue(d.x?{x:0,y:py<oy+C*(h.y+.5)?-1:1}:{x:px<ox+C*(h.x+.5)?-1:1,y:0},true);
 }
