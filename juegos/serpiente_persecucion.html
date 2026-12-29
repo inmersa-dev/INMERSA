@@ -651,7 +651,6 @@ const NEU={id:'bact',shape:'diplo'};
 const TBC={id:'bact',shape:'rod',armor:1};
 const FRIGHT=7;              // duración de la defensa (anticuerpo)
 const START_LEN=4;
-const DOTS_PER_GROW=5;
 const TRAP_MAX=30, TRAP_TIME=1.3;
 // Cada nivel tiene un solo tipo de patógeno y su propia defensa.
 // Los tres enemigos salen de uno en uno y cada uno se mueve distinto:
@@ -815,18 +814,20 @@ const LEVELS=[
    introSub:'Tu defensa: célula NK',introSub2:'Encuéntralo entre los bloques',enemies:[]}
 ];
 LEVELS.forEach(L=>{if(!L.organ)L.organ='corazon';});
-/* curva de dificultad: el Corazón empieza suave y sube nivel a nivel; el resto usa EASE_REST.
+/* curva de dificultad: sube muy despacio a lo largo de los 20 niveles y da un respiro al empezar cada órgano.
    step = s por casilla de la serpiente · foe y boss = lentitud de patógenos y jefe (1 = velocidad de la tabla) ·
    hp = golpes del jefe · shot = s entre disparos · ram = s entre embestidas (0 = no embiste) ·
    life = s que duran el ADN y la defensa del jefe · brake = s para girar antes de chocar (freno) · maxRank = peligro máximo ·
+   gap = cuánto más tarda en salir cada patógeno · max = patógenos sueltos a la vez · grow = bolitas que come para crecer una casilla · cz = lentitud del cáncer ·
    drop = s entre los patógenos pequeños que suelta el jefe · minis = máximo de ellos a la vez */
-const EASE_REST={step:.2,foe:1.06,boss:1.08,shot:3.5,ram:9,life:7,brake:.4,drop:10,minis:2};
-const EASE={'corazon-1':{step:.225,foe:1.3,boss:1.35,hp:2,shot:5,ram:0,life:10,brake:.8,maxRank:1},
-  'corazon-2':{step:.215,foe:1.2,boss:1.25,hp:3,shot:4.5,ram:0,life:9,brake:.7},
-  'corazon-3':{step:.21,foe:1.18,boss:1.2,hp:3,shot:4,ram:11,life:8,brake:.6},
-  'corazon-4':{step:.21,foe:1.16,boss:1.18,hp:3,shot:4,ram:11,life:8,brake:.6,drop:16,minis:1},
-  'corazon-5':{step:.205,foe:1.14,boss:1.15,hp:4,shot:4,ram:10,life:8,brake:.5,drop:14,minis:1}};
-LEVELS.forEach(L=>{L.ease=EASE[L.organ+'-'+L.n]||EASE_REST;if(L.ease.hp)L.bossHp=L.ease.hp;});
+const EASE_PEAK=[3,4,5,9,13,14]; // Corazón 3 a 5, Pulmones 4, Estómago 3 y 4
+function easeOf(o,n){ // o = órgano en la ruta (0 a 3), n = nivel (1 a 5)
+  const k=Math.min(1,(o*3+n-1)/12),mix=(a,b)=>a+(b-a)*k; // 0 en el primer nivel, 1 en el último
+  const e={step:mix(.225,.21),foe:mix(1.35,1.2),boss:mix(1.4,1.25),hp:o+n<3?2:o===3&&n===4?4:3,shot:mix(5.5,4.5),ram:o*5+n<9?0:12,
+    life:mix(11,9),brake:mix(.8,.65),maxRank:n<4?1:2,gap:mix(1.4,1.2),max:o*5+n<12?2:3,grow:o<2?9:8,cz:mix(1.25,1.12),drop:16,minis:1};
+  if(EASE_PEAK.includes(o*5+n)){e.foe+=.12;e.boss+=.2;e.hp=2;e.max=2;e.ram=0;e.shot+=1;e.life+=2;} // estos salían mucho más difíciles que los de al lado
+  return e;}
+{const O=[];LEVELS.forEach(L=>{if(!O.includes(L.organ))O.push(L.organ);L.ease=easeOf(O.indexOf(L.organ),L.n);if(!L.cancer)L.bossHp=L.ease.hp;});}
 /* ---------------- órganos ----------------
    Cada órgano es un mundo con sus niveles. Al ganar el último nivel, el órgano
    queda salvado y aparece en el perfil ("Mi cuerpo"). */
@@ -1183,7 +1184,7 @@ const BOSS_FLEE=0.5;
 // si desperdicias el ADN o la defensa, hay que esperar DNA_WASTE s.
 const DNA_FIRST=4,DNA_WASTE=6;
 // jefes: se anticipan, se enfurecen con cada golpe y embisten cada cierto tiempo
-const BOSS_AHEAD=3,BOSS_FURY=.08,RAM_WARN=.6,RAM_LEN=3,RAM_STEP=.1;
+const BOSS_AHEAD=3,BOSS_FURY=.05,RAM_WARN=.6,RAM_LEN=3,RAM_STEP=.1;
 // disparos de los jefes: el Megavirus dispara de lado y la Megabacteria hacia arriba y abajo
 const SHOT_SPEED=2.6,SHOT_FIRST=1.5,SHOT_CHARGE=.7;
 let shots=[];
@@ -1302,7 +1303,7 @@ function resetActors(){
   if(!ETYPES._ranked){ETYPES=ETYPES.map((tp,i)=>rankTp(tp,i,ETYPES.length));ETYPES._ranked=true;}
   enemies=ETYPES.map((tp,i)=>{const c=nest[i],o=old[i];
     if(o&&o.state==='dead')return o; // un virus eliminado no vuelve
-    const rel=!o?T+tp.release:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
+    const rel=!o?T+tp.release*LV.ease.gap:(o.releaseAt<=T?T+2+8*(k++):o.releaseAt);
     return{tp,x:c.x,y:c.y,px:c.x,py:c.y,dir:{x:0,y:-1},state:'nest',releaseAt:rel,acc:0,fright:false,trapT:0,respawnAt:0,born:0,armor:tp.armor|0}});
   shots=[];pshots=[];helmetT=0;invT=0;invCd=0;jaunT=0;cysts=[];boostT=0;weakT=0;bioClear();spendT=0;turboT=0;fuelT=0;gunT=0;waves=[];waveN=0;starT=0;clump=null;for(const e of enemies)e.cl=false;scareT=0;ru.wind=0;ru.pool=null;ru.beat=9;if(LV.organ==='estomago')ru.next=Math.max(ru.next,3);if(LV.organ!=='higado')ru.t=0;
   if(LV.cancer)czReset();
@@ -1355,7 +1356,7 @@ function stepPlayer(){
   rebuildOcc();
   const i=idx(nx,ny);eatRegen(nx,ny);if(dots[i]===1&&ru.wind&&windMul(dir)<1)ch.wind++;
   if(dots[i]===1&&bad[i]){bad[i]=0;ch.jaun++;if(!(FR[ANTIBODY]>0)&&helmetT<=0){jaunT=JAUN_TIME;floatText(nx,ny-1,'¡ICTERICIA!','#ffe04a');try{navigator.vibrate&&navigator.vibrate([30,30,30])}catch(err){}}}
-  if(dots[i]===1){dots[i]=0;dotsLeft--;score+=10;eatenCount++;if(eatenCount%DOTS_PER_GROW===0)grow++;sfx('dot');sparkle(nx,ny,'#ffd479',4);}
+  if(dots[i]===1){dots[i]=0;dotsLeft--;score+=10;eatenCount++;if(eatenCount%LV.ease.grow===0)grow++;sfx('dot');sparkle(nx,ny,'#ffd479',4);}
   else if(dots[i]===GUN){dots[i]=0;score+=50;gunT=GUN_TIME;fireT=.15;floatText(nx,ny-1,'¡CASCO!','#d8e6ff');sparkle(nx,ny,'#d8e6ff',16);sfx('power');}
   else if(dots[i]===WAVE||dots[i]===STAR||dots[i]===MAG){const k=dots[i];dots[i]=0;score+=50;startSpecial(k,nx,ny);}
   else if(dots[i]===ATP){dots[i]=0;score+=50;eatATP(nx,ny);}
@@ -2126,7 +2127,7 @@ function czRegion(sx,sy,limit){
 // a ratos el cáncer intenta rodearte: da vueltas a tu alrededor para encerrarte con su cuerpo
 const CZ_HUNT_EVERY=16,CZ_HUNT_TIME=9;
 // tras un golpe huye muy rápido hasta quedar lejos; luego vuelve a su ritmo
-function czSpeed(){return(cz.scared?CZ_RUN:FR[NK]>0?CZ_FLEE:czHunting()?CZ_HUNTSTEP:CZ_STEP)*(1+HELP_SLOW*help)*windMul(cz.dir);}
+function czSpeed(){return(cz.scared?CZ_RUN:FR[NK]>0?CZ_FLEE:czHunting()?CZ_HUNTSTEP:CZ_STEP)*LV.ease.cz*(1+HELP_SLOW*help)*windMul(cz.dir);}
 // la primera cacería empieza a los pocos segundos y, una vez empezada, ya no para
 // (solo se interrumpe mientras huye de un golpe o tienes la célula NK)
 let czHuntOn=false;
@@ -2691,7 +2692,7 @@ function updCysts(dt){
 }
 function updEnemies(dt){
   for(const e of enemies){
-    if(e.state==='nest'){if(T>=e.releaseAt&&!occ[idx(e.x,e.y)]){e.state='active';e.born=T;e.acc=0;e.fright=frOn(e.tp.id);if(helmetT>0)e.stunT=helmetT;sfx('alert');sparkle(e.x,e.y,colorOf(e),10);}continue;}
+    if(e.state==='nest'){if(T>=e.releaseAt&&!occ[idx(e.x,e.y)]&&(bossMode||LV.cancer||enemies.filter(q=>q.state==='active').length<LV.ease.max)){e.state='active';e.born=T;e.acc=0;e.fright=frOn(e.tp.id);if(helmetT>0)e.stunT=helmetT;sfx('alert');sparkle(e.x,e.y,colorOf(e),10);}continue;}
     if(e.state==='dead'){if(T>=e.respawnAt){const c=nest[ETYPES.indexOf(e.tp)];if(!occ[idx(c.x,c.y)]){e.x=e.px=c.x;e.y=e.py=c.y;e.state='nest';e.releaseAt=T+1;}}continue;}
     const st=enemyStep(e);
     if(e.tp.nausea){const h=snake[0];
